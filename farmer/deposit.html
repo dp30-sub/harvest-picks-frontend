@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deposit crops · Harvest Picks</title>
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/farmer.css">
+  <link rel="stylesheet" href="css/deposit.css">
+</head>
+<body>
+  <header id="navbar"></header><!-- mounted by shared/js/ui/navbar.js -->
+
+  <main class="deposit">
+    <h1 class="deposit__title">Deposit crops</h1>
+    <p class="deposit__lead">Points are credited after a moderator confirms your crops.</p>
+
+    <section class="deposit__form" aria-labelledby="form-label">
+      <h2 class="label" id="form-label">New deposit</h2>
+
+      <label class="field__label" for="crop">Crop</label>
+      <select id="crop" class="input" disabled>
+        <option value="">Loading crops…</option>
+      </select>
+
+      <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
+      <input id="qty" class="input" inputmode="decimal" autocomplete="off" placeholder="e.g. 25.5">
+      <p id="qty-error" class="field__error" role="alert" hidden></p>
+
+      <div class="deposit__estimate" aria-live="polite">
+        <span class="label">Estimated points</span>
+        <strong id="estimate">—</strong>
+        <p id="estimate-note" class="deposit__note"></p>
+      </div>
+
+      <button id="review-btn" class="btn btn--primary" disabled>Review deposit</button>
+    </section>
+
+    <section aria-labelledby="list-label">
+      <h2 class="label" id="list-label">My deposits</h2>
+      <ul id="deposit-list" class="deposit-list"></ul>
+      <p id="list-state" class="deposit__note"></p>
+      <button id="more-btn" class="btn btn--ghost" hidden>Load more</button>
+    </section>
+  </main>
+
+  <!-- Review modal. Native <dialog>: Esc and backdrop are blocked in JS so it can't be dismissed by accident. -->
+  <dialog id="review-modal" class="modal" aria-labelledby="modal-title">
+    <h2 id="modal-title">Review deposit</h2>
+    <dl class="modal__summary">
+      <dt>Crop</dt><dd id="m-crop"></dd>
+      <dt>Quantity</dt><dd id="m-qty"></dd>
+      <dt>Estimated points</dt><dd id="m-points"></dd>
+    </dl>
+    <p class="deposit__note">Once submitted, a deposit can't be cancelled. Points are credited after confirmation.</p>
+    <p id="m-error" class="field__error" role="alert" hidden></p>
+    <div class="modal__actions">
+      <button id="m-edit" class="btn btn--ghost">Edit</button>
+      <button id="m-confirm" class="btn btn--primary">Submit deposit</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/deposit.js"></script>
+</body>
+</html>
