@@ -33,6 +33,17 @@
   color: var(--color-primary-dark);
 }
 
+.btn--outline {
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn--outline:hover:not(:disabled) {
+  background: var(--color-primary-pale);
+}
+
+
 .btn--block {
   width: 100%;
 }
