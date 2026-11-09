@@ -1,0 +1,180 @@
+/* components.css: BEM classes, tokens only, no shadows, 1px borders. */
+
+/* ---------- button ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--button-height);
+  padding: 0 var(--space-5);
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  text-decoration:none;
+}
+
+.btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.btn--secondary {
+  background: var(--color-primary-pale);
+  border-color: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+
+/* ---------- field (label + input + error) ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.field__input {
+  height: var(--input-height);
+  padding: 0 var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.field__input:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.field__input--error {
+  border-color: var(--color-error);
+}
+
+.field__input--error:focus-visible {
+  border-color: var(--color-error);
+}
+
+.field__error {
+  font-size: var(--text-small);
+  color: var(--color-error);
+}
+
+/* ---------- card ---------- */
+.card {
+  padding: var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* ---------- status pill (always carries text) ---------- */
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.pill--pending {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.pill--approved {
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+}
+
+.pill--rejected {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* ---------- alert ---------- */
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+}
+
+.alert--error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
+.alert--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* ---------- skeleton (loading) ---------- */
+.skeleton {
+  height: 1em;
+  border-radius: var(--radius-control);
+  background: linear-gradient(
+    90deg,
+    var(--color-border),
+    var(--color-bg),
+    var(--color-border)
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+.skeleton--block {
+  height: 72px;
+  border-radius: var(--radius-card);
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- empty and error states ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.state--error {
+  color: var(--color-error);
+}
+
+/* ---------- load more (cursor pagination) ---------- */
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) 0;
+}

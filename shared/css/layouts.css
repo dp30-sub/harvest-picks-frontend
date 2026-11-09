@@ -1,0 +1,88 @@
+/* layout.css: the two page shells. */
+
+/* ---------- farmer: single 390 column ---------- */
+.shell--farmer {
+  width: 100%;
+  max-width: var(--farmer-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.farmer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border);
+  background: var(--color-surface);
+}
+
+.farmer-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.farmer-nav__link {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.farmer-nav__link--active {
+  color: var(--color-primary);
+}
+
+.farmer-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+/* ---------- moderator: 1440 with sidebar ---------- */
+.shell--moderator {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: var(--moderator-width);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  background: var(--color-bg);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-3);
+  border-right: var(--border);
+  background: var(--color-surface);
+}
+
+.sidebar__link {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.sidebar__link--active {
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+}
+
+.moderator-main {
+  min-width:0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
