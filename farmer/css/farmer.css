@@ -1,0 +1,23 @@
+/* farmer.css: farmer-only rules. Tokens and shared components come first. */
+.farmer-brand {
+  font-size: 16px;
+  font-weight: var(--weight-title);
+  color: var(--color-primary);
+}
+
+.auth-intro {
+  padding-top: var(--space-6);
+  margin-bottom: var(--space-5);
+  text-align: center;
+}
+
+.auth-intro__title {
+  margin-bottom: var(--space-1);
+  color: var(--color-primary);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

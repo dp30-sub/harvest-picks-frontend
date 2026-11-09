@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · Harvest Picks</title>
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <script type="module" src="js/login.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header class="farmer-header">
+        <span class="farmer-brand">Harvest Picks</span>
+      </header>
+
+      <main class="farmer-main">
+        <div class="auth-intro">
+          <h1 class="title auth-intro__title">Harvest Picks</h1>
+          <p class="text-muted">Welcome back. Sign in to continue.</p>
+        </div>
+
+        <div id="form-error" class="alert alert--error" role="alert" hidden></div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="name">Username</label>
+            <input class="field__input" id="name" name="name" type="text"
+                   autocomplete="username" aria-describedby="name-error" />
+            <p class="field__error" id="name-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="password">Password</label>
+            <input class="field__input" id="password" name="password" type="password"
+                   autocomplete="current-password" aria-describedby="password-error" />
+            <p class="field__error" id="password-error" hidden></p>
+          </div>
+
+          <button class="btn btn--primary btn--block" id="submit" type="submit">Sign in</button>
+        </form>
+
+        <a class="btn btn--outline btn--block" href="register.html">Create account</a>
+      </main>
+    </div>
+  </body>
+</html>
