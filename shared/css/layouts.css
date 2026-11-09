@@ -19,6 +19,7 @@
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--border);
   background: var(--color-surface);
+  min-height: 64px;
 }
 
 .farmer-nav {
