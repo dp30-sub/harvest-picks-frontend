@@ -4,9 +4,8 @@ const ROOT = new URL("../../", import.meta.url); // repo root, works from any pa
 
 const PAGES = {
   FARMER: { login: "farmer/login.html", home: "farmer/dashboard.html" },
-  MODERATOR: { login: "moderator/login.html", home: "moderator/dashboard.html" },
+  MODERATOR: { login: "moderator/login.html", home: "moderator/deposits.html" }, // TODO: dashboard.html once built
 };
-
 export function saveSession({ user, token }) {
   localStorage.setItem(KEY, JSON.stringify({ user, token }));
 }

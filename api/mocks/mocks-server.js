@@ -25,13 +25,16 @@ const loadDeposits = () => {
   try { return JSON.parse(localStorage.getItem(DKEY)) ?? []; } catch { return []; }
 };
 const saveDeposits = (list) => localStorage.setItem(DKEY, JSON.stringify(list));
+const FKEY = "hp_mock_fund"; // moderator fund balance; starts at 5000 AP
+const getFund = () => Number(localStorage.getItem(FKEY) ?? 5000);
+const setFund = (n) => localStorage.setItem(FKEY, String(n));
 const keysSeen = new Map(); // Idempotency-Key -> deposit (resets on reload, fine for mocks)
 
 // Add ?simulate=401 (or 409, 422, 503) to the page URL to force that error on every call.
 const SIMULATED = {
   401: ["UNAUTHORIZED", "Your session has expired. Please log in again."],
   409: ["CONFLICT", "This action was already done."],
-  422: ["INSUFFICIENT_FUNDS", "The fund does not have enough points."],
+  422: ["INSUFFICIENT_FUNDS", "The fund does not have enough points.", { accountType: "MODERATOR_FUND", required: 1000 }],
   503: ["RETRY_LATER", "The server is busy. Please try again."],
 };
 
@@ -127,26 +130,104 @@ const ROUTES = [
       return reply(200, { deposits: all.slice(start, start + limit), nextCursor: next });
     },
   },
+  // ---- Step 6 additions (moderator) ----
+  {
+    method: "GET",
+    path: "/api/barter/deposits",
+    handle: ({ user, query }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const status = query.get("status") ?? "PENDING";
+      const limit = Number(query.get("limit")) || 20;
+      const start = Number(query.get("before")) || 0;
+      let all = loadDeposits().filter((d) => status === "ALL" || d.status === status);
+      if (status === "PENDING") all = [...all].reverse(); // pending queue: oldest first
+      const next = start + limit < all.length ? String(start + limit) : null;
+      return reply(200, { deposits: all.slice(start, start + limit), nextCursor: next });
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/barter/deposits/:id",
+    handle: ({ user, params }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      const d = loadDeposits().find((x) => x.id === params.id);
+      if (!d || (user.role === "FARMER" && d.farmerUserId !== user.id)) return fail(404, "NOT_FOUND", "Deposit not found.");
+      return reply(200, d);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/barter/deposits/:id/confirm",
+    handle: ({ user, params }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const list = loadDeposits();
+      const d = list.find((x) => x.id === params.id);
+      if (!d) return fail(404, "NOT_FOUND", "Deposit not found.");
+      if (d.status !== "PENDING") return fail(409, "CONFLICT", "This deposit was already decided.");
+      const fund = getFund();
+      if (fund < d.estimatedPoints) {
+        return fail(422, "INSUFFICIENT_FUNDS", "The fund does not have enough points.", { accountType: "MODERATOR_FUND", required: d.estimatedPoints });
+      }
+      setFund(fund - d.estimatedPoints);
+      Object.assign(d, { status: "APPROVED", reviewedByUserId: user.id, reviewedAt: new Date().toISOString(), ledgerTransferId: `lt-${Date.now()}` });
+      saveDeposits(list);
+      return reply(200, d);
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/barter/deposits/:id/reject",
+    handle: ({ user, params, body }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const reason = String(body?.reason ?? "").trim();
+      if (reason.length < 3 || reason.length > 200) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ path: "reason", message: "Reason must be 3 to 200 characters" }]);
+      }
+      const list = loadDeposits();
+      const d = list.find((x) => x.id === params.id);
+      if (!d) return fail(404, "NOT_FOUND", "Deposit not found.");
+      if (d.status !== "PENDING") return fail(409, "CONFLICT", "This deposit was already decided.");
+      Object.assign(d, { status: "REJECTED", rejectionReason: reason, reviewedByUserId: user.id, reviewedAt: new Date().toISOString() });
+      saveDeposits(list);
+      return reply(200, d);
+    },
+  },
 ];
+
+// "/api/x/:id/y" -> params object, or null when the path does not match.
+function matchPath(pattern, pathname) {
+  const names = [];
+  const re = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, n) => (names.push(n), "([^/]+)")) + "$");
+  const m = pathname.match(re);
+  return m ? Object.fromEntries(names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) : null;
+}
 
 export async function mockFetch(url, init = {}) {
   await wait();
   const { pathname, searchParams } = new URL(url);
   const method = init.method ?? "GET";
 
-  const forced = new URLSearchParams(window.location.search).get("simulate");
-  if (SIMULATED[forced]) {
-    const [code, message] = SIMULATED[forced];
-    return fail(Number(forced), code, message);
+  // ?simulate=409 (every call) or ?simulate=409:post (only POST calls)
+  const [forced, only] = (new URLSearchParams(window.location.search).get("simulate") ?? "").split(":");
+  if (SIMULATED[forced] && (!only || only.toUpperCase() === method)) {
+    const [code, message, details] = SIMULATED[forced];
+    return fail(Number(forced), code, message, details);
   }
 
-  const route = ROUTES.find((r) => r.method === method && r.path === pathname);
-  if (!route) return fail(404, "NOT_FOUND", `Mock not built yet: ${method} ${pathname}`);
-
-  return route.handle({
-    query: searchParams,
-    body: init.body ? JSON.parse(init.body) : undefined,
-    user: userFrom(init.headers ?? {}),
-    headers: init.headers ?? {}, // Step 5: lets routes read Idempotency-Key
-  });
+  for (const r of ROUTES) {
+    if (r.method !== method) continue;
+    const params = matchPath(r.path, pathname);
+    if (!params) continue;
+    return r.handle({
+      query: searchParams,
+      params,
+      body: init.body ? JSON.parse(init.body) : undefined,
+      user: userFrom(init.headers ?? {}),
+      headers: init.headers ?? {},
+    });
+  }
+  return fail(404, "NOT_FOUND", `Mock not built yet: ${method} ${pathname}`);
 }

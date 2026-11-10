@@ -1,0 +1,16 @@
+/* moderator/css/login.css: centred login card. Rename var() names to match tokens.css. */
+.login { min-height: 100vh; display: grid; place-items: center; background: var(--color-bg, #f6f7f3); font-family: Inter, system-ui, sans-serif; color: var(--color-text, #1c2a21); margin: 0; padding: 16px; }
+.login__card { text-align: center; width: min(420px, 100%); background: #fff; border: 1px solid var(--color-border, #e1e7dd); border-radius: 14px; padding: 28px; display: grid; gap: 8px; box-sizing: border-box; }
+.login__icon { justify-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-pale, #e8f2e4); color: var(--color-primary, #2d6a3e); }
+.login__brand { font-size: 22px; font-weight: 800; color: var(--color-primary, #2d6a3e); }
+.login__title { font-size: 15px; font-weight: 700; margin: 0; }
+.login__lead, .login__alt { font-size: 13px; color: var(--color-muted, #68776c); margin: 0 0 8px; }
+.login__alt a { color: var(--color-primary, #2d6a3e); font-weight: 700; }
+.field__label { display: block; text-align: left; font-size: 13px; font-weight: 600; margin-top: 6px; }
+.input { height: 45px; border: 1px solid var(--color-border, #e1e7dd); border-radius: 11.5px; padding: 0 12px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; background: #fff; }
+.input:focus-visible { outline: 2px solid var(--color-primary, #2d6a3e); outline-offset: 1px; }
+.input[aria-invalid="true"] { border-color: #efc5bf; }
+.field__error { text-align: left; font-size: 12px; color: #b4463a; margin: 0; }
+.banner { border-radius: 11.5px; padding: 10px 14px; font-size: 13px; background: #fbeae7; color: #b4463a; border: 1px solid #efc5bf; }
+.btn { height: 47px; border-radius: 11.5px; border: 0; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--color-primary, #2d6a3e); color: #fff; margin-top: 10px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
