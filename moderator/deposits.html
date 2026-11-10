@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deposit verification queue · Harvest Picks</title>
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/approval.css">
+</head>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <h1 class="mod__title">Deposit verification queue</h1>
+      <p class="mod__lead">Review farmer crop deposits before points are credited.</p>
+
+      <div class="toolbar">
+        <label for="status" class="label">Status</label>
+        <select id="status" class="input">
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="ALL">All statuses</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <table class="table">
+          <thead>
+            <tr><th>ID</th><th>Farmer</th><th>Crop</th><th>Quantity</th><th>Est. points</th><th>Submitted</th><th>Status</th><th><span class="sr-only">Action</span></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="state" class="panel__foot"></p>
+      </div>
+      <p><button id="more-btn" class="btn btn--ghost btn--sm" hidden>Load more</button></p>
+    </main>
+  </div>
+  <script type="module" src="js/deposits.js"></script>
+</body>
+</html>
