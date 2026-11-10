@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deposit details · Harvest Picks</title>
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/approval.css">
+</head>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <a href="deposits.html" class="back">← Back to queue</a>
+      <div class="mod__head">
+        <h1 class="mod__title">Deposit details</h1>
+        <span id="d-status"></span>
+      </div>
+      <p id="load-state" class="muted">Loading…</p>
+
+      <div id="content" hidden>
+        <section class="card card--who" aria-label="Deposit owner">
+          <span class="avatar" id="d-initial"></span>
+          <div><span class="label">Farmer</span><p class="who__name" id="d-farmer"></p><span class="muted" id="d-farmer-id"></span></div>
+          <div><span class="label">Submission ID</span><p class="who__name" id="d-id"></p></div>
+          <div><span class="label">Submitted</span><p class="who__name" id="d-date"></p></div>
+        </section>
+
+        <section class="stats" aria-label="Deposit figures">
+          <div class="stat"><span class="label">Crop</span><strong id="d-crop"></strong></div>
+          <div class="stat"><span class="label">Quantity</span><strong id="d-qty"></strong></div>
+          <div class="stat"><span class="label">Conversion rate (saved)</span><strong id="d-rate"></strong></div>
+          <div class="stat stat--credit"><span class="label">Estimated credit</span><strong id="d-points"></strong></div>
+        </section>
+
+        <p id="d-reason" class="banner banner--error" hidden></p>
+        <div id="fund-warning" class="banner banner--warning" role="alert" hidden></div>
+        <div id="result" class="banner banner--success" role="status" hidden></div>
+        <div id="action-error" class="banner banner--error" role="alert" hidden></div>
+
+        <div id="actions">
+          <div class="pair">
+            <fieldset class="card checklist">
+              <legend>Physical receipt checklist</legend>
+              <label><input type="checkbox" class="check"> Crops received and verified (quantity &amp; quality)</label>
+              <label><input type="checkbox" class="check"> Farmer identity confirmed</label>
+              <label><input type="checkbox"> Photo / invoice attached (optional)</label>
+            </fieldset>
+            <section class="card">
+              <label for="reason" class="label">Reject reason (required if rejecting)</label>
+              <textarea id="reason" class="input" rows="3" maxlength="200" placeholder="e.g. Quantity does not match, poor quality…"></textarea>
+              <p id="reason-error" class="field__error" role="alert" hidden></p>
+            </section>
+          </div>
+          <div class="actions">
+            <button id="reject-btn" class="btn btn--danger" disabled>Reject</button>
+            <button id="confirm-btn" class="btn btn--primary" disabled>Confirm receipt &amp; approve</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/deposit-details.js"></script>
+</body>
+</html>
