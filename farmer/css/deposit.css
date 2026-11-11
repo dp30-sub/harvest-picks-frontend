@@ -1,46 +1,90 @@
-/* farmer/css/deposit.css: page-only styles. Falls back to the frozen design values
-   if your token names differ (rename the var() names to match tokens.css). */
-.deposit { max-width: 390px; margin: 0 auto; padding: 20px 16px 40px; color: var(--color-text, #1c2a21); }
-.deposit__title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
-.deposit__lead, .deposit__note { font-size: 13px; color: var(--color-muted, #68776c); margin: 4px 0 0; }
+/* farmer/css/deposit.css: deposit page only. Fields, buttons, cards, pills and alerts come from components.css. */
+.deposit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 
-.deposit__form { background: #fff; border: 1px solid var(--color-border, #e1e7dd);
-  border-radius: 14px; padding: 16px; margin: 16px 0 24px; display: grid; gap: 8px; }
-.label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--color-muted, #68776c); margin: 0; }
-.field__label { font-size: 13px; font-weight: 600; margin-top: 6px; }
-.field__error { font-size: 12px; color: #b4463a; background: #fbeae7; border: 1px solid #efc5bf;
-  border-radius: 8px; padding: 6px 10px; margin: 0; }
+.deposit-estimate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
 
-.input { height: 45px; border: 1px solid var(--color-border, #e1e7dd); border-radius: 11.5px;
-  padding: 0 12px; font: inherit; font-size: 14px; background: #fff; width: 100%; box-sizing: border-box; }
-.input:focus-visible { outline: 2px solid var(--color-primary, #2d6a3e); outline-offset: 1px; }
+.deposit-estimate__label {
+  display: block;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
 
-.deposit__estimate { background: var(--color-pale, #e8f2e4); border-radius: 11.5px; padding: 12px; margin-top: 6px; }
-.deposit__estimate strong { display: block; font-size: 22px; color: var(--color-dark, #1b3a28); }
+.deposit-estimate__amount {
+  display: block;
+  font-size: 26px;
+  color: var(--color-primary);
+}
 
-.btn { height: 47px; border-radius: 11.5px; border: 1px solid transparent; font: inherit;
-  font-weight: 700; font-size: 14px; cursor: pointer; padding: 0 16px; }
-.btn--primary { background: var(--color-primary, #2d6a3e); color: #fff; }
-.btn--ghost { background: #fff; border-color: var(--color-border, #e1e7dd); color: var(--color-text, #1c2a21); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-#review-btn { margin-top: 8px; }
+.deposit-estimate__rate {
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
 
-.deposit-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
-.deposit-item { background: #fff; border: 1px solid var(--color-border, #e1e7dd); border-radius: 14px;
-  padding: 12px 14px; display: grid; gap: 4px; }
-.deposit-item__meta { font-size: 12px; color: var(--color-muted, #68776c); }
+/* Review sheet: slides in from the bottom like wireframe 05 */
+.sheet {
+  width: 100%;
+  max-width: 430px;
+  margin: auto auto 0;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--color-surface);
+  box-sizing: border-box;
+}
 
-.pill { justify-self: start; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; }
-.pill--warning { background: #fbf1dc; color: #b7791f; }
-.pill--success { background: #e8f2e4; color: #2d6a3e; }
-.pill--error { background: #fbeae7; color: #b4463a; }
+.sheet::backdrop {
+  background: rgba(28, 42, 33, 0.55);
+}
 
-.modal { border: 1px solid var(--color-border, #e1e7dd); border-radius: 14px; padding: 20px; width: min(340px, 92vw); }
-.modal::backdrop { background: rgba(28, 42, 33, .45); }
-.modal h2 { margin: 0 0 12px; font-size: 18px; }
-.modal__summary { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; font-size: 14px; }
-.modal__summary dt { color: var(--color-muted, #68776c); }
-.modal__summary dd { margin: 0; font-weight: 700; text-align: right; }
-.modal__actions { display: flex; gap: 8px; margin-top: 14px; }
-.modal__actions .btn { flex: 1; }
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.sheet__summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--text-small);
+}
+
+.sheet__summary dt {
+  color: var(--color-muted);
+}
+
+.sheet__summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: var(--weight-label);
+}
+
+.sheet__points {
+  color: var(--color-primary);
+}
+
+.sheet__warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: var(--text-small);
+}

@@ -1,68 +1,81 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Deposit crops · Harvest Picks</title>
-  <link rel="stylesheet" href="../shared/css/tokens.css">
-  <link rel="stylesheet" href="../shared/css/base.css">
-  <link rel="stylesheet" href="../shared/css/components.css">
-  <link rel="stylesheet" href="../shared/css/layouts.css">
-  <link rel="stylesheet" href="css/farmer.css">
-  <link rel="stylesheet" href="css/deposit.css">
-</head>
-<body>
-  <header id="navbar"></header><!-- mounted by shared/js/ui/navbar.js -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deposit crops · Harvest Picks</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <link rel="stylesheet" href="css/deposit.css" />
+    <script type="module" src="js/deposit.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header id="app-header" class="farmer-header"></header>
 
-  <main class="deposit">
-    <h1 class="deposit__title">Deposit crops</h1>
-    <p class="deposit__lead">Points are credited after a moderator confirms your crops.</p>
+      <main class="farmer-main">
+        <a class="back-link" href="dashboard.html">← Home</a>
+        <div class="page-head">
+          <h1 class="title">Deposit crops</h1>
+          <p class="text-muted">Submit a crop for moderator verification.</p>
+        </div>
 
-    <section class="deposit__form" aria-labelledby="form-label">
-      <h2 class="label" id="form-label">New deposit</h2>
+        <section class="deposit-form" aria-label="New deposit">
+          <div class="field">
+            <label class="field__label" for="crop">Crop type</label>
+            <select id="crop" class="field__input" disabled>
+              <option value="">Loading crops…</option>
+            </select>
+          </div>
 
-      <label class="field__label" for="crop">Crop</label>
-      <select id="crop" class="input" disabled>
-        <option value="">Loading crops…</option>
-      </select>
+          <div class="field">
+            <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
+            <input id="qty" class="field__input" inputmode="decimal" autocomplete="off" placeholder="e.g. 25.5" />
+            <p id="qty-error" class="field__error" role="alert" hidden></p>
+          </div>
 
-      <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
-      <input id="qty" class="input" inputmode="decimal" autocomplete="off" placeholder="e.g. 25.5">
-      <p id="qty-error" class="field__error" role="alert" hidden></p>
+          <div class="card deposit-estimate" aria-live="polite">
+            <div>
+              <span class="deposit-estimate__label">Estimated AgriPoints</span>
+              <strong class="deposit-estimate__amount" id="estimate">—</strong>
+            </div>
+            <span class="deposit-estimate__rate" id="rate"></span>
+          </div>
+          <p id="estimate-msg" class="text-muted" hidden></p>
+          <p class="text-muted">Points are credited only after verification.</p>
 
-      <div class="deposit__estimate" aria-live="polite">
-        <span class="label">Estimated points</span>
-        <strong id="estimate">—</strong>
-        <p id="estimate-note" class="deposit__note"></p>
-      </div>
+          <button id="review-btn" class="btn btn--primary btn--block" type="button" disabled>Review deposit</button>
+        </section>
 
-      <button id="review-btn" class="btn btn--primary" disabled>Review deposit</button>
-    </section>
+        <section class="section" aria-labelledby="list-label">
+          <h2 class="label" id="list-label">My deposits</h2>
+          <div id="deposit-list" class="stack"></div>
+          <p id="list-state" class="text-muted"></p>
+          <div class="load-more" id="more-wrap" hidden>
+            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+          </div>
+        </section>
+      </main>
 
-    <section aria-labelledby="list-label">
-      <h2 class="label" id="list-label">My deposits</h2>
-      <ul id="deposit-list" class="deposit-list"></ul>
-      <p id="list-state" class="deposit__note"></p>
-      <button id="more-btn" class="btn btn--ghost" hidden>Load more</button>
-    </section>
-  </main>
-
-  <!-- Review modal. Native <dialog>: Esc and backdrop are blocked in JS so it can't be dismissed by accident. -->
-  <dialog id="review-modal" class="modal" aria-labelledby="modal-title">
-    <h2 id="modal-title">Review deposit</h2>
-    <dl class="modal__summary">
-      <dt>Crop</dt><dd id="m-crop"></dd>
-      <dt>Quantity</dt><dd id="m-qty"></dd>
-      <dt>Estimated points</dt><dd id="m-points"></dd>
-    </dl>
-    <p class="deposit__note">Once submitted, a deposit can't be cancelled. Points are credited after confirmation.</p>
-    <p id="m-error" class="field__error" role="alert" hidden></p>
-    <div class="modal__actions">
-      <button id="m-edit" class="btn btn--ghost">Edit</button>
-      <button id="m-confirm" class="btn btn--primary">Submit deposit</button>
+      <nav id="tabbar" class="tabbar"></nav>
     </div>
-  </dialog>
 
-  <script type="module" src="js/deposit.js"></script>
-</body>
+    <!-- Review sheet (wireframe 05). Native <dialog>: Esc is blocked in JS, so it closes only through its two buttons. -->
+    <dialog id="review-modal" class="sheet" aria-labelledby="modal-title">
+      <h2 id="modal-title" class="sheet__title">Review your deposit</h2>
+      <dl class="card sheet__summary">
+        <dt>Crop</dt><dd id="m-crop"></dd>
+        <dt>Quantity</dt><dd id="m-qty"></dd>
+        <dt>Estimated</dt><dd id="m-points" class="sheet__points"></dd>
+      </dl>
+      <p class="sheet__warning">Once submitted, a deposit can't be cancelled. Points are credited after a moderator verifies it.</p>
+      <p id="m-error" class="alert alert--error" role="alert" hidden></p>
+      <button id="m-confirm" class="btn btn--primary btn--block" type="button">Confirm deposit</button>
+      <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back and edit</button>
+    </dialog>
+  </body>
 </html>
