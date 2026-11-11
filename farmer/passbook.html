@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Passbook · Harvest Picks</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <script type="module" src="js/passbook.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header id="app-header" class="farmer-header"></header>
+
+      <main class="farmer-main">
+        <a class="back-link" href="dashboard.html">← Home</a>
+        <div class="page-head">
+          <h1 class="title">My passbook</h1>
+          <p class="text-muted">Every point you earn and spend</p>
+        </div>
+
+        <section class="balance-card" aria-label="AgriPoints balance">
+          <span class="balance-card__label">AgriPoints balance</span>
+          <span class="balance-card__amount" id="balance" aria-live="polite">—</span>
+        </section>
+
+        <section class="section" aria-labelledby="tx-label">
+          <h2 class="label" id="tx-label">Transactions</h2>
+          <div id="tx-slot" class="stack"></div>
+          <p class="alert alert--error" id="more-error" hidden></p>
+          <div class="load-more" id="more-wrap" hidden>
+            <button class="btn btn--outline" id="more-btn" type="button">Load more</button>
+          </div>
+        </section>
+      </main>
+
+      <nav id="tabbar" class="tabbar"></nav>
+    </div>
+  </body>
+</html>
