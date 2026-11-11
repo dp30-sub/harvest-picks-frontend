@@ -93,6 +93,27 @@ const ROUTES = [
       });
     },
   },
+  {
+    method: "GET",
+    path: "/api/ledger/passbook",
+    handle: ({ user, query }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
+      let running = 0;
+      const all = loadDeposits()
+        .filter((d) => d.farmerUserId === user.id && d.status === "APPROVED")
+        .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt))
+        .map((d) => {
+          running += d.estimatedPoints;
+          return { id: `e-${d.id}`, date: d.reviewedAt, type: "CROP_DEPOSIT", description: `Crop deposit · ${d.cropName}`, direction: "IN", amount: d.estimatedPoints, balanceAfter: running };
+        })
+        .reverse();
+      const limit = Number(query.get("limit")) || 20;
+      const start = Number(query.get("before")) || 0;
+      const next = start + limit < all.length ? String(start + limit) : null;
+      return reply(200, { balance: running, entries: all.slice(start, start + limit), nextCursor: next });
+    },
+  },
   // ---- Step 5 additions ----
   {
     method: "POST",

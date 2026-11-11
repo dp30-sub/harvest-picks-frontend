@@ -124,6 +124,21 @@
   color: var(--color-error);
 }
 
+.pill--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.pill--success {
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+}
+
+.pill--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
 /* ---------- alert ---------- */
 .alert {
   padding: var(--space-3) var(--space-4);

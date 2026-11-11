@@ -1,0 +1,44 @@
+// farmer-shell.js: farmer header (brand + initials avatar) and bottom tab bar (wireframes 03, 04, 06).
+// Page needs: <header id="app-header" class="farmer-header"></header> and <nav id="tabbar" class="tabbar"></nav>
+import { getUser } from "../auth.js";
+
+const svg = (body) =>
+  `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const ICON = {
+  home: svg('<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>'),
+  basket: svg('<path d="M2 11h20"/><path d="m5 11 4-7"/><path d="m19 11-4-7"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/>'),
+  trend: svg('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
+};
+const TABS = [
+  ["home", "Home", "dashboard.html", ICON.home],
+  ["shop", "Shop", "shop.html", ICON.basket], // 
+  ["events", "Events", "events.html", ICON.trend], // 
+];
+
+// "Juan Dela Cruz" -> JD, "maria" -> MA
+export function initialsOf(name = "") {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+}
+
+export function mountFarmerShell(active) {
+  const user = getUser();
+
+  const brand = document.createElement("span");
+  brand.className = "farmer-brand";
+  brand.textContent = "Harvest Picks";
+  const avatar = document.createElement("a");
+  avatar.className = "farmer-avatar";
+  avatar.href = "profile.html"; // 
+  avatar.setAttribute("aria-label", "Profile");
+  avatar.textContent = initialsOf(user?.name); // textContent: user text never goes through innerHTML
+  document.getElementById("app-header").replaceChildren(brand, avatar);
+
+  const bar = document.getElementById("tabbar");
+  bar.setAttribute("aria-label", "Main navigation");
+  // innerHTML is safe here: only the static TABS table above goes in, no user data.
+  bar.innerHTML = TABS.map(([key, label, href, icon]) =>
+    `<a class="tabbar__item" href="${href}"${key === active ? ' aria-current="page"' : ""}>${icon}<span>${label}</span></a>`
+  ).join("");
+}
