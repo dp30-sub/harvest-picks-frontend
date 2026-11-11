@@ -63,11 +63,16 @@ export function pageParams({ limit, cursor, ...filters } = {}) {
   return { ...filters, limit, before: cursor };
 }
 
-// VALIDATION_ERROR details -> { fieldName: message } for showing errors under inputs.
+
+// VALIDATION_ERROR details -> { field: message }. path may be "quantity", "body.quantity" or ["quantity"].
 export function toFieldErrors(details) {
   const out = {};
-  if (Array.isArray(details)) {
-    for (const d of details) out[d.path] ??= d.message;
+  if (!Array.isArray(details)) return out;
+  for (const d of details) {
+    const full = Array.isArray(d.path) ? d.path.join(".") : String(d.path ?? "");
+    const last = full.split(".").pop() || "_form";
+    out[full] ??= d.message;   // exact path
+    out[last] ??= d.message;   // last segment, so pages can just read errors.quantity
   }
   return out;
 }
