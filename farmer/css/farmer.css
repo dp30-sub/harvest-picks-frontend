@@ -21,3 +21,130 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+
+
+
+/* ---------- dashboard and passbook  ---------- */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.section,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.back-link {
+  align-self: flex-start;
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  text-decoration: none;
+}
+
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.balance-card :focus-visible {
+  outline-color: var(--color-surface);
+}
+
+.balance-card__label {
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.balance-card__amount {
+  font-size: var(--text-display);
+  font-weight: var(--weight-title);
+  line-height: 1.2;
+}
+
+.balance-card__note {
+  font-size: var(--text-small);
+}
+
+.balance-card__retry {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--color-surface);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  text-decoration: underline;
+}
+
+.balance-card__link {
+  align-self: flex-end;
+  margin-top: var(--space-3);
+  color: var(--color-surface);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  text-decoration: none;
+}
+
+.status-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.status-card__title {
+  font-weight: var(--weight-label);
+}
+
+.status-card__meta {
+  grid-column: 1 / -1;
+}
+
+.ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.ledger__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ledger__row + .ledger__row {
+  border-top: var(--border);
+}
+
+.ledger__desc,
+.ledger__amount {
+  font-weight: var(--weight-label);
+}
+
+.ledger__amount,
+.ledger__after {
+  justify-self: end;
+}
+
+.ledger__amount--in {
+  color: var(--color-primary);
+}
+
+.ledger__meta,
+.ledger__after {
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
