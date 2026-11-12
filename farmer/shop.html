@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barter shop · Harvest Picks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/farmer.css">
+  <link rel="stylesheet" href="css/shop.css">
+</head>
+<body>
+  <div class="shell shell--farmer">
+    <header id="app-header" class="farmer-header"></header>
+
+    <main class="farmer-main">
+      <div class="page-head shop-head">
+        <div>
+          <h1>Barter shop</h1>
+          <p>Spend your AgriPoints on farm supplies.</p>
+        </div>
+        <a id="cart-link" class="btn btn--outline shop-cart-link" href="cart.html" aria-label="Cart, 0 items">
+            Cart <span id="cart-count" class="shop-cart-count" aria-hidden="true">0</span>
+        </a>
+      </div>
+
+      <p id="shop-notice" class="shop-notice" role="status" aria-live="polite"></p>
+      <div id="shop-state"></div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </main>
+
+    <nav id="tabbar" class="tabbar"></nav>
+  </div>
+  <script type="module" src="js/shop.js"></script>
+</body>
+</html>
