@@ -21,7 +21,7 @@
 
 .deposit-estimate__amount {
   display: block;
-  font-size: 26px;
+  font-size: 26px; /* TODO ui-deviations: hard-coded */
   color: var(--color-primary);
 }
 
@@ -37,9 +37,11 @@
   margin: auto auto 0;
   padding: var(--space-5);
   border: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 22px 22px 0 0; /* TODO ui-deviations: hard-coded */
   background: var(--color-surface);
   box-sizing: border-box;
+  max-height: 90dvh;  /* FIX: scrolls on short phones */
+  overflow-y: auto;
 }
 
 .sheet::backdrop {
