@@ -159,3 +159,10 @@
   font-size: var(--text-label);
   color: var(--color-muted);
 }
+
+
+.cart-done-actions {
+  display: flex;
+  flex-wrap: wrap;           /* stacks on narrow screens if both don't fit */
+  gap: var(--space-3);
+}
