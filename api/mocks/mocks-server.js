@@ -1,7 +1,8 @@
 // mocks-server.js: a fake fetch for USE_MOCKS = true. Shapes follow docs/api-contracts.md.
 // Math here imitates the backend. Real pages must never do it.
 // NOTE: http.js imports this file as ../../api/mocks/mocks-server.js, so keep this exact name.
-import { ApiError } from "../../shared/js/api-error.js"; // not used yet, kept for later routes
+// FIX H: the unused ApiError import is removed.
+import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // Step 9 hook
 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const reply = (status, data) =>
@@ -28,7 +29,7 @@ const saveDeposits = (list) => localStorage.setItem(DKEY, JSON.stringify(list));
 const FKEY = "hp_mock_fund"; // moderator fund balance; starts at 5000 AP
 const getFund = () => Number(localStorage.getItem(FKEY) ?? 5000);
 const setFund = (n) => localStorage.setItem(FKEY, String(n));
-const keysSeen = new Map(); // Idempotency-Key -> deposit (resets on reload, fine for mocks)
+const keysSeen = new Map(); // Idempotency-Key -> { sig, deposit } (resets on reload, fine for mocks)
 
 // Add ?simulate=401 (or 409, 422, 503) to the page URL to force that error on every call.
 const SIMULATED = {
@@ -96,16 +97,19 @@ const ROUTES = [
   {
     method: "GET",
     path: "/api/ledger/passbook",
+    //  deposits (IN) and shop purchases (OUT) merged, with a running balance
     handle: ({ user, query }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
       if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
-      let running = 0;
-      const all = loadDeposits()
+      const deposits = loadDeposits()
         .filter((d) => d.farmerUserId === user.id && d.status === "APPROVED")
-        .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt))
-        .map((d) => {
-          running += d.estimatedPoints;
-          return { id: `e-${d.id}`, date: d.reviewedAt, type: "CROP_DEPOSIT", description: `Crop deposit · ${d.cropName}`, direction: "IN", amount: d.estimatedPoints, balanceAfter: running };
+        .map((d) => ({ id: `e-${d.id}`, date: d.reviewedAt, type: "CROP_DEPOSIT", description: `Crop deposit · ${d.cropName}`, direction: "IN", amount: d.estimatedPoints }));
+      let running = 0;
+      const all = [...deposits, ...shopLedgerEvents(user.id)]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((e) => {
+          running += e.direction === "IN" ? e.amount : -e.amount;
+          return { ...e, balanceAfter: running };
         })
         .reverse();
       const limit = Number(query.get("limit")) || 20;
@@ -114,27 +118,39 @@ const ROUTES = [
       return reply(200, { balance: running, entries: all.slice(start, start + limit), nextCursor: next });
     },
   },
-  // ---- Step 5 additions ----
+  // ---- additions ----
   {
     method: "POST",
     path: "/api/barter/deposits",
+    // FIX E + F: validates quantity, refuses switched-off crops, 409 when a key is reused with another body
     handle: ({ user, body, headers }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
       if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
       const key = headers["Idempotency-Key"];
       if (!key) return fail(400, "BAD_REQUEST", "Idempotency-Key header is required.");
-      if (keysSeen.has(key)) return reply(200, { deposit: keysSeen.get(key), replayed: true });
+      const sig = JSON.stringify(body);
+      const prev = keysSeen.get(key);
+      if (prev) {
+        return prev.sig === sig
+          ? reply(200, { deposit: prev.deposit, replayed: true })
+          : fail(409, "CONFLICT", "This key was already used for a different request.");
+      }
       const crop = CROPS.find((c) => c.id === body?.cropId);
       if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
-      const estimatedPoints = Math.floor(Number(body.quantity) * Number(crop.pointsPerUnit));
-      if (estimatedPoints < 1) return fail(422, "DEPOSIT_TOO_SMALL", "This deposit is worth less than 1 point.");
+      if (!crop.isActive) return fail(422, "CROP_NOT_ACCEPTED", "This crop is not accepted right now.");
+      const qty = Number(body.quantity);
+      if (!(qty > 0)) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ path: "quantity", message: "Quantity must be above 0" }]);
+      }
+      const estimatedPoints = Math.floor(qty * Number(crop.pointsPerUnit));
+      if (!(estimatedPoints >= 1)) return fail(422, "DEPOSIT_TOO_SMALL", "This deposit is worth less than 1 point.");
       const deposit = {
         id: `d-${Date.now()}`, farmerUserId: user.id, cropId: crop.id, cropName: crop.name,
         unit: crop.unit, quantity: String(body.quantity), pointsPerUnit: crop.pointsPerUnit,
         estimatedPoints, status: "PENDING", createdAt: new Date().toISOString(),
       };
       saveDeposits([deposit, ...loadDeposits()]);
-      keysSeen.set(key, deposit);
+      keysSeen.set(key, { sig, deposit });
       return reply(201, { deposit, replayed: false });
     },
   },
@@ -143,6 +159,7 @@ const ROUTES = [
     path: "/api/barter/deposits/mine",
     handle: ({ user, query }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only."); // FIX G
       const status = query.get("status") ?? "ALL";
       const limit = Number(query.get("limit")) || 20;
       const start = Number(query.get("before")) || 0; // mock cursor = offset; real ones are opaque
@@ -151,7 +168,7 @@ const ROUTES = [
       return reply(200, { deposits: all.slice(start, start + limit), nextCursor: next });
     },
   },
-  // ---- Step 6 additions (moderator) ----
+  // ----  additions (moderator) ----
   {
     method: "GET",
     path: "/api/barter/deposits",
@@ -217,6 +234,8 @@ const ROUTES = [
     },
   },
 ];
+
+ROUTES.push(...SHOP_ROUTES); //  shop routes live in shop.mock.js
 
 // "/api/x/:id/y" -> params object, or null when the path does not match.
 function matchPath(pattern, pathname) {

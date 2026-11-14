@@ -1,0 +1,168 @@
+/* cart.css: cart page, stepper, confirmation code. Tokens only. Sheet rules come from deposit.css. */
+
+.cart-notice {
+  min-height: 18px;            /* reserved so lines don't jump when a message appears */
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  color: var(--color-muted);
+}
+
+.cart-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One line: name + price on the left, stepper + remove on the right */
+.cart-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+}
+
+.cart-line__name {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.cart-line__price,
+.cart-line__sub {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.cart-line__sub { font-weight: var(--weight-label); color: var(--color-primary); }
+
+.cart-line__controls {
+  grid-column: 1 / -1;         /* controls sit on their own row, full width */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cart-line__remove {
+  border: 0;
+  background: none;
+  padding: var(--space-2);
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--color-error);
+  cursor: pointer;
+}
+
+/* Stepper: [-] 2 [+] */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border, #e1e7dd);
+  border-radius: var(--radius-control);
+}
+
+.stepper__btn {
+  width: 44px;                 /* touch target */
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: var(--text-body);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.stepper__btn:disabled { color: var(--color-muted); cursor: not-allowed; }
+
+.stepper__qty {
+  min-width: 40px;
+  text-align: center;
+  font-weight: var(--weight-label);
+}
+
+.cart-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+
+.cart-summary__amount {
+  font-size: var(--text-body);
+  color: var(--color-primary);
+}
+
+.cart-note {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: var(--text-label);
+  color: var(--color-muted);
+}
+
+/* Review sheet line list (slots into the .sheet from deposit.css) */
+.sheet__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.sheet__lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* One-time delivery code */
+.cart-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.cart-code__label {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.cart-code__value {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 20px; /* TODO ui-deviations: hard-coded, same as .deposit-estimate__amount */
+  font-weight: var(--weight-label);
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+  user-select: all;            /* one tap selects the whole code */
+}
+
+.cart-code__msg {
+  min-height: 18px;
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--color-muted);
+}
+
+
+.cart-done-actions {
+  display: flex;
+  flex-wrap: wrap;           /* stacks on narrow screens if both don't fit */
+  gap: var(--space-3);
+}

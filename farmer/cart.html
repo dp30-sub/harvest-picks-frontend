@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart · Harvest Picks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/farmer.css">
+  <link rel="stylesheet" href="css/deposit.css"> <!-- reuses .sheet* rules (polish: move to components.css) -->
+  <link rel="stylesheet" href="css/cart.css">
+</head>
+<body>
+  <div class="shell shell--farmer">
+    <header id="app-header" class="farmer-header"></header>
+
+    <main class="farmer-main">
+      <!-- VIEW 1: the cart -->
+      <section id="cart-view">
+        <a class="back-link" href="shop.html">← Shop</a>
+        <div class="page-head">
+          <h1>Cart</h1>
+          <p>Review your items before you order.</p>
+        </div>
+
+        <p id="cart-notice" class="cart-notice" role="status" aria-live="polite"></p>
+
+        <div id="cart-empty" class="card cart-empty" hidden>
+          <p>Your cart is empty.</p>
+          <a class="btn btn--outline" href="shop.html">Browse the shop</a>
+        </div>
+
+        <div id="cart-lines" class="cart-lines"></div>
+
+        <div id="cart-footer" hidden>
+          <div class="card cart-summary">
+            <span>Estimated total</span>
+            <strong id="cart-total" class="cart-summary__amount">0 AP</strong>
+          </div>
+          <p class="cart-note">Estimate only. The final total is confirmed when you place the order.</p>
+          <button id="checkout-btn" class="btn btn--primary" type="button">Review order</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: confirmation, shown in memory after a successful order -->
+      <section id="done-view" hidden>
+        <div class="page-head">
+          <h1>Order placed</h1>
+          <p>Show this code at pickup.</p>
+        </div>
+
+        <div class="card cart-code">
+          <p class="cart-code__label">Your pickup code</p>
+          <p id="done-code" class="cart-code__value"></p>
+          <button id="copy-btn" class="btn btn--outline" type="button">Copy code</button>
+          <p id="copy-msg" class="cart-code__msg" role="status" aria-live="polite"></p>
+        </div>
+
+        <p class="sheet__warning">This code is shown only once. Copy it or write it down before you leave this page.</p>
+
+        <dl class="card sheet__summary">
+          <dt>Order total</dt><dd id="done-total" class="sheet__points">—</dd>
+          <dt>Status</dt><dd id="done-status">—</dd>
+        </dl>
+
+        <div class="cart-done-actions">
+          <a class="btn btn--primary" href="orders.html">View my orders</a>
+          <a class="btn btn--outline" href="shop.html">Continue shopping</a>
+        </div>
+      </section>
+    </main>
+
+    <nav id="tabbar" class="tabbar"></nav>
+  </div>
+
+  <!-- Review sheet: same pattern as deposit.html. Key is made when it opens. -->
+  <dialog id="review-modal" class="sheet" aria-labelledby="sheet-title">
+    <h2 id="sheet-title" class="sheet__title">Review your order</h2>
+    <ul id="m-lines" class="sheet__lines"></ul>
+    <dl class="card sheet__summary">
+      <dt>Estimated total</dt><dd id="m-total" class="sheet__points">—</dd>
+    </dl>
+    <p class="sheet__warning">You will get a pickup code once. Save it before you leave the page.</p>
+    <p id="m-error" class="alert alert--error" role="alert" hidden></p>
+    <button id="m-confirm" class="btn btn--primary" type="button">Place order</button>
+    <button id="m-edit" class="btn btn--outline" type="button">Go back</button>
+  </dialog>
+
+  <script type="module" src="js/cart-page.js"></script>
+</body>
+</html>

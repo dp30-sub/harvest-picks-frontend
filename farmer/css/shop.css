@@ -1,0 +1,106 @@
+/* shop.css: barter shop list. Tokens only. Loaded after farmer.css, so these rules win on equal specificity. */
+.shop-head {
+  display: flex;
+  flex-wrap: wrap;           /* buttons drop under the title if they don't fit */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.shop-head h1 {
+  white-space: nowrap;       /* keep "Barter shop" on one line */
+}
+.shop-notice:empty {
+  display: none;             /* empty notice reserves no space */
+}
+#shop-state:empty {
+  display: none;
+}
+.shop-cart-link {
+  flex: none;
+  width: auto;
+  padding: 0 var(--space-4);
+  gap: var(--space-2);
+}
+
+.shop-cart-count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: 22px;
+  text-align: center;
+}
+
+.shop-notice {
+  min-height: 18px;           /* reserves space so the grid doesn't jump when text appears */
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.shop-skeleton {
+  height: 150px;
+  border-radius: var(--radius-card);
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.shop-card__name {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-label);
+  color: var(--color-text);
+  overflow-wrap: anywhere;    /* long item names must not break the 2-column grid */
+}
+
+.shop-card__desc,
+.shop-card__incart {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.shop-card__price {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  color: var(--color-primary);
+}
+
+.shop-card__stock {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.shop-card__stock--low { color: var(--color-warning-text); }
+.shop-card__stock--out { color: var(--color-error); }
+
+.shop-card .btn {
+  margin-top: auto;           /* pushes the button to the bottom so cards of different heights line up */
+}
+
+.shop-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.shop-action-icon {
+  margin-right: var(--space-1);
+  vertical-align: -3px;
+}

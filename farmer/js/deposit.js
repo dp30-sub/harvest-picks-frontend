@@ -38,7 +38,9 @@ async function loadDeposits(reset = true) {
   $("list-state").textContent = "Loading…";
   try {
     const res = await listMyDeposits({ cursor: reset ? undefined : state.nextCursor });
-    state.deposits = reset ? res.deposits : [...state.deposits, ...res.deposits];
+    // FIX B: skip rows already shown (a new deposit shifts the cursor and repeats a row)
+    const seen = new Set(reset ? [] : state.deposits.map((d) => d.id));
+    state.deposits = reset ? res.deposits : [...state.deposits, ...res.deposits.filter((d) => !seen.has(d.id))];
     state.nextCursor = res.nextCursor;
     $("list-state").textContent = state.deposits.length ? "" : "No deposits yet.";
   } catch (err) {
@@ -94,6 +96,7 @@ function renderDeposits() {
 // 4. LIVE ESTIMATE (debounced)
 function scheduleEstimate() {
   clearTimeout(estimateTimer);
+  estimateSeq++;            // FIX A: any request already in flight is now stale
   state.estimate = null;
   const q = state.quantity.trim();
   const err = $("qty-error");
@@ -136,6 +139,7 @@ async function confirmSubmit() {
   if (state.submitting) return; // double-click guard
   state.submitting = true;
   $("m-confirm").disabled = true;
+  $("m-edit").disabled = true;  // FIX D: no closing the sheet mid-request
   $("m-confirm").textContent = "Submitting…";
   try {
     const { deposit } = await submitDeposit({ cropId: state.cropId, quantity: state.quantity.trim() }, state.key);
@@ -147,12 +151,14 @@ async function confirmSubmit() {
   } catch (err) {
     const m = $("m-error");
     // err.code for logic, err.message for the farmer. RETRY_LATER was already retried once by http.js.
-    const field = err.code === "VALIDATION_ERROR" ? toFieldErrors(err.details).quantity : null;
+    // FIX C: details can be missing, so default to an empty list
+    const field = err.code === "VALIDATION_ERROR" ? toFieldErrors(err.details ?? []).quantity : null;
     m.textContent = field ?? (err.code === "RETRY_LATER" ? "The server is busy. Please press Confirm again." : err.message);
     m.hidden = false;
   } finally {
     state.submitting = false;
     $("m-confirm").disabled = false;
+    $("m-edit").disabled = false; // FIX D
     $("m-confirm").textContent = "Confirm deposit";
   }
 }
