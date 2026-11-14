@@ -22,9 +22,26 @@
           <h1>Barter shop</h1>
           <p>Spend your AgriPoints on farm supplies.</p>
         </div>
-        <a id="cart-link" class="btn btn--outline shop-cart-link" href="cart.html" aria-label="Cart, 0 items">
+        <div class="shop-actions">
+          <a class="btn btn--outline shop-cart-link" href="orders.html" aria-label="My orders">
+            <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
+              <path d="M3 8l9 5 9-5"/>
+              <path d="M12 13v8"/>
+            </svg>
+            Orders
+          </a>
+          <a id="cart-link" class="btn btn--outline shop-cart-link" href="cart.html" aria-label="Cart, 0 items">
+            <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
+              <circle cx="9" cy="19.5" r="1.5"/>
+              <circle cx="17" cy="19.5" r="1.5"/>
+            </svg>
             Cart <span id="cart-count" class="shop-cart-count" aria-hidden="true">0</span>
-        </a>
+          </a>
+        </div>
       </div>
 
       <p id="shop-notice" class="shop-notice" role="status" aria-live="polite"></p>

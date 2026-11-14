@@ -1,13 +1,20 @@
 /* shop.css: barter shop list. Tokens only. Loaded after farmer.css, so these rules win on equal specificity. */
-
-/* .page-head is a column in farmer.css; the shop header needs title left, Cart button right */
 .shop-head {
-  flex-direction: row;
+  display: flex;
+  flex-wrap: wrap;           /* buttons drop under the title if they don't fit */
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
 }
-
+.shop-head h1 {
+  white-space: nowrap;       /* keep "Barter shop" on one line */
+}
+.shop-notice:empty {
+  display: none;             /* empty notice reserves no space */
+}
+#shop-state:empty {
+  display: none;
+}
 .shop-cart-link {
   flex: none;
   width: auto;
@@ -86,4 +93,14 @@
 
 .shop-card .btn {
   margin-top: auto;           /* pushes the button to the bottom so cards of different heights line up */
+}
+
+.shop-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.shop-action-icon {
+  margin-right: var(--space-1);
+  vertical-align: -3px;
 }
