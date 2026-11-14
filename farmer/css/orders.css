@@ -1,0 +1,9 @@
+/* Reuses .status-card from farmer.css; only order-specific rules live here. */
+.status-card__title {
+  overflow-wrap: anywhere; /* long item lists wrap instead of overflowing 390px */
+}
+#empty-state a {
+  color: var(--color-primary); /* CHECK: use the primary token name from tokens.css */
+  font-weight: 700;
+  text-decoration: underline;
+}

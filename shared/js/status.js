@@ -14,5 +14,18 @@ export function depositPill(status, { long = false } = {}) {
   return el;
 }
 
+export const ORDER_STATUS = {
+  PENDING_DELIVERY: { short: "For delivery", cls: "pill--warning" },
+  DELIVERED: { short: "Delivered", cls: "pill--success" },
+};
+
+export function orderPill(status) {
+  const s = ORDER_STATUS[status] ?? { short: status, cls: "" };
+  const el = document.createElement("span");
+  el.className = `pill ${s.cls}`;
+  el.textContent = s.short; // the pill always carries text
+  return el;
+}
+
 // Moderator screens only get opaque ids. Show a short form, keep the full id in a title attribute.
 export const shortId = (id) => String(id).slice(0, 8).toUpperCase();
