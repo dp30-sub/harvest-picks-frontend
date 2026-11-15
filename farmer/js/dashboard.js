@@ -1,4 +1,4 @@
-import { requireRole, clearSession, redirectToLogin } from "../../shared/js/auth.js";
+import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { getPassbook } from "../../api/ledger.api.js";
 import { listMyDeposits } from "../../api/barter.api.js";
@@ -111,10 +111,6 @@ function renderDeposit() {
 
 function bind() {
   $("balance-retry").addEventListener("click", loadBalance);
-  $("logout").addEventListener("click", () => {
-    clearSession();
-    redirectToLogin("FARMER");
-  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") loadAll();
   });

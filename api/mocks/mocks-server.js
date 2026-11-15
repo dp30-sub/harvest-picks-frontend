@@ -14,6 +14,26 @@ const USERS = [
   { id: "u-mod-1", name: "mod", password: "password123", role: "MODERATOR" },
 ];
 
+// Users persist so a registered farmer can log in again. First read seeds from USERS.
+const UKEY = "hp_mock_users";
+const loadUsers = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(UKEY));
+    if (Array.isArray(saved)) return saved;
+  } catch { /* fall through to the seed */ }
+  return USERS.map((u) => ({ ...u }));
+};
+const saveUsers = (list) => localStorage.setItem(UKEY, JSON.stringify(list));
+const nameTaken = (list, name, exceptId) =>
+  list.some((u) => u.id !== exceptId && u.name.toLowerCase() === name.toLowerCase()); // capitals ignored, like the real API
+const meBody = (u) => ({
+  id: u.id, name: u.name, role: u.role, status: "ACTIVE",
+  createdAt: u.createdAt ?? "2026-11-01T00:00:00Z",
+  lastLoginAt: new Date().toISOString(),
+  profile: u.profile ?? {},
+});
+
+
 const CROPS = [
   { id: "c-rice", name: "Rice", unit: "kg", category: null, isActive: true, pointsPerUnit: "20" },
   { id: "c-corn", name: "Corn", unit: "kg", category: null, isActive: true, pointsPerUnit: "12.5" },
@@ -41,7 +61,7 @@ const SIMULATED = {
 
 const userFrom = (headers) => {
   const id = headers.Authorization?.replace("Bearer mock-", "");
-  return USERS.find((u) => u.id === id) ?? null;
+  return loadUsers().find((u) => u.id === id) ?? null;
 };
 const publicUser = ({ id, name, role }) => ({ id, name, role });
 
@@ -54,9 +74,28 @@ const ROUTES = [
       if (!body?.name) details.push({ path: "name", message: "Name is required" });
       if (!body?.password) details.push({ path: "password", message: "Password is required" });
       if (details.length) return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", details);
-      const user = USERS.find((u) => u.name === body.name && u.password === body.password);
+      const user = loadUsers().find((u) => u.name === body.name && u.password === body.password);
       if (!user) return fail(401, "UNAUTHORIZED", "Wrong name or password.");
       return reply(200, { user: publicUser(user), token: `mock-${user.id}` });
+    },
+  },  
+    {
+    method: "POST",
+    path: "/api/users/register",
+    handle: ({ body }) => {
+      const extra = Object.keys(body ?? {}).filter((k) => k !== "name" && k !== "password");
+      if (extra.length) return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", extra.map((k) => ({ path: k, message: "Not allowed" })));
+      const name = String(body?.name ?? "").trim();
+      const password = String(body?.password ?? "");
+      const details = [];
+      if (name.length < 2 || name.length > 50 || !/^[\w .'-]+$/.test(name)) details.push({ path: "name", message: "Name must be 2 to 50 characters" });
+      if (password.length < 8 || password.length > 72) details.push({ path: "password", message: "Password must be 8 to 72 characters" });
+      if (details.length) return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", details);
+      const users = loadUsers();
+      if (nameTaken(users, name)) return fail(409, "CONFLICT", "That name is already taken.");
+      const user = { id: `u-farmer-${Date.now()}`, name, password, role: "FARMER", createdAt: new Date().toISOString(), profile: {} };
+      saveUsers([...users, user]);
+      return reply(201, { user: publicUser(user), token: `mock-${user.id}` });
     },
   },
   {
@@ -64,7 +103,38 @@ const ROUTES = [
     path: "/api/users/me",
     handle: ({ user }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
-      return reply(200, { ...publicUser(user), status: "ACTIVE", createdAt: "2026-11-01T00:00:00Z", lastLoginAt: new Date().toISOString(), profile: {} });
+      return reply(200, meBody(user));
+    },
+  },
+  {
+    method: "PATCH",
+    path: "/api/users/me",
+    handle: ({ user, body }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      const allowed = ["name", "email", "phoneNumber", "address"];
+      const keys = Object.keys(body ?? {});
+      const bad = keys.filter((k) => !allowed.includes(k));
+      if (!keys.length || bad.length) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.",
+          keys.length ? bad.map((k) => ({ path: k, message: "Not allowed" })) : [{ path: "name", message: "Send at least one field" }]);
+      }
+      const users = loadUsers();
+      const me = users.find((u) => u.id === user.id);
+      if (!me) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if ("name" in body) {
+        const name = String(body.name ?? "").trim();
+        if (name.length < 2 || name.length > 50) return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ path: "name", message: "Name must be 2 to 50 characters" }]);
+        if (nameTaken(users, name, me.id)) return fail(409, "CONFLICT", "That name is already taken.");
+        me.name = name;
+      }
+      me.profile = { ...(me.profile ?? {}) };
+      for (const k of ["email", "phoneNumber", "address"]) {
+        if (!(k in body)) continue;
+        const v = body[k] == null ? "" : String(body[k]).trim();
+        if (v) me.profile[k] = v; else delete me.profile[k]; // null or "" clears
+      }
+      saveUsers(users);
+      return reply(200, meBody(me));
     },
   },
   {

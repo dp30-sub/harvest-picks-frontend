@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create account · Harvest Picks</title>
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <script type="module" src="js/register.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header class="farmer-header">
+        <span class="farmer-brand">Harvest Picks</span>
+      </header>
+
+      <main class="farmer-main">
+        <div class="auth-intro">
+          <h1 class="title auth-intro__title">Create account</h1>
+          <p class="text-muted">Join Harvest Picks to trade crops for points.</p>
+        </div>
+
+        <div id="form-error" class="alert alert--error" role="alert" hidden></div>
+
+        <form id="register-form" class="auth-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="name">Username</label>
+            <input class="field__input" id="name" name="name" type="text"
+                   autocomplete="username" aria-describedby="name-error" />
+            <p class="field__error" id="name-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="password">Password</label>
+            <input class="field__input" id="password" name="password" type="password"
+                   autocomplete="new-password" aria-describedby="password-error" />
+            <p class="field__error" id="password-error" hidden></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="confirm">Confirm password</label>
+            <input class="field__input" id="confirm" name="confirm" type="password"
+                   autocomplete="new-password" aria-describedby="confirm-error" />
+            <p class="field__error" id="confirm-error" hidden></p>
+          </div>
+
+          <button class="btn btn--primary btn--block" id="submit" type="submit">Create account</button>
+        </form>
+
+        <a class="btn btn--outline btn--block" href="login.html">I already have an account</a>
+      </main>
+    </div>
+  </body>
+</html>
