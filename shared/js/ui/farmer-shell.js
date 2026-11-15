@@ -1,6 +1,6 @@
 // farmer-shell.js: farmer header (brand + initials avatar) and bottom tab bar (wireframes 03, 04, 06).
 // Page needs: <header id="app-header" class="farmer-header"></header> and <nav id="tabbar" class="tabbar"></nav>
-import { getUser } from "../auth.js";
+import { getUser, redirectToLogin } from "../auth.js";
 
 const svg = (body) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -11,8 +11,8 @@ const ICON = {
 };
 const TABS = [
   ["home", "Home", "dashboard.html", ICON.home],
-  ["shop", "Shop", "shop.html", ICON.basket], // 
-  ["events", "Events", "events.html", ICON.trend], // 
+  ["shop", "Shop", "shop.html", ICON.basket],
+  ["events", "Events", "events.html", ICON.trend],
 ];
 
 // "Juan Dela Cruz" -> JD, "maria" -> MA
@@ -30,7 +30,7 @@ export function mountFarmerShell(active) {
   brand.textContent = "Harvest Picks";
   const avatar = document.createElement("a");
   avatar.className = "farmer-avatar";
-  avatar.href = "profile.html"; // 
+  avatar.href = "profile.html";
   avatar.setAttribute("aria-label", "Profile");
   avatar.textContent = initialsOf(user?.name); // textContent: user text never goes through innerHTML
   document.getElementById("app-header").replaceChildren(brand, avatar);
@@ -41,4 +41,13 @@ export function mountFarmerShell(active) {
   bar.innerHTML = TABS.map(([key, label, href, icon]) =>
     `<a class="tabbar__item" href="${href}"${key === active ? ' aria-current="page"' : ""}>${icon}<span>${label}</span></a>`
   ).join("");
+
+  // Back button after logout: bfcache restores the page without re-running scripts.
+  // Add the listener once, even if mountFarmerShell runs again (profile rename calls it).
+  if (!window.__hpPageshowBound) {
+    window.__hpPageshowBound = true;
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted && !getUser()) redirectToLogin("FARMER");
+    });
+  }
 }
