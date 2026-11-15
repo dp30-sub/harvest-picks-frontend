@@ -2,7 +2,9 @@
 // Math here imitates the backend. Real pages must never do it.
 // NOTE: http.js imports this file as ../../api/mocks/mocks-server.js, so keep this exact name.
 // FIX H: the unused ApiError import is removed.
-import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // Step 9 hook
+
+import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // 
+import { PREDICTION_ROUTES } from "./prediction.mock.js";
 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const reply = (status, data) =>
@@ -306,6 +308,8 @@ const ROUTES = [
 ];
 
 ROUTES.push(...SHOP_ROUTES); //  shop routes live in shop.mock.js
+ROUTES.push(...SHOP_ROUTES);
+ROUTES.push(...PREDICTION_ROUTES); // prediction routes live in prediction.mock.js
 
 // "/api/x/:id/y" -> params object, or null when the path does not match.
 function matchPath(pattern, pathname) {
