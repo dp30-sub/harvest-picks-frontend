@@ -1,0 +1,24 @@
+/* Reuses .card, .status-card, .pill from shared CSS. Only events-specific rules live here. */
+.event-card { display: block; color: inherit; text-decoration: none; }
+.event-card:focus-visible,
+.seg__btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.status-card__title { overflow-wrap: anywhere; }
+
+.seg { display: flex; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.seg__btn {
+  flex: 1;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  border: var(--border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.seg__btn[aria-pressed="true"] {
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
