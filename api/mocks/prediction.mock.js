@@ -56,6 +56,13 @@ const balanceOf = (userId) =>
   read("hp_mock_orders", []).filter((o) => o.farmerUserId === userId).reduce((s, o) => s + o.totalPoints, 0) -
   bets().filter((b) => b.farmerUserId === userId).reduce((s, b) => s + b.stakePoints, 0);
 
+// Used by the passbook route: stakes as ledger events (balanceAfter is added there).
+export const betLedgerEvents = (userId) =>
+  bets().filter((b) => b.farmerUserId === userId).map((b) => ({
+    id: `e-${b.id}`, date: b.createdAt, type: "BET_STAKE",
+    description: `Prediction stake · ${b.question}`, direction: "OUT", amount: b.stakePoints,
+  }));
+
 const page = (all, query, key, limit0 = 20) => {
   const limit = Number(query.get("limit")) || limit0;
   const start = Number(query.get("before")) || 0; // mock cursor = offset; real ones are opaque
@@ -137,3 +144,4 @@ export const PREDICTION_ROUTES = [
     },
   },
 ];
+

@@ -26,7 +26,8 @@ const balanceOf = (userId) =>
   read("hp_mock_deposits", [])
     .filter((d) => d.farmerUserId === userId && d.status === "APPROVED")
     .reduce((s, d) => s + d.estimatedPoints, 0) -
-  orders().filter((o) => o.farmerUserId === userId).reduce((s, o) => s + o.totalPoints, 0);
+    orders().filter((o) => o.farmerUserId === userId).reduce((s, o) => s + o.totalPoints, 0) -
+  read("hp_mock_bets", []).filter((b) => b.farmerUserId === userId).reduce((s, b) => s + b.stakePoints, 0);
 
 // Used by the passbook route: purchases as ledger events (balanceAfter is added there).
 export const shopLedgerEvents = (userId) =>
