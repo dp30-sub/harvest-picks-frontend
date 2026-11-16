@@ -2,6 +2,7 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDate, formatPoints } from "../../shared/js/format.js";
+import { eventPill } from "../../shared/js/status.js";
 import { listEvents } from "../../api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -12,15 +13,7 @@ const state = { status: "OPEN", events: [], nextCursor: null, loading: false };
 let seq = 0; // ignores stale answers when the farmer switches filters quickly
 
 // Pill: label from bettingOpen (not status): an OPEN event past its closing time is already closed to bets.
-// TODO slice 3: move eventPill into shared/js/status.js next to depositPill and orderPill.
-function eventPill(e) {
-  const pill = document.createElement("span");
-  const open = e.status === "OPEN" && e.bettingOpen;
-  const resolved = e.status === "RESOLVED";
-  pill.className = `pill ${open ? "pill--success" : resolved ? "" : "pill--warning"}`.trim();
-  pill.textContent = open ? "Open" : resolved ? "Resolved" : e.status === "CANCELLED" ? "Cancelled" : "Closed";
-  return pill; // the pill always carries text
-}
+
 
 // Display only: a countdown label, no money math.
 function closesIn(e) {
