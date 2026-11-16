@@ -3,7 +3,8 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { eventPill } from "../../shared/js/status.js";
-import { getEvent } from "../../api/prediction.api.js";
+import { getEvent, placeBet } from "../../api/prediction.api.js";
+import { newIdempotencyKey, toFieldErrors } from "../../shared/js/http.js";
 
 const $ = (id) => document.getElementById(id);
 const STAKE_RE = /^\d+$/; // whole points only (format check, not money math)
@@ -14,6 +15,9 @@ const state = {
   event: null,       // server answer, odds are never calculated here
   optionId: "", stake: "",
   loading: true, error: "", canRetry: false, quoteError: "",
+  key: null,         // Idempotency-Key, made when the sheet opens
+  submitting: false, // double-click guard
+  stale: false,      // set when the server says the event closed: reload it when the sheet closes
 };
 let quoteTimer;
 let quoteSeq = 0;    // ignores stale quotes when the farmer types fast
@@ -145,6 +149,64 @@ function markSelected() {
     row.classList.toggle("opt--selected", row.querySelector("input").checked));
 }
 
+// 6. REVIEW SHEET + SUBMIT
+function openReview() {
+  const e = state.event;
+  const opt = e.options.find((o) => o.id === state.optionId);
+  state.key = newIdempotencyKey(); // new action, new key. A retry inside this sheet reuses it.
+  $("m-event").textContent = e.question;
+  $("m-option").textContent = opt.label;
+  $("m-stake").textContent = formatPoints(Number(state.stake.trim()));
+  $("m-mult").textContent = `${opt.multiplier}x`;               // preview only, may still move
+  $("m-payout").textContent = formatPoints(opt.potentialPayoutPoints);
+  $("m-error").hidden = true;
+  $("m-review").hidden = false;
+  $("m-done").hidden = true;
+  $("review-modal").showModal();
+}
+
+function showDone(bet) {
+  // FINAL numbers come from the response, never from the preview
+  $("d-option").textContent = bet.optionLabel;
+  $("d-stake").textContent = formatPoints(bet.stakePoints);
+  $("d-mult").textContent = `${bet.lockedMultiplier}x`;
+  $("d-payout").textContent = formatPoints(bet.potentialPayoutPoints);
+  $("m-review").hidden = true;
+  $("m-done").hidden = false;
+  // reset the form, drop any quote still in flight, then refresh the odds quietly
+  clearTimeout(quoteTimer); quoteSeq++;
+  state.optionId = ""; state.stake = ""; $("stake").value = "";
+  getEvent(eventId).then((ev) => { state.event = ev; renderOptions(); renderForm(); }).catch(() => {});
+}
+
+async function confirmSubmit() {
+  if (state.submitting) return;
+  state.submitting = true;
+  $("m-confirm").disabled = true;
+  $("m-edit").disabled = true; // no closing the sheet mid-request
+  $("m-confirm").textContent = "Submitting…";
+  try {
+    const { bet } = await placeBet(eventId, { optionId: state.optionId, stakePoints: Number(state.stake.trim()) }, state.key);
+    showDone(bet); // a replayed: true answer is success too
+  } catch (err) {
+    const f = err.code === "VALIDATION_ERROR" ? toFieldErrors(err.details ?? []) : {};
+    if (err.code === "EVENT_NOT_OPEN" || err.code === "EVENT_CLOSED") state.stale = true;
+    const m = $("m-error");
+    m.textContent = f.stakePoints ?? f.optionId ?? (err.code === "RETRY_LATER" ? "The server is busy. Please press Confirm again." : err.message);
+    m.hidden = false;
+  } finally {
+    state.submitting = false;
+    $("m-confirm").disabled = false;
+    $("m-edit").disabled = false;
+    $("m-confirm").textContent = "Confirm prediction";
+  }
+}
+
+function closeSheet() {
+  $("review-modal").close();
+  if (state.stale) { state.stale = false; load(); } // the event closed meanwhile: show the real state
+}
+
 // 5. BIND
 function bind() {
   $("options").addEventListener("change", (ev) => {
@@ -154,7 +216,10 @@ function bind() {
     renderForm();
   });
   $("stake").addEventListener("input", (ev) => { state.stake = ev.target.value; scheduleQuote(); });
-  $("review-btn").addEventListener("click", () => { /* slice 4: open the review sheet */ });
+  $("review-btn").addEventListener("click", openReview);
+  $("m-confirm").addEventListener("click", confirmSubmit);
+  $("m-edit").addEventListener("click", closeSheet);
+  $("review-modal").addEventListener("cancel", (ev) => ev.preventDefault()); // Esc must not close it
   $("retry-btn").addEventListener("click", load);
 }
 

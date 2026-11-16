@@ -57,6 +57,35 @@
         </div>
       </main>
 
+            <dialog id="review-modal" class="sheet" aria-labelledby="modal-title">
+        <div id="m-review" class="sheet__view">
+          <h2 id="modal-title" class="sheet__title">Review your prediction</h2>
+          <dl class="card sheet__summary">
+            <dt>Event</dt><dd id="m-event"></dd>
+            <dt>Outcome</dt><dd id="m-option"></dd>
+            <dt>Stake</dt><dd id="m-stake"></dd>
+            <dt>Odds</dt><dd id="m-mult"></dd>
+            <dt>Potential payout</dt><dd id="m-payout" class="sheet__points"></dd>
+          </dl>
+          <p class="sheet__warning">Once placed, a prediction can't be edited or cancelled. Odds can move before you confirm, so the final numbers are shown after you submit.</p>
+          <p id="m-error" class="alert alert--error" role="alert" hidden></p>
+          <button id="m-confirm" class="btn btn--primary btn--block" type="button">Confirm prediction</button>
+          <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back and edit</button>
+        </div>
+
+        <div id="m-done" class="sheet__view" hidden>
+          <h2 id="done-title" class="sheet__title">Prediction placed</h2>
+          <dl class="card sheet__summary">
+            <dt>Outcome</dt><dd id="d-option"></dd>
+            <dt>Stake</dt><dd id="d-stake"></dd>
+            <dt>Locked odds</dt><dd id="d-mult"></dd>
+            <dt>Potential payout</dt><dd id="d-payout" class="sheet__points"></dd>
+          </dl>
+          <p class="text-muted">These odds are final. A prediction can't be edited or cancelled.</p>
+          <a class="btn btn--primary btn--block" href="predictions.html">View my predictions</a>
+          <a class="btn btn--outline btn--block" href="events.html">Back to events</a>
+        </div>
+      </dialog>
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
     </div>
   </body>
