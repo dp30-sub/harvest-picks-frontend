@@ -1,0 +1,11 @@
+/* Reuses .status-card from farmer.css. Only prediction-specific rules live here. */
+.status-card__title {
+  overflow-wrap: anywhere; /* long questions wrap instead of overflowing 390px */
+}
+.status-card__meta {
+  grid-column: 1 / -1; /* detail rows span the full card under the title and pill */
+}
+#empty-state a {
+  font-weight: 700;
+  text-decoration: underline;
+}
