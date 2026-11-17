@@ -5,6 +5,7 @@ import { formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { eventPill } from "../../shared/js/status.js";
 import { getEvent, placeBet } from "../../api/prediction.api.js";
 import { newIdempotencyKey, toFieldErrors } from "../../shared/js/http.js";
+import { mountAiBrief } from "./ai-brief.js";
 
 const $ = (id) => document.getElementById(id);
 const STAKE_RE = /^\d+$/; // whole points only (format check, not money math)
@@ -232,6 +233,7 @@ function init() {
     state.error = "We couldn't find this event.";
     return renderPage();
   }
+  mountAiBrief(eventId); // async, independent of betting, works on closed events too
   load();
 }
 
