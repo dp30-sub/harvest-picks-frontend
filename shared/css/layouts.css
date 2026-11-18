@@ -139,13 +139,26 @@
   background: var(--color-primary);
 }
 
-/* ---------- responsive columns ---------- */
+/* ---------- responsive columns & wireframe card grids ---------- */
 .split {
   display: grid;
   gap: var(--space-4);
 }
 
-/* ---------- 768 and up ---------- */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dash-grid,
+.event-layout,
+.options-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---------- 768 and up (tablet) ---------- */
 @media (min-width: 768px) {
   .farmer-header {
     padding-block: 0;
@@ -167,12 +180,41 @@
     align-items: start;
     gap: var(--space-5);
   }
+
+  .shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
 }
 
-/* ---------- 1024 and up ---------- */
+/* ---------- 1024 and up (desktop) ---------- */
 @media (min-width: 1024px) {
   .split--desktop-only {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-grid {
+    grid-template-columns: 1fr 1.15fr 1fr;
+  }
+
+  .event-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .options-grid {
+    grid-template-columns: 1fr;
   }
 }
 
