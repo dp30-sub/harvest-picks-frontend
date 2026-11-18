@@ -1,16 +1,38 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { getPassbook } from "../../api/ledger.api.js";
-import { listMyDeposits } from "../../api/barter.api.js";
+import { listMyDeposits, listMyOrders } from "../../api/barter.api.js";
+import { listEvents } from "../../api/prediction.api.js";
 import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
-import { depositPill } from "../../shared/js/status.js";
+import { depositPill, eventPill, orderPill } from "../../shared/js/status.js";
 
 const $ = (id) => document.getElementById(id);
 
 const state = {
   balance: { status: "loading", value: null },
   deposit: { status: "loading", item: null, message: "" },
+  event: { status: "loading", item: null, message: "" },
+  order: { status: "loading", item: null, message: "" },
 };
+
+function closesIn(e) {
+  const ms = new Date(e.closesAt) - Date.now();
+  if (!e.bettingOpen || ms <= 0) return `Closed ${formatDate(e.closesAt)}`;
+  const hours = Math.floor(ms / 36e5);
+  if (hours < 1) return "Closes in under an hour";
+  if (hours < 24) return `Closes in ${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.floor(hours / 24);
+  return `Closes in ${days} day${days === 1 ? "" : "s"}`;
+}
+
+function orderSummary(o) {
+  const items = Array.isArray(o.items) ? o.items : [];
+  if (!items.length) return `Order #${o.id}`;
+  const first = items[0];
+  const name = first.itemName || first.name || "Item";
+  const head = `${name} × ${first.quantity}`;
+  return items.length > 1 ? `${head} +${items.length - 1} more` : head;
+}
 
 async function loadBalance() {
   const silent = state.balance.status === "ready"; // refresh without flicker
@@ -35,14 +57,57 @@ async function loadDeposit() {
   }
   try {
     const { deposits } = await listMyDeposits({ limit: 1 });
-    state.deposit = { status: deposits.length ? "ready" : "empty", item: deposits[0] ?? null, message: "" };
+    state.deposit = {
+      status: deposits.length ? "ready" : "empty",
+      item: deposits[0] ?? null,
+      message: "",
+    };
   } catch (err) {
     if (!silent) state.deposit = { status: "error", item: null, message: err.message };
   }
   renderDeposit();
 }
 
-const loadAll = () => Promise.allSettled([loadBalance(), loadDeposit()]);
+async function loadEvent() {
+  const silent = ["ready", "empty"].includes(state.event.status);
+  if (!silent) {
+    state.event = { status: "loading", item: null, message: "" };
+    renderEvent();
+  }
+  try {
+    const { events } = await listEvents({ limit: 1, status: "OPEN" });
+    state.event = {
+      status: events.length ? "ready" : "empty",
+      item: events[0] ?? null,
+      message: "",
+    };
+  } catch (err) {
+    if (!silent) state.event = { status: "error", item: null, message: err.message };
+  }
+  renderEvent();
+}
+
+async function loadOrder() {
+  const silent = ["ready", "empty"].includes(state.order.status);
+  if (!silent) {
+    state.order = { status: "loading", item: null, message: "" };
+    renderOrder();
+  }
+  try {
+    const { orders } = await listMyOrders({ limit: 1 });
+    state.order = {
+      status: orders.length ? "ready" : "empty",
+      item: orders[0] ?? null,
+      message: "",
+    };
+  } catch (err) {
+    if (!silent) state.order = { status: "error", item: null, message: err.message };
+  }
+  renderOrder();
+}
+
+const loadAll = () =>
+  Promise.allSettled([loadBalance(), loadDeposit(), loadEvent(), loadOrder()]);
 
 function renderBalance() {
   const { status, value } = state.balance;
@@ -58,6 +123,36 @@ function stateBox(text, { isError = false } = {}) {
   p.textContent = text;
   box.append(p);
   return box;
+}
+
+function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, onRetry, renderCard }) {
+  const slot = $(slotId);
+  const { status, item, message } = slice;
+
+  if (status === "loading") {
+    const sk = document.createElement("div");
+    sk.className = "skeleton skeleton--block";
+    slot.replaceChildren(sk);
+  } else if (status === "error") {
+    const box = stateBox(message || errorFallback, { isError: true });
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn btn--outline";
+    retry.textContent = "Try again";
+    retry.addEventListener("click", onRetry);
+    box.append(retry);
+    slot.replaceChildren(box);
+  } else if (status === "empty") {
+    const box = stateBox(emptyText);
+    const link = document.createElement("a");
+    link.className = "btn btn--outline";
+    link.href = emptyLink.href;
+    link.textContent = emptyLink.label;
+    box.append(link);
+    slot.replaceChildren(box);
+  } else {
+    slot.replaceChildren(renderCard(item));
+  }
 }
 
 function depositCard(d) {
@@ -79,34 +174,65 @@ function depositCard(d) {
   return card;
 }
 
-function renderDeposit() {
-  const slot = $("status-slot");
-  const { status, item, message } = state.deposit;
+function eventCard(e) {
+  const card = document.createElement("a");
+  card.className = "card status-card dash-link-card";
+  card.href = `event-detail.html?id=${encodeURIComponent(e.id)}`;
+  const title = document.createElement("span");
+  title.className = "status-card__title";
+  title.textContent = e.question;
+  const meta = document.createElement("span");
+  meta.className = "status-card__meta text-muted";
+  meta.textContent = `${closesIn(e)} · Pool ${formatPoints(e.totalPoolPoints)}`;
+  card.append(title, eventPill(e), meta);
+  return card;
+}
 
-  if (status === "loading") {
-    const sk = document.createElement("div");
-    sk.className = "skeleton skeleton--block";
-    slot.replaceChildren(sk);
-  } else if (status === "error") {
-    const box = stateBox(message || "Could not load your latest deposit.", { isError: true });
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.className = "btn btn--outline";
-    retry.textContent = "Try again";
-    retry.addEventListener("click", loadDeposit);
-    box.append(retry);
-    slot.replaceChildren(box);
-  } else if (status === "empty") {
-    const box = stateBox("No deposits yet.");
-    const link = document.createElement("a");
-    link.className = "btn btn--outline";
-    link.href = "deposit.html";
-    link.textContent = "Deposit crops";
-    box.append(link);
-    slot.replaceChildren(box);
-  } else {
-    slot.replaceChildren(depositCard(item));
-  }
+function orderCard(o) {
+  const card = document.createElement("a");
+  card.className = "card status-card dash-link-card";
+  card.href = "orders.html";
+  const title = document.createElement("span");
+  title.className = "status-card__title";
+  title.textContent = orderSummary(o);
+  const meta = document.createElement("span");
+  meta.className = "status-card__meta text-muted";
+  const parts = [];
+  if (o.totalPoints != null) parts.push(formatPoints(o.totalPoints));
+  if (o.createdAt) parts.push(`Ordered ${formatDate(o.createdAt)}`);
+  meta.textContent = parts.join(" · ");
+  card.append(title, orderPill(o.status), meta);
+  return card;
+}
+
+function renderDeposit() {
+  renderSlot("status-slot", state.deposit, {
+    errorFallback: "Could not load your latest deposit.",
+    emptyText: "No deposits yet.",
+    emptyLink: { href: "deposit.html", label: "Deposit crops" },
+    onRetry: loadDeposit,
+    renderCard: depositCard,
+  });
+}
+
+function renderEvent() {
+  renderSlot("event-slot", state.event, {
+    errorFallback: "Could not load current event.",
+    emptyText: "No open events right now.",
+    emptyLink: { href: "events.html", label: "Browse events" },
+    onRetry: loadEvent,
+    renderCard: eventCard,
+  });
+}
+
+function renderOrder() {
+  renderSlot("order-slot", state.order, {
+    errorFallback: "Could not load your latest order.",
+    emptyText: "No orders yet.",
+    emptyLink: { href: "shop.html", label: "Browse shop" },
+    onRetry: loadOrder,
+    renderCard: orderCard,
+  });
 }
 
 function bind() {
