@@ -41,12 +41,6 @@
   color: var(--color-muted);
 }
 
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-3);
-}
-
 .shop-skeleton {
   height: 150px;
   border-radius: var(--radius-card);
