@@ -4,8 +4,10 @@ import { getToken, getUser, saveSession, clearSession, redirectToLogin, requireR
 import { toFieldErrors } from "../../shared/js/http.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 
-requireRole("FARMER"); // check how dashboard.js calls this and copy it exactly
-mountFarmerShell("profile"); // no tab matches, so none is highlighted
+// FIX 1: requireRole returns false and redirects when the role is wrong.
+// A module's top level cannot `return`, so keep the result and gate the rest on it.
+const allowed = requireRole("FARMER");
+if (allowed) mountFarmerShell("profile"); // no tab matches, so none is highlighted
 
 const KEYS = ["name", "email", "phoneNumber", "address"];
 const stateEl = document.getElementById("profile-state");
@@ -125,8 +127,10 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("logout").addEventListener("click", () => {
+  // FIX 2: the cart lives in sessionStorage, so the next login on this tab would inherit it.
+  try { sessionStorage.removeItem("hp_cart"); } catch { /* storage blocked: ignore */ }
   clearSession();
   redirectToLogin("FARMER");
 });
 
-load();
+if (allowed) load(); // FIX 1: no request when the role guard is already redirecting
