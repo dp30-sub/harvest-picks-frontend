@@ -1,6 +1,7 @@
 // farmer-shell.js: farmer header (brand + initials avatar) and bottom tab bar (wireframes 03, 04, 06).
 // Page needs: <header id="app-header" class="farmer-header"></header> and <nav id="tabbar" class="tabbar"></nav>
 import { getUser, redirectToLogin } from "../auth.js";
+import { getPassbook } from "../../../api/ledger.api.js";
 
 const svg = (body) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -22,18 +23,61 @@ export function initialsOf(name = "") {
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 }
 
+async function refreshBalance(pill) {
+  if (!pill) return;
+  try {
+    const { balance } = await getPassbook({ limit: 1 });
+    const text = `${Number(balance).toLocaleString("en-US")} AP`;
+    pill.textContent = text;
+    pill.setAttribute("aria-label", `Balance ${text}. Open passbook`);
+  } catch {
+    pill.textContent = "— AP"; // never block the page over a header badge
+  }
+}
+
 export function mountFarmerShell(active) {
   const user = getUser();
 
-  const brand = document.createElement("span");
+    const brand = document.createElement("span");
   brand.className = "farmer-brand";
   brand.textContent = "Harvest Picks";
+
+  // Desktop nav: hidden under 768px by CSS. The tab bar below serves phones.
+  const nav = document.createElement("nav");
+  nav.className = "farmer-nav";
+  nav.setAttribute("aria-label", "Main navigation");
+  TABS.forEach(([key, label, href]) => {
+    const link = document.createElement("a");
+    link.className = "farmer-nav__link" + (key === active ? " farmer-nav__link--active" : "");
+    link.href = href;
+    link.textContent = label;
+    if (key === active) link.setAttribute("aria-current", "page");
+    nav.append(link);
+  });
+
   const avatar = document.createElement("a");
   avatar.className = "farmer-avatar";
   avatar.href = "profile.html";
   avatar.setAttribute("aria-label", "Profile");
-  avatar.textContent = initialsOf(user?.name); // textContent: user text never goes through innerHTML
-  document.getElementById("app-header").replaceChildren(brand, avatar);
+  avatar.textContent = initialsOf(user?.name);
+  
+  const pill = document.createElement("a");
+  pill.className = "balance-pill";
+  pill.href = "passbook.html";
+  pill.textContent = "… AP";
+
+  const end = document.createElement("div");
+  end.className = "farmer-header__end";
+  end.append(pill, avatar);
+  document.getElementById("app-header").replaceChildren(brand, nav, end);
+
+  refreshBalance(pill);
+  // Pages call document.dispatchEvent(new Event("hp:balance-stale")) after a purchase or bet.
+  if (!window.__hpBalanceBound) {
+    window.__hpBalanceBound = true;
+    document.addEventListener("hp:balance-stale", () =>
+      refreshBalance(document.querySelector(".balance-pill")));
+  }
 
   const bar = document.getElementById("tabbar");
   bar.setAttribute("aria-label", "Main navigation");

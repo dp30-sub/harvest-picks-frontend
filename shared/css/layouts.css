@@ -1,12 +1,14 @@
-/* layout.css: the two page shells. */
+/* layouts.css: the two page shells. */
 
-/* ---------- farmer: single 390 column ---------- */
+/* ---------- farmer: full-width shell, content column capped by --farmer-width ---------- */
 .shell--farmer {
+  --farmer-inset: max(
+    var(--page-gutter),
+    calc((100% - var(--farmer-width)) / 2 + var(--page-gutter))
+  );
   width: 100%;
-  max-width: var(--farmer-width);
   min-height: 100vh;
   min-height: 100dvh;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
@@ -15,23 +17,18 @@
 .farmer-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--farmer-inset);
   border-bottom: var(--border);
   background: var(--color-surface);
   min-height: 64px;
 }
 
-
-.farmer-nav__link {
-  font-size: var(--text-small);
-  font-weight: var(--weight-medium);
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
-.farmer-nav__link--active {
-  color: var(--color-primary);
+.farmer-header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .farmer-main {
@@ -39,10 +36,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--page-gutter) var(--farmer-inset);
+}
+
+.balance-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.balance-pill::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
 }
 
 .farmer-avatar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,6 +76,13 @@
   text-decoration: none;
 }
 
+.farmer-avatar::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+/* ---------- bottom tab bar (phones) ---------- */
 .tabbar {
   position: sticky;
   bottom: 0;
@@ -80,6 +106,116 @@
 
 .tabbar__item[aria-current="page"] {
   color: var(--color-primary);
+}
+
+/* ---------- header nav (768 and up) ---------- */
+.farmer-nav {
+  display: none;
+}
+
+.farmer-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.farmer-nav__link--active {
+  color: var(--color-primary);
+}
+
+.farmer-nav__link--active::after {
+  content: "";
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: 0;
+  height: 2px;
+  background: var(--color-primary);
+}
+
+/* ---------- responsive columns & wireframe card grids ---------- */
+.split {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dash-grid,
+.event-layout,
+.options-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---------- 768 and up (tablet) ---------- */
+@media (min-width: 768px) {
+  .farmer-header {
+    padding-block: 0;
+  }
+
+  .farmer-nav {
+    display: flex;
+    align-self: stretch;
+    gap: var(--space-5);
+    margin-left: var(--space-5);
+  }
+
+  .tabbar {
+    display: none;
+  }
+
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+/* ---------- 1024 and up (desktop) ---------- */
+@media (min-width: 1024px) {
+  .split--desktop-only {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-grid {
+    grid-template-columns: 1fr 1.15fr 1fr;
+  }
+
+  .event-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .options-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- moderator: 1440 with sidebar ---------- */
@@ -117,7 +253,7 @@
 }
 
 .moderator-main {
-  min-width:0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
