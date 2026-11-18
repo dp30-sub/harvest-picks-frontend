@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Event · Harvest Picks</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <link rel="stylesheet" href="css/event-detail.css" />
+    <link rel="stylesheet" href="css/ai-brief.css" />
+    <script type="module" src="js/event-detail.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header id="app-header" class="farmer-header"></header>
+
+      <main class="farmer-main">
+        <a class="back-link" href="events.html">← Events</a>
+        <p id="state-msg" class="text-muted" aria-live="polite"></p>
+        <button id="retry-btn" class="btn btn--outline" type="button" hidden>Try again</button>
+
+        <div id="event-body" hidden>
+          <section class="card q-card">
+            <div class="q-card__top">
+              <span id="q-pill"></span>
+              <span id="q-closes" class="text-muted"></span>
+            </div>
+            <h1 id="q-text" class="title"></h1>
+            <p id="q-desc" class="text-muted" hidden></p>
+            <p id="q-pool" class="text-muted"></p>
+          </section>
+
+          <div id="ai-brief-root"></div> <!-- slice 6 mounts the AI brief here (wireframes 11a to 11d) -->
+
+          <div id="banner" class="alert" role="status" hidden></div>
+
+          <section class="section" aria-labelledby="opt-label">
+            <h2 class="label" id="opt-label">Choose an outcome</h2>
+            <div id="options" class="stack" role="radiogroup" aria-labelledby="opt-label"></div>
+          </section>
+
+          <section id="bet-form" class="section" aria-labelledby="bet-label">
+            <h2 class="label" id="bet-label">Your prediction</h2>
+            <div class="field">
+              <label class="field__label" for="stake">Stake (AP)</label>
+              <input id="stake" class="field__input" inputmode="numeric" autocomplete="off" />
+              <p id="stake-error" class="field__error" hidden></p>
+              <p id="max-hint" class="text-muted"></p>
+            </div>
+            <p id="quote" class="card quote" aria-live="polite"></p>
+            <p class="text-muted note">Odds can change if others predict before you confirm. The final numbers are shown after you submit.</p>
+            <button id="review-btn" class="btn btn--primary btn--block" type="button" disabled>Review prediction</button>
+          </section>
+        </div>
+      </main>
+
+            <dialog id="review-modal" class="sheet" aria-labelledby="modal-title">
+        <div id="m-review" class="sheet__view">
+          <h2 id="modal-title" class="sheet__title">Review your prediction</h2>
+          <dl class="card sheet__summary">
+            <dt>Event</dt><dd id="m-event"></dd>
+            <dt>Outcome</dt><dd id="m-option"></dd>
+            <dt>Stake</dt><dd id="m-stake"></dd>
+            <dt>Odds</dt><dd id="m-mult"></dd>
+            <dt>Potential payout</dt><dd id="m-payout" class="sheet__points"></dd>
+          </dl>
+          <p class="sheet__warning">Once placed, a prediction can't be edited or cancelled. Odds can move before you confirm, so the final numbers are shown after you submit.</p>
+          <p id="m-error" class="alert alert--error" role="alert" hidden></p>
+          <button id="m-confirm" class="btn btn--primary btn--block" type="button">Confirm prediction</button>
+          <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back and edit</button>
+        </div>
+
+        <div id="m-done" class="sheet__view" hidden>
+          <h2 id="done-title" class="sheet__title">Prediction placed</h2>
+          <dl class="card sheet__summary">
+            <dt>Outcome</dt><dd id="d-option"></dd>
+            <dt>Stake</dt><dd id="d-stake"></dd>
+            <dt>Locked odds</dt><dd id="d-mult"></dd>
+            <dt>Potential payout</dt><dd id="d-payout" class="sheet__points"></dd>
+          </dl>
+          <p class="text-muted">These odds are final. A prediction can't be edited or cancelled.</p>
+          <a class="btn btn--primary btn--block" href="predictions.html">View my predictions</a>
+          <a class="btn btn--outline btn--block" href="events.html">Back to events</a>
+        </div>
+      </dialog>
+      <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
+    </div>
+  </body>
+</html>

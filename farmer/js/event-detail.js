@@ -1,0 +1,240 @@
+// farmer/js/event-detail.js: page lifecycle: guard -> state -> load -> render -> bind
+import { requireRole } from "../../shared/js/auth.js";
+import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
+import { formatDateTime, formatPoints } from "../../shared/js/format.js";
+import { eventPill } from "../../shared/js/status.js";
+import { getEvent, placeBet } from "../../api/prediction.api.js";
+import { newIdempotencyKey, toFieldErrors } from "../../shared/js/http.js";
+import { mountAiBrief } from "./ai-brief.js";
+
+const $ = (id) => document.getElementById(id);
+const STAKE_RE = /^\d+$/; // whole points only (format check, not money math)
+const eventId = new URLSearchParams(location.search).get("id");
+
+// 1. STATE
+const state = {
+  event: null,       // server answer, odds are never calculated here
+  optionId: "", stake: "",
+  loading: true, error: "", canRetry: false, quoteError: "",
+  key: null,         // Idempotency-Key, made when the sheet opens
+  submitting: false, // double-click guard
+  stale: false,      // set when the server says the event closed: reload it when the sheet closes
+};
+let quoteTimer;
+let quoteSeq = 0;    // ignores stale quotes when the farmer types fast
+
+// 2. LOAD
+async function load() {
+  state.loading = true; state.error = "";
+  renderPage();
+  try {
+    state.event = await getEvent(eventId);
+  } catch (err) {
+    const gone = err.code === "NOT_FOUND" || err.code === "VALIDATION_ERROR" || err.code === "BAD_REQUEST";
+    state.error = gone ? "We couldn't find this event." : err.message || "Could not load this event.";
+    state.canRetry = !gone;
+  }
+  state.loading = false;
+  renderPage();
+}
+
+// Live quote: re-ask the server for the odds at this stake (debounced, stale-guarded)
+function scheduleQuote() {
+  clearTimeout(quoteTimer);
+  const mine = ++quoteSeq;
+  state.quoteError = "";
+  renderForm();
+  if (!state.event.bettingOpen || !stakeOk() || Number(state.stake.trim()) === state.event.quotedStake) return;
+  quoteTimer = setTimeout(async () => {
+    try {
+      const ev = await getEvent(eventId, { stake: Number(state.stake.trim()) });
+      if (mine !== quoteSeq) return; // stale answer
+      state.event = ev;
+      renderOptions();
+    } catch (err) {
+      if (mine !== quoteSeq) return;
+      state.quoteError = err.message || "Could not update the odds.";
+    }
+    renderForm();
+  }, 300);
+}
+
+// 3. HELPERS (UI hints only: the server enforces every limit)
+function stakeError() {
+  const s = state.stake.trim();
+  if (!s) return "";
+  if (!STAKE_RE.test(s) || Number(s) < 1) return "Enter a whole number of points, 1 or more.";
+  if (Number(s) > state.event.maxBetPoints) return `The most you can stake is ${formatPoints(state.event.maxBetPoints)}.`;
+  return "";
+}
+const stakeOk = () => state.stake.trim() !== "" && stakeError() === "";
+
+// 4. RENDER (user text only through textContent)
+function renderPage() {
+  $("state-msg").textContent = state.loading ? "Loading…" : state.error;
+  $("retry-btn").hidden = state.loading || !state.error || !state.canRetry;
+  const e = state.event;
+  $("event-body").hidden = !e;
+  if (!e) return;
+  $("q-pill").replaceChildren(eventPill(e));
+  $("q-closes").textContent = `${e.bettingOpen ? "Closes" : "Closed"} ${formatDateTime(e.closesAt)}`;
+  $("q-text").textContent = e.question;
+  $("q-desc").textContent = e.description ?? "";
+  $("q-desc").hidden = !e.description;
+  $("q-pool").textContent = `Total pool ${formatPoints(e.totalPoolPoints)}`;
+  const banner = $("banner");
+  const msg = e.bettingOpen ? "" :
+    e.status === "RESOLVED" ? "This event is resolved. The winning outcome is marked below." :
+    e.status === "CANCELLED" ? "This event was cancelled. Predictions were refunded." :
+    "Predictions are closed for this event.";
+  banner.textContent = msg;
+  banner.hidden = !msg;
+  renderOptions();
+  renderForm();
+}
+
+function optionRow(o) {
+  const e = state.event;
+  const row = document.createElement("label");
+  row.className = `opt${o.id === state.optionId ? " opt--selected" : ""}${e.bettingOpen ? "" : " opt--locked"}`;
+  const input = document.createElement("input");
+  input.type = "radio"; input.name = "option"; input.value = o.id;
+  input.className = "opt__radio";
+  input.checked = o.id === state.optionId;
+  input.disabled = !e.bettingOpen;
+  const name = document.createElement("span");
+  name.className = "opt__label";
+  name.textContent = o.label;
+  const mult = document.createElement("span");
+  mult.className = "opt__mult";
+  mult.textContent = `${o.multiplier}x`; // string from the server, shown as received
+  const meta = document.createElement("span");
+  meta.className = "opt__meta text-muted";
+  meta.textContent = e.bettingOpen
+    ? `Pays ${formatPoints(o.potentialPayoutPoints)} on a ${formatPoints(e.quotedStake)} stake`
+    : `Pool ${formatPoints(o.poolPoints)}`;
+  if (e.winningOptionId === o.id) {
+    const win = document.createElement("span");
+    win.className = "pill pill--success";
+    win.textContent = "Winner"; // text, never colour alone
+    meta.append(" ", win);
+  }
+  row.append(input, name, mult, meta);
+  return row;
+}
+
+function renderOptions() {
+  $("options").replaceChildren(...state.event.options.map(optionRow));
+}
+
+function renderForm() {
+  const e = state.event;
+  $("bet-form").hidden = !e.bettingOpen;
+  const err = stakeError();
+  $("stake-error").textContent = err;
+  $("stake-error").hidden = !err;
+  $("stake").classList.toggle("field__input--error", Boolean(err));
+  $("max-hint").textContent = `Maximum ${formatPoints(e.maxBetPoints)} per prediction.`;
+  const opt = e.options.find((o) => o.id === state.optionId);
+  const current = stakeOk() && e.quotedStake === Number(state.stake.trim()); // quote matches the typed stake
+  let msg = "Choose an outcome and enter a stake to see the payout.";
+  if (state.quoteError) msg = state.quoteError;
+  else if (opt && stakeOk()) msg = current ? `${opt.multiplier}x · Potential payout ${formatPoints(opt.potentialPayoutPoints)}` : "Updating odds…";
+  $("quote").textContent = msg;
+  $("review-btn").disabled = !(e.bettingOpen && opt && current);
+}
+
+// Selecting an option only toggles classes: rebuilding the radios would drop keyboard focus.
+function markSelected() {
+  document.querySelectorAll(".opt").forEach((row) =>
+    row.classList.toggle("opt--selected", row.querySelector("input").checked));
+}
+
+// 6. REVIEW SHEET + SUBMIT
+function openReview() {
+  const e = state.event;
+  const opt = e.options.find((o) => o.id === state.optionId);
+  state.key = newIdempotencyKey(); // new action, new key. A retry inside this sheet reuses it.
+  $("m-event").textContent = e.question;
+  $("m-option").textContent = opt.label;
+  $("m-stake").textContent = formatPoints(Number(state.stake.trim()));
+  $("m-mult").textContent = `${opt.multiplier}x`;               // preview only, may still move
+  $("m-payout").textContent = formatPoints(opt.potentialPayoutPoints);
+  $("m-error").hidden = true;
+  $("m-review").hidden = false;
+  $("m-done").hidden = true;
+  $("review-modal").showModal();
+}
+
+function showDone(bet) {
+  // FINAL numbers come from the response, never from the preview
+  $("d-option").textContent = bet.optionLabel;
+  $("d-stake").textContent = formatPoints(bet.stakePoints);
+  $("d-mult").textContent = `${bet.lockedMultiplier}x`;
+  $("d-payout").textContent = formatPoints(bet.potentialPayoutPoints);
+  $("m-review").hidden = true;
+  $("m-done").hidden = false;
+  // reset the form, drop any quote still in flight, then refresh the odds quietly
+  clearTimeout(quoteTimer); quoteSeq++;
+  state.optionId = ""; state.stake = ""; $("stake").value = "";
+  getEvent(eventId).then((ev) => { state.event = ev; renderOptions(); renderForm(); }).catch(() => {});
+}
+
+async function confirmSubmit() {
+  if (state.submitting) return;
+  state.submitting = true;
+  $("m-confirm").disabled = true;
+  $("m-edit").disabled = true; // no closing the sheet mid-request
+  $("m-confirm").textContent = "Submitting…";
+  try {
+    const { bet } = await placeBet(eventId, { optionId: state.optionId, stakePoints: Number(state.stake.trim()) }, state.key);
+    showDone(bet); // a replayed: true answer is success too
+  } catch (err) {
+    const f = err.code === "VALIDATION_ERROR" ? toFieldErrors(err.details ?? []) : {};
+    if (err.code === "EVENT_NOT_OPEN" || err.code === "EVENT_CLOSED") state.stale = true;
+    const m = $("m-error");
+    m.textContent = f.stakePoints ?? f.optionId ?? (err.code === "RETRY_LATER" ? "The server is busy. Please press Confirm again." : err.message);
+    m.hidden = false;
+  } finally {
+    state.submitting = false;
+    $("m-confirm").disabled = false;
+    $("m-edit").disabled = false;
+    $("m-confirm").textContent = "Confirm prediction";
+  }
+}
+
+function closeSheet() {
+  $("review-modal").close();
+  if (state.stale) { state.stale = false; load(); } // the event closed meanwhile: show the real state
+}
+
+// 5. BIND
+function bind() {
+  $("options").addEventListener("change", (ev) => {
+    if (ev.target.name !== "option") return;
+    state.optionId = ev.target.value;
+    markSelected();
+    renderForm();
+  });
+  $("stake").addEventListener("input", (ev) => { state.stake = ev.target.value; scheduleQuote(); });
+  $("review-btn").addEventListener("click", openReview);
+  $("m-confirm").addEventListener("click", confirmSubmit);
+  $("m-edit").addEventListener("click", closeSheet);
+  $("review-modal").addEventListener("cancel", (ev) => ev.preventDefault()); // Esc must not close it
+  $("retry-btn").addEventListener("click", load);
+}
+
+function init() {
+  if (!requireRole("FARMER")) return;
+  mountFarmerShell("events");
+  bind();
+  if (!eventId) {
+    state.loading = false;
+    state.error = "We couldn't find this event.";
+    return renderPage();
+  }
+  mountAiBrief(eventId); // async, independent of betting, works on closed events too
+  load();
+}
+
+init();

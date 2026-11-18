@@ -1,0 +1,31 @@
+/* Reuses .card, .alert, .field, .pill, .btn from shared CSS. Only event-detail rules live here. */
+#event-body:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-4); }
+#state-msg:empty { display: none; }
+
+.q-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.q-card__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.q-card .title { overflow-wrap: anywhere; }
+
+.opt {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.opt--locked { cursor: default; }
+.opt--selected { border-color: var(--color-primary); background: var(--color-primary-pale); }
+.opt:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.opt__radio { accent-color: var(--color-primary); width: 18px; height: 18px; margin: 0; }
+.opt__label { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.opt__mult { font-weight: var(--weight-title); color: var(--color-primary); }
+.opt__meta { grid-column: 2 / -1; font-size: var(--text-small); }
+
+.quote { margin: 0; padding: var(--space-3) var(--space-4); font-weight: var(--weight-medium); }
+.note { font-size: var(--text-small); }
+#bet-form:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-3); }

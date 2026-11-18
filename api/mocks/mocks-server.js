@@ -2,7 +2,9 @@
 // Math here imitates the backend. Real pages must never do it.
 // NOTE: http.js imports this file as ../../api/mocks/mocks-server.js, so keep this exact name.
 // FIX H: the unused ApiError import is removed.
-import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // Step 9 hook
+
+import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // 
+import { PREDICTION_ROUTES,betLedgerEvents } from "./prediction.mock.js";
 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const reply = (status, data) =>
@@ -175,7 +177,7 @@ const ROUTES = [
         .filter((d) => d.farmerUserId === user.id && d.status === "APPROVED")
         .map((d) => ({ id: `e-${d.id}`, date: d.reviewedAt, type: "CROP_DEPOSIT", description: `Crop deposit · ${d.cropName}`, direction: "IN", amount: d.estimatedPoints }));
       let running = 0;
-      const all = [...deposits, ...shopLedgerEvents(user.id)]
+      const all = [...deposits, ...shopLedgerEvents(user.id), ...betLedgerEvents(user.id)]
         .sort((a, b) => a.date.localeCompare(b.date))
         .map((e) => {
           running += e.direction === "IN" ? e.amount : -e.amount;
@@ -306,6 +308,8 @@ const ROUTES = [
 ];
 
 ROUTES.push(...SHOP_ROUTES); //  shop routes live in shop.mock.js
+ROUTES.push(...SHOP_ROUTES);
+ROUTES.push(...PREDICTION_ROUTES); // prediction routes live in prediction.mock.js
 
 // "/api/x/:id/y" -> params object, or null when the path does not match.
 function matchPath(pattern, pathname) {

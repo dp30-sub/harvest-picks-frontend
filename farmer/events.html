@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Events · Harvest Picks</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../shared/css/tokens.css" />
+    <link rel="stylesheet" href="../shared/css/base.css" />
+    <link rel="stylesheet" href="../shared/css/components.css" />
+    <link rel="stylesheet" href="../shared/css/layouts.css" />
+    <link rel="stylesheet" href="css/farmer.css" />
+    <link rel="stylesheet" href="css/events.css" />
+    <script type="module" src="js/events.js"></script>
+  </head>
+  <body>
+    <div class="shell--farmer">
+      <header id="app-header" class="farmer-header"></header>
+
+      <main class="farmer-main">
+        <div class="page-head">
+          <h1 class="title">Events</h1>
+          <p class="text-muted">Predict crop and price movements with AgriPoints.</p>
+        </div>
+
+        <div class="seg" id="filter" role="group" aria-label="Filter events">
+          <button class="seg__btn" type="button" data-status="OPEN" aria-pressed="true">Open</button>
+          <button class="seg__btn" type="button" data-status="CLOSED" aria-pressed="false">Closed</button>
+          <button class="seg__btn" type="button" data-status="RESOLVED" aria-pressed="false">Resolved</button>
+        </div>
+
+        <section class="section" aria-labelledby="list-label">
+          <h2 class="label" id="list-label">Events</h2>
+          <div id="event-list" class="stack"></div>
+          <p id="list-state" class="text-muted" aria-live="polite"></p>
+          <p id="empty-state" class="text-muted" hidden></p>
+          <button id="retry-btn" class="btn btn--outline" type="button" hidden>Try again</button>
+          <div class="load-more" id="more-wrap" hidden>
+            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+          </div>
+        </section>
+      </main>
+
+      <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
+    </div>
+  </body>
+</html>
