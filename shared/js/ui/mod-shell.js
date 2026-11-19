@@ -46,4 +46,12 @@ export function mountModShell(active) {
     clearSession();
     redirectToLogin("MODERATOR");
   });
+
+  // Back button after logout: bfcache restores the page without re-running scripts.
+  if (!window.__hpPageshowBound) {
+    window.__hpPageshowBound = true;
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted && !getUser()) redirectToLogin("MODERATOR");
+    });
+  }
 }

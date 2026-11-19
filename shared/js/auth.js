@@ -6,6 +6,7 @@ const PAGES = {
   FARMER: { login: "farmer/login.html", home: "farmer/dashboard.html" },
   MODERATOR: { login: "moderator/login.html", home: "moderator/deposits.html" }, // TODO: dashboard.html once built
 };
+
 export function saveSession({ user, token }) {
   localStorage.setItem(KEY, JSON.stringify({ user, token }));
 }
@@ -18,8 +19,8 @@ export function getSession() {
   }
 }
 
-export const getToken = () => getSession()?.token ?? null;
-export const getUser = () => getSession()?.user ?? null;
+export const getToken = () => getSession()?.token || null;
+export const getUser = () => (getToken() ? getSession()?.user ?? null : null);
 
 export function clearSession() {
   localStorage.removeItem(KEY);
@@ -34,6 +35,10 @@ export function redirectToLogin(role = "FARMER") {
 }
 
 export function redirectHome(role) {
+  if (!PAGES[role]) {
+    redirectToLogin();
+    return;
+  }
   goTo(PAGES[role].home);
 }
 
@@ -41,6 +46,7 @@ export function redirectHome(role) {
 export function requireRole(role) {
   const user = getUser();
   if (!getToken() || !user) {
+    clearSession();
     redirectToLogin(role);
     return null;
   }
