@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Harvest Picks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/approval.css">
+</head>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <div class="mod__head">
+        <div>
+          <h1 class="mod__title">Dashboard</h1>
+          <p class="mod__lead" style="margin-bottom:0">Monitor the reserve fund, review auto top-ups, and check pending queues.</p>
+        </div>
+        <button id="refresh-btn" class="btn btn--outline btn--sm" type="button">Refresh</button>
+      </div>
+
+      <div id="low-banner" class="banner banner--warning" role="status" hidden></div>
+
+      <section class="stats" aria-label="Key metrics">
+        <div class="stat stat--credit">
+          <span class="stat__label">Moderator fund</span>
+          <span class="stat__value" id="kpi-fund">—</span>
+          <span class="stat__sub" id="kpi-threshold">Loading…</span>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Pending deposits</span>
+          <span class="stat__value" id="kpi-deposits">—</span>
+          <a class="stat__link" href="deposits.html">Review queue ›</a>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Open events</span>
+          <span class="stat__value" id="kpi-events">—</span>
+          <a class="stat__link" href="events.html">Manage events ›</a>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Top-up reviews</span>
+          <span class="stat__value" id="kpi-reviews">—</span>
+          <span class="stat__sub">Auto-shortfall pending</span>
+        </div>
+      </section>
+
+      <section class="pair" aria-label="Fund top-up and recent top-ups">
+        <div class="card">
+          <div class="card__head">
+            <h2 class="card__title">Simulated fund top-up</h2>
+            <span class="pill pill--success">Simulated deposit</span>
+          </div>
+          <p class="muted">Add AgriPoints to the moderator reserve fund used for crop deposit approvals and prediction backing.</p>
+
+          <form id="topup-form" class="topup-form" novalidate>
+            <div class="preset-row" role="group" aria-label="Quick amounts">
+              <button type="button" class="btn btn--outline btn--sm" data-preset="1000">+1,000 AP</button>
+              <button type="button" class="btn btn--outline btn--sm" data-preset="5000">+5,000 AP</button>
+              <button type="button" class="btn btn--outline btn--sm" data-preset="10000">+10,000 AP</button>
+            </div>
+
+            <label for="topup-amount" class="label">Amount (AP)</label>
+            <div class="topup-row">
+              <input id="topup-amount" class="input" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 5000">
+              <button id="topup-btn" class="btn btn--primary" type="submit">Add points</button>
+            </div>
+            <p id="topup-error" class="field-error" role="alert" hidden></p>
+            <div id="topup-status" class="banner" role="status" hidden></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <h2 class="card__title">Recent top-ups</h2>
+            <span id="topups-meta" class="muted"></span>
+          </div>
+          <div id="topups-list" class="topup-list"></div>
+          <p id="topups-state" class="muted" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="history-title">
+        <div class="panel__head">
+          <h2 id="history-title" class="card__title">Fund ledger history</h2>
+          <span id="history-state" class="muted" aria-live="polite"></span>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Balance after</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+        <div class="panel__foot">
+          <button id="history-more" class="btn btn--ghost btn--sm" type="button" hidden>Load more</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

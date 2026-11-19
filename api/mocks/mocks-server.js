@@ -67,6 +67,47 @@ const userFrom = (headers) => {
 };
 const publicUser = ({ id, name, role }) => ({ id, name, role });
 
+const LOW_FUND_LEVEL = 1000;
+const TKEY = "hp_mock_topups";
+const topupKeysSeen = new Map();
+const SEED_TOPUPS = [
+  {
+    id: "tu-seed-auto",
+    ledgerTransferId: "lt-seed-auto",
+    triggerType: "AUTO_SHORTFALL",
+    eventId: "ev-rice",
+    betId: null,
+    status: "PENDING_REVIEW",
+    amount: 1500,
+    authorizedByUserId: "u-mod-1",
+    reviewedByUserId: null,
+    reviewedAt: null,
+    createdAt: "2026-11-18T09:15:00Z",
+  },
+  {
+    id: "tu-seed-init",
+    ledgerTransferId: "lt-seed-init",
+    triggerType: "MANUAL",
+    status: "CONFIRMED",
+    amount: 5000,
+    authorizedByUserId: "u-mod-1",
+    reviewedByUserId: "u-mod-1",
+    reviewedAt: "2026-11-01T00:00:00Z",
+    createdAt: "2026-11-01T00:00:00Z",
+  },
+];
+
+function loadTopups() {
+  const raw = localStorage.getItem(TKEY);
+  if (raw) return JSON.parse(raw);
+  localStorage.setItem(TKEY, JSON.stringify(SEED_TOPUPS));
+  return JSON.parse(JSON.stringify(SEED_TOPUPS));
+}
+
+function saveTopups(list) {
+  localStorage.setItem(TKEY, JSON.stringify(list));
+}
+
 const ROUTES = [
   {
     method: "POST",
@@ -305,10 +346,180 @@ const ROUTES = [
       return reply(200, d);
     },
   },
+// ---- Moderator Fund & Top-Ups ----
+  {
+    method: "GET",
+    path: "/api/ledger/fund",
+    handle: ({ user }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const balance = getFund();
+      return reply(200, {
+        balance,
+        lowBalanceLevel: LOW_FUND_LEVEL,
+        isLow: balance < LOW_FUND_LEVEL,
+      });
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/ledger/fund/history",
+    handle: ({ user, query }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const topupEvents = loadTopups()
+        .filter((t) => t.triggerType === "MANUAL")
+        .map((t) => ({
+          id: `fe-${t.id}`,
+          date: t.createdAt,
+          type: "MODERATOR_TOPUP",
+          description: "Simulated fund top-up",
+          direction: "IN",
+          amount: t.amount,
+          createdByUserId: t.authorizedByUserId ?? null,
+        }));
+      const depositPayouts = loadDeposits()
+        .filter((d) => d.status === "APPROVED")
+        .map((d) => ({
+          id: `fe-${d.id}`,
+          date: d.reviewedAt,
+          type: "CROP_DEPOSIT",
+          description: `Approved deposit · ${d.cropName}`,
+          direction: "OUT",
+          amount: d.estimatedPoints,
+          createdByUserId: d.reviewedByUserId ?? null,
+        }));
+      let running = 0;
+      const all = [...topupEvents, ...depositPayouts]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((e) => {
+          running += e.direction === "IN" ? e.amount : -e.amount;
+          return { ...e, balanceAfter: running };
+        })
+        .reverse();
+      const limit = Number(query.get("limit")) || 20;
+      const start = Number(query.get("before")) || 0;
+      const next = start + limit < all.length ? String(start + limit) : null;
+      return reply(200, {
+        balance: getFund(),
+        entries: all.slice(start, start + limit),
+        nextCursor: next,
+      });
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/ledger/fund/topups",
+    handle: ({ user, query }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const status = query.get("status") ?? "PENDING_REVIEW";
+      const allowed = ["PENDING_REVIEW", "CONFIRMED", "DISPUTED", "ALL"];
+      if (!allowed.includes(status)) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [
+          { path: "status", message: "Invalid status filter" },
+        ]);
+      }
+      const limit = Number(query.get("limit")) || 50;
+      const topups = loadTopups()
+        .filter((t) => status === "ALL" || t.status === status)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit);
+      return reply(200, { topups });
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/ledger/fund/topups",
+    handle: ({ user, body, headers }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const key = headers["Idempotency-Key"];
+      if (!key) return fail(400, "BAD_REQUEST", "Idempotency-Key header is required.");
+      const sig = JSON.stringify(body);
+      const prev = topupKeysSeen.get(key);
+      if (prev) {
+        return prev.sig === sig
+          ? reply(200, { topup: prev.topup, replayed: true })
+          : fail(409, "CONFLICT", "This key was already used for a different request.");
+      }
+      const amount = body?.amount;
+      if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 1 || amount > 1_000_000_000_000) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [
+          { path: "amount", message: "Amount must be a whole number between 1 and 1,000,000,000,000" },
+        ]);
+      }
+      setFund(getFund() + amount);
+      const now = new Date().toISOString();
+      const topup = {
+        id: `tu-${Date.now()}`,
+        ledgerTransferId: `lt-${Date.now()}`,
+        triggerType: "MANUAL",
+        status: "CONFIRMED",
+        amount,
+        authorizedByUserId: user.id,
+        reviewedByUserId: user.id,
+        reviewedAt: now,
+        createdAt: now,
+      };
+      saveTopups([topup, ...loadTopups()]);
+      topupKeysSeen.set(key, { sig, topup });
+      return reply(201, { topup, replayed: false });
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/ledger/fund/topups/:id/confirm",
+    handle: ({ user, params }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const list = loadTopups();
+      const item = list.find((t) => t.id === params.id);
+      if (!item) return fail(404, "NOT_FOUND", "Top-up not found.");
+      if (item.status !== "PENDING_REVIEW") {
+        return fail(409, "CONFLICT", "This top-up was already reviewed.");
+      }
+      Object.assign(item, {
+        status: "CONFIRMED",
+        reviewedByUserId: user.id,
+        reviewedAt: new Date().toISOString(),
+      });
+      saveTopups(list);
+      return reply(200, { topup: item, adjustmentTransferId: null });
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/ledger/fund/topups/:id/dispute",
+    handle: ({ user, params }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const list = loadTopups();
+      const item = list.find((t) => t.id === params.id);
+      if (!item) return fail(404, "NOT_FOUND", "Top-up not found.");
+      if (item.status !== "PENDING_REVIEW") {
+        return fail(409, "CONFLICT", "This top-up was already reviewed.");
+      }
+      const fund = getFund();
+      if (fund < item.amount) {
+        return fail(422, "INSUFFICIENT_FUNDS", "The fund no longer holds the points to take back.", {
+          accountType: "MODERATOR_FUND",
+          required: item.amount,
+        });
+      }
+      setFund(fund - item.amount);
+      Object.assign(item, {
+        status: "DISPUTED",
+        reviewedByUserId: user.id,
+        reviewedAt: new Date().toISOString(),
+      });
+      saveTopups(list);
+      return reply(200, { topup: item, adjustmentTransferId: `lt-adj-${Date.now()}` });
+    },
+  },
 ];
 
 ROUTES.push(...SHOP_ROUTES); //  shop routes live in shop.mock.js
-ROUTES.push(...SHOP_ROUTES);
 ROUTES.push(...PREDICTION_ROUTES); // prediction routes live in prediction.mock.js
 
 // "/api/x/:id/y" -> params object, or null when the path does not match.
