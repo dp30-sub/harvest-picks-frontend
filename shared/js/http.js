@@ -15,7 +15,10 @@ async function send(method, path, { query, body, idempotencyKey, auth = true } =
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
   }
 
+  
   const headers = {};
+// ngrok's free tier answers browsers with a warning page unless this header is sent.
+  if (config.API_BASE_URL.includes("ngrok")) headers["ngrok-skip-browser-warning"] = "1";
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = getToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
