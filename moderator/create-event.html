@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Event · Harvest Picks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/approval.css">
+  <link rel="stylesheet" href="css/create-event.css">
+</head>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <div class="mod__head">
+        <div>
+          <a class="back" href="events.html">← Back to events</a>
+          <h1 class="mod__title">Create prediction event</h1>
+          <p class="mod__lead" style="margin-bottom:0">Farmers pick one outcome and stake AgriPoints.</p>
+        </div>
+      </div>
+
+      <div id="form-banner" class="banner" role="status" hidden></div>
+
+      <form id="create-event-form" class="card ev-form" novalidate>
+        <div class="field">
+          <label for="ev-question" class="label">Question * (5–200 chars)</label>
+          <input id="ev-question" name="question" class="input" type="text" maxlength="200" placeholder="e.g. How will the average rice price change in November 2026?" required>
+          <p id="err-question" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="ev-description" class="label">Description (optional, up to 1,000 chars)</label>
+          <textarea id="ev-description" name="description" class="input" rows="3" maxlength="1000" placeholder="Based on current market trends and seasonal factors."></textarea>
+          <p id="err-description" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <fieldset class="ev-fieldset">
+          <div class="ev-fieldset__head">
+            <div>
+              <legend class="label">Options * at least 4</legend>
+              <p class="muted ev-hint">Each label must be 1–60 chars and unique. Seed points are virtual starting pool points and do not move real points.</p>
+            </div>
+            <button id="add-option-btn" class="btn btn--outline btn--sm" type="button">+ Add option</button>
+          </div>
+
+          <div id="options-list" class="ev-options"></div>
+          <p id="err-options" class="field-error" role="alert" hidden></p>
+        </fieldset>
+
+        <div class="ev-grid-2">
+          <div class="field">
+            <label for="ev-close-date" class="label">Close date * (future, local timezone)</label>
+            <input id="ev-close-date" name="closeDate" class="input" type="date" required>
+          </div>
+
+          <div class="field">
+            <label for="ev-close-time" class="label">Close time * (local timezone)</label>
+            <input id="ev-close-time" name="closeTime" class="input" type="time" required>
+          </div>
+        </div>
+        <p id="err-closesAt" class="field-error" role="alert" hidden></p>
+
+        <div class="ev-grid-2">
+          <div class="field">
+            <label for="ev-max-bet" class="label">Max bet points * (whole number ≥ 1)</label>
+            <input id="ev-max-bet" name="maxBetPoints" class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 500" required>
+            <p id="err-maxBetPoints" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="field">
+            <label for="ev-house-margin" class="label">House margin (0 to &lt; 1, up to 4 decimals)</label>
+            <input id="ev-house-margin" name="houseMargin" class="input" type="number" min="0" max="0.9999" step="0.0001" inputmode="decimal" value="0">
+            <p class="muted ev-hint">Default 0. Moderator only.</p>
+            <p id="err-houseMargin" class="field-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ev-no-winner-policy" class="label">No-winner policy (cannot be changed later)</label>
+          <select id="ev-no-winner-policy" name="noWinnerPolicy" class="input">
+            <option value="REFUND_ALL" selected>REFUND_ALL</option>
+            <option value="FUND_TAKES_POOL">FUND_TAKES_POOL</option>
+          </select>
+          <p class="muted ev-hint">Default REFUND_ALL. Set at creation and locked afterward; never shown to farmers.</p>
+          <p id="err-noWinnerPolicy" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <div class="ev-actions">
+          <a class="btn btn--outline" href="events.html">Cancel</a>
+          <button id="submit-btn" class="btn btn--primary" type="submit">Publish event</button>
+        </div>
+      </form>
+    </main>
+  </div>
+  <script type="module" src="js/create-event.js"></script>
+</body>
+</html>
