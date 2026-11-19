@@ -1,0 +1,69 @@
+/* moderator/css/create-event.css: Create Event form layout (Slice 2). */
+.ev-form {
+  display: grid;
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.ev-fieldset {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border, #e1e7dd);
+  border-radius: 12px;
+  display: grid;
+  gap: 14px;
+}
+
+.ev-fieldset__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ev-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.ev-options {
+  display: grid;
+  gap: 12px;
+}
+
+.ev-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(130px, 0.7fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.ev-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ev-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+@media (max-width: 767px) {
+  .ev-grid-2,
+  .ev-option-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ev-option-remove {
+    justify-self: start;
+  }
+}
