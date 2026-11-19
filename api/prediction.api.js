@@ -19,3 +19,22 @@ export const placeBet = (eventId, { optionId, stakePoints }, key) =>
 // "My predictions" screen. status: ACTIVE | WON | LOST | REFUNDED | ALL
 export const listMyBets = ({ limit = 10, cursor, status } = {}) =>
   get("/api/prediction/bets/mine", { query: pageParams({ limit, cursor, status }) });
+
+// ---- moderator calls (slice 1 uses none yet; slices 2 and 3 do) ----
+const enc = encodeURIComponent;
+
+// Create an event. No Idempotency-Key exists for this call, so the page must disable the button while it runs.
+export const createEvent = (body) => post("/api/prediction/events", { body });
+
+export const closeEvent = (id) => post(`/api/prediction/events/${enc(id)}/close`);
+
+// Event must be CLOSED first. winningOptionId is the only field the server accepts.
+export const resolveEvent = (id, winningOptionId) =>
+  post(`/api/prediction/events/${enc(id)}/resolve`, { body: { winningOptionId } });
+
+export const cancelEvent = (id, reason) =>
+  post(`/api/prediction/events/${enc(id)}/cancel`, { body: { reason } });
+
+// Moderator bets table. Each bet also has farmerUserId and backingPoints.
+export const listEventBets = (id, { limit = 10, cursor, status } = {}) =>
+  get(`/api/prediction/events/${enc(id)}/bets`, { query: pageParams({ limit, cursor, status }) });
