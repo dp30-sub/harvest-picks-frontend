@@ -206,8 +206,7 @@
 }
 
 
-
-/* Review sheet: slides in from the bottom like wireframe 05 */
+/* Review sheet: bottom sheet on mobile (<768px), centered modal on tablet & desktop (768px+) */
 .sheet {
   width: 100%;
   max-width: 430px;
@@ -217,18 +216,51 @@
   border-radius: 22px 22px 0 0; /* TODO ui-deviations: hard-coded */
   background: var(--color-surface);
   box-sizing: border-box;
-  max-height: 90dvh;  /* FIX: scrolls on short phones */
+  max-height: 90dvh;
   overflow-y: auto;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 
 .sheet::backdrop {
   background: rgba(28, 42, 33, 0.55);
+  backdrop-filter: blur(2px);
 }
 
 .sheet[open] {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (min-width: 768px) {
+  .sheet {
+    max-width: 440px;
+    margin: auto;
+    padding: var(--space-6);
+    border: var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 20px 48px rgba(18, 30, 22, 0.18);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
 }
 
 .sheet__title {
@@ -253,6 +285,7 @@
   margin: 0;
   text-align: right;
   font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
 }
 
 .sheet__points {
@@ -268,6 +301,12 @@
   font-size: var(--text-small);
 }
 
-.sheet__view { display: flex; flex-direction: column; gap: var(--space-3); }
-.sheet__view[hidden] { display: none; } /* display:flex would otherwise beat the hidden attribute */
-.sheet__summary dd { overflow-wrap: anywhere; }
+.sheet__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sheet__view[hidden] {
+  display: none;
+}

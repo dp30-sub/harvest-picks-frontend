@@ -1,19 +1,71 @@
 /* farmer.css: farmer-only rules. Tokens and shared components come first. */
 .farmer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
   font-weight: var(--weight-title);
   color: var(--color-primary);
+  text-decoration: none;
+}
+
+/* ---------- auth pages (login & register — matches moderator portal card) ---------- */
+.auth-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5) var(--page-gutter);
+  background: var(--color-bg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(27, 58, 40, 0.05);
 }
 
 .auth-intro {
-  padding-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-bottom: var(--space-5);
   text-align: center;
 }
 
-.auth-intro__title {
-  margin-bottom: var(--space-1);
+.auth-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-3);
+  border-radius: 999px;
+  background: var(--color-primary-pale);
   color: var(--color-primary);
+}
+
+.auth-brand {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.auth-sub {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.auth-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
 }
 
 .auth-form {
@@ -22,10 +74,20 @@
   gap: var(--space-4);
 }
 
+.auth-foot {
+  margin: var(--space-4) 0 0;
+  font-size: 12px;
+  color: var(--color-muted);
+  text-align: center;
+}
 
+@media (max-width: 420px) {
+  .auth-card {
+    padding: var(--space-5) var(--space-4);
+  }
+}
 
-
-/* ---------- dashboard and passbook  ---------- */
+/* ---------- dashboard and passbook ---------- */
 .page-head {
   display: flex;
   flex-direction: column;
@@ -105,6 +167,7 @@
 
 .status-card__title {
   font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
 }
 
 .status-card__meta {
@@ -178,10 +241,6 @@
 .dash-link-card:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-.status-card__title {
-  overflow-wrap: anywhere;
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {

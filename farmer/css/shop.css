@@ -1,20 +1,21 @@
 /* shop.css: barter shop list. Tokens only. Loaded after farmer.css, so these rules win on equal specificity. */
 .shop-head {
   display: flex;
-  flex-wrap: wrap;           /* buttons drop under the title if they don't fit */
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
 }
+
 .shop-head h1 {
-  white-space: nowrap;       /* keep "Barter shop" on one line */
+  white-space: nowrap;
 }
-.shop-notice:empty {
-  display: none;             /* empty notice reserves no space */
-}
+
+.shop-notice:empty,
 #shop-state:empty {
   display: none;
 }
+
 .shop-cart-link {
   flex: none;
   width: auto;
@@ -32,13 +33,36 @@
   font-weight: var(--weight-label);
   line-height: 22px;
   text-align: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
 }
 
+.shop-cart-count.is-bumped {
+  transform: scale(1.26);
+  background: var(--color-primary-dark);
+}
+
+/* Visible confirmation / warning banner */
 .shop-notice {
-  min-height: 18px;           /* reserves space so the grid doesn't jump when text appears */
   margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
   font-size: var(--text-small);
-  color: var(--color-muted);
+  font-weight: var(--weight-label);
+  animation: shop-notice-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shop-notice--error {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+@keyframes shop-notice-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .shop-skeleton {
@@ -51,6 +75,12 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.shop-card--in-cart {
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 10px rgba(27, 58, 40, 0.06);
 }
 
 .shop-card__name {
@@ -58,15 +88,25 @@
   font-size: var(--text-body);
   font-weight: var(--weight-label);
   color: var(--color-text);
-  overflow-wrap: anywhere;    /* long item names must not break the 2-column grid */
+  overflow-wrap: anywhere;
 }
 
-.shop-card__desc,
-.shop-card__incart {
+.shop-card__desc {
   margin: 0;
   font-size: var(--text-label);
   color: var(--color-muted);
   overflow-wrap: anywhere;
+}
+
+.shop-card__incart {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
 }
 
 .shop-card__price {
@@ -86,7 +126,14 @@
 .shop-card__stock--out { color: var(--color-error); }
 
 .shop-card .btn {
-  margin-top: auto;           /* pushes the button to the bottom so cards of different heights line up */
+  margin-top: auto;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.shop-card .btn--added {
+  background: var(--color-primary-pale);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
 }
 
 .shop-actions {
@@ -94,7 +141,18 @@
   gap: var(--space-2);
   flex-shrink: 0;
 }
+
 .shop-action-icon {
   margin-right: var(--space-1);
   vertical-align: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-cart-count,
+  .shop-notice,
+  .shop-card,
+  .shop-card .btn {
+    animation: none;
+    transition: none;
+  }
 }

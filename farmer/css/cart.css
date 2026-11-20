@@ -1,10 +1,90 @@
-/* cart.css: cart page, stepper, confirmation code. Tokens only. Sheet rules come from deposit.css. */
+/* cart.css: cart page, stepper, wireframe order summary, confirmation code. Tokens only. */
+
+.cart-head {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cart-clear-btn {
+  flex: none;
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-error-bg);
+  padding: 6px 14px;
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  color: var(--color-error);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.cart-clear-btn:hover {
+  background: #f6dcd7;
+}
+
+.cart-clear-btn:active {
+  transform: scale(0.97);
+}
+
+.cart-clear-btn:focus-visible {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+.cart-clear-btn[hidden] {
+  display: none;
+}
 
 .cart-notice {
-  min-height: 18px;            /* reserved so lines don't jump when a message appears */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
   font-size: var(--text-small);
-  color: var(--color-muted);
+  font-weight: var(--weight-label);
+  animation: cart-notice-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cart-notice:empty {
+  display: none;
+}
+
+.cart-notice--error {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.cart-notice__undo {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+
+.cart-notice__undo:hover {
+  background: rgba(27, 58, 40, 0.08);
+}
+
+@keyframes cart-notice-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .cart-empty {
@@ -22,33 +102,47 @@
   gap: var(--space-3);
 }
 
-/* One line: name + price on the left, stepper + remove on the right */
+/* One line: name + price on the left, pill total on the right */
 .cart-line {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-  padding: var(--space-3);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.cart-line.is-removing {
+  opacity: 0;
+  transform: translateX(-8px);
 }
 
 .cart-line__name {
-  margin: 0;
+  margin: 0 0 2px;
   font-size: var(--text-body);
   font-weight: var(--weight-label);
   overflow-wrap: anywhere;
 }
 
-.cart-line__price,
-.cart-line__sub {
+.cart-line__price {
   margin: 0;
   font-size: var(--text-small);
   color: var(--color-muted);
 }
 
-.cart-line__sub { font-weight: var(--weight-label); color: var(--color-primary); }
+.cart-line__sub {
+  margin: 0;
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
 
 .cart-line__controls {
-  grid-column: 1 / -1;         /* controls sit on their own row, full width */
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -56,25 +150,36 @@
 }
 
 .cart-line__remove {
-  border: 0;
-  background: none;
-  padding: var(--space-2);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-error-bg);
+  padding: 6px 14px;
   font: inherit;
-  font-size: var(--text-small);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
   color: var(--color-error);
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.cart-line__remove:hover {
+  background: #f6dcd7;
+}
+
+.cart-line__remove:active {
+  transform: scale(0.97);
 }
 
 /* Stepper: [-] 2 [+] */
 .stepper {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border, #e1e7dd);
+  border: var(--border);
   border-radius: var(--radius-control);
 }
 
 .stepper__btn {
-  width: 44px;                 /* touch target */
+  width: 44px;
   height: 44px;
   border: 0;
   background: none;
@@ -83,7 +188,10 @@
   cursor: pointer;
 }
 
-.stepper__btn:disabled { color: var(--color-muted); cursor: not-allowed; }
+.stepper__btn:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
 
 .stepper__qty {
   min-width: 40px;
@@ -91,16 +199,59 @@
   font-weight: var(--weight-label);
 }
 
+/* Wireframe ORDER SUMMARY card */
 .cart-summary {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: var(--space-3);
   padding: var(--space-4);
 }
 
-.cart-summary__amount {
+.cart-summary__heading {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.cart-summary__grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.cart-summary__grid dt {
+  color: var(--color-muted);
+}
+
+.cart-summary__grid dd {
+  margin: 0;
+  text-align: right;
+  font-weight: var(--weight-label);
+}
+
+.cart-summary__grid .cart-summary__after-label {
+  padding-top: var(--space-2);
+  border-top: var(--border);
   font-size: var(--text-body);
+  font-weight: var(--weight-title);
+  color: var(--color-text);
+}
+
+.cart-summary__grid .cart-summary__after-val {
+  padding-top: var(--space-2);
+  border-top: var(--border);
+  font-size: var(--text-body);
+  font-weight: var(--weight-title);
   color: var(--color-primary);
+}
+
+.cart-summary__grid .cart-summary__after-val--low {
+  color: var(--color-error);
 }
 
 .cart-note {
@@ -109,7 +260,7 @@
   color: var(--color-muted);
 }
 
-/* Review sheet line list (slots into the .sheet from deposit.css) */
+/* Review sheet line list */
 .sheet__lines {
   margin: 0;
   padding: 0;
@@ -145,12 +296,12 @@
 .cart-code__value {
   margin: 0;
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  font-size: 20px; /* TODO ui-deviations: hard-coded, same as .deposit-estimate__amount */
+  font-size: 20px;
   font-weight: var(--weight-label);
   letter-spacing: 0.04em;
   color: var(--color-primary);
   overflow-wrap: anywhere;
-  user-select: all;            /* one tap selects the whole code */
+  user-select: all;
 }
 
 .cart-code__msg {
@@ -160,9 +311,8 @@
   color: var(--color-muted);
 }
 
-
 .cart-done-actions {
   display: flex;
-  flex-wrap: wrap;           /* stacks on narrow screens if both don't fit */
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
