@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Create account · Harvest Picks</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="../shared/css/tokens.css" />
     <link rel="stylesheet" href="../shared/css/base.css" />
     <link rel="stylesheet" href="../shared/css/components.css" />
@@ -12,15 +13,18 @@
     <script type="module" src="js/register.js"></script>
   </head>
   <body>
-    <div class="shell--farmer">
-      <header class="farmer-header">
-        <span class="farmer-brand">Harvest Picks</span>
-      </header>
-
-      <main class="farmer-main">
+    <main class="auth-shell">
+      <section class="auth-card" aria-labelledby="auth-title">
         <div class="auth-intro">
-          <h1 class="title auth-intro__title">Create account</h1>
-          <p class="text-muted">Join Harvest Picks to trade crops for points.</p>
+          <span class="auth-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/>
+              <path d="M2 21c0-3 1.9-5.4 5-6 3-.5 6-2 7-5"/>
+            </svg>
+          </span>
+          <h1 class="auth-brand" id="auth-title">Harvest Picks</h1>
+          <p class="auth-sub">Create farmer account</p>
+          <p class="auth-desc">Join Harvest Picks to trade crops for AgriPoints.</p>
         </div>
 
         <div id="form-error" class="alert alert--error" role="alert" hidden></div>
@@ -48,10 +52,9 @@
           </div>
 
           <button class="btn btn--primary btn--block" id="submit" type="submit">Create account</button>
+          <a class="btn btn--outline btn--block" href="login.html">I already have an account</a>
         </form>
-
-        <a class="btn btn--outline btn--block" href="login.html">I already have an account</a>
-      </main>
-    </div>
+      </section>
+    </main>
   </body>
 </html>
