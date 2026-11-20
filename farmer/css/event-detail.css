@@ -111,3 +111,40 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+.ai-brief__sentiment-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1e6b3a 0%, #d4941a 50%, #b83a2d 100%);
+  margin: 10px 0 18px;
+}
+
+.ai-brief__sentiment-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #111827;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  transition: left 0.3s ease, border-color 0.3s ease;
+}
+
+.ai-brief__sentiment-bar[data-sentiment="positive"] .ai-brief__sentiment-marker {
+  left: 15%;
+  border-color: #1e6b3a;
+}
+
+.ai-brief__sentiment-bar[data-sentiment="mixed"] .ai-brief__sentiment-marker {
+  left: 50%;
+  border-color: #b47412;
+}
+
+.ai-brief__sentiment-bar[data-sentiment="negative"] .ai-brief__sentiment-marker {
+  left: 85%;
+  border-color: #b83a2d;
+}

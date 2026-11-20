@@ -1,14 +1,119 @@
-.ai-brief { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
-.ai-brief__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.ai-brief__text { display: grid; gap: var(--space-2); }
-.ai-brief__text:empty { display: none; }
-
-/* loading placeholder lines */
-.ai-brief__line { height: 14px; }
-.ai-brief__line--1 { width: 100%; }
-.ai-brief__line--2 { width: 92%; }
-.ai-brief__line--3 { width: 60%; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-brief__line { animation: none; }
+.ai-brief {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
+
+.ai-brief__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ai-brief__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-brief__ai-tag {
+  background: #14452f;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+
+.ai-brief__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.ai-brief__pill--generated {
+  background: #e6f4ea;
+  color: #14532d;
+  font-weight: 600;
+}
+
+.ai-brief__pill--error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ai-brief__status {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.ai-brief__body:empty {
+  display: none;
+}
+
+.ai-brief__section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #5f6f65;
+  margin: 0 0 8px;
+}
+
+.ai-brief__list {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  color: #1f2937;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.ai-brief__metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ai-brief__metric-row .ai-brief__section-label {
+  margin: 0;
+}
+
+.ai-brief__metric-value {
+  font-size: 0.9rem;
+  color: #111827;
+}
+
+/* Gradient sentiment bar + marker */
+.ai-brief__sentiment-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1e6b3a 0%, #d4941a 50%, #b83a2d 100%);
+  margin: 10px 0 18px;
+}
+
+.ai-brief__sentiment-marker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #111827;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  transition: left 0.3s ease, border-color 0.3s ease;
+}
+
+.ai-brief__sentiment-bar[data-sentiment="positive"] .ai-brief__sentiment-marker {
+  left: 15%;
+  border-color: #1e6b3a;
+}
+
+.
