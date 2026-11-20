@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transaction Ledger · Harvest Picks</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../shared/css/tokens.css">
+  <link rel="stylesheet" href="../shared/css/base.css">
+  <link rel="stylesheet" href="../shared/css/components.css">
+  <link rel="stylesheet" href="../shared/css/layouts.css">
+  <link rel="stylesheet" href="css/approval.css">
+</head>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <div class="mod__head">
+        <div>
+          <h1 class="mod__title">Transaction ledger</h1>
+          <p class="mod__lead" style="margin-bottom:0">Audit all reserve fund inflows, payouts, and auto-shortfall top-ups.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <a class="btn btn--primary btn--sm" href="dashboard.html">+ Top up fund</a>
+          <button id="refresh-btn" class="btn btn--outline btn--sm" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div id="low-banner" class="banner banner--warning" role="status" hidden></div>
+      <div id="action-banner" class="banner" role="status" hidden></div>
+
+      <section class="stats" aria-label="Fund summary">
+        <div class="stat stat--credit">
+          <span class="stat__label">Moderator fund</span>
+          <span class="stat__value" id="kpi-fund">—</span>
+          <span class="stat__sub" id="kpi-threshold">Loading…</span>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Loaded inflows (IN)</span>
+          <span class="stat__value" id="kpi-in">—</span>
+          <span class="stat__sub">Top-ups &amp; returns</span>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Loaded outflows (OUT)</span>
+          <span class="stat__value" id="kpi-out">—</span>
+          <span class="stat__sub">Deposits &amp; backing</span>
+        </div>
+
+        <div class="stat">
+          <span class="stat__label">Top-ups to review</span>
+          <span class="stat__value" id="kpi-reviews">—</span>
+          <span class="stat__sub">Auto-shortfall pending</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="history-title">
+        <div class="panel__head">
+          <div>
+            <h2 id="history-title" class="card__title">Fund ledger entries</h2>
+            <span id="history-state" class="muted" aria-live="polite"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label for="direction-filter" class="muted">Direction</label>
+            <select id="direction-filter" class="input" style="width:auto">
+              <option value="ALL">All (IN &amp; OUT)</option>
+              <option value="IN">Inflows only (IN)</option>
+              <option value="OUT">Outflows only (OUT)</option>
+            </select>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Balance after</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+        <div class="panel__foot">
+          <button id="history-more" class="btn btn--ghost btn--sm" type="button" hidden>Load more</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="topups-title" style="margin-top:20px">
+        <div class="panel__head">
+          <div>
+            <h2 id="topups-title" class="card__title">Fund top-up audit log</h2>
+            <span id="topups-state" class="muted" aria-live="polite"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label for="topup-status-filter" class="muted">Status</label>
+            <select id="topup-status-filter" class="input" style="width:auto">
+              <option value="ALL">All statuses</option>
+              <option value="PENDING_REVIEW">Needs review</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="DISPUTED">Disputed</option>
+            </select>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Trigger</th>
+              <th>Amount</th>
+              <th>Authorized / Reviewed by</th>
+              <th>Status</th>
+              <th><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="topup-rows"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/ledger.js"></script>
+</body>
+</html>
