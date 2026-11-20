@@ -35,7 +35,7 @@
 
           <div class="field">
             <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
-            <input id="qty" class="field__input" inputmode="decimal" autocomplete="off" placeholder="e.g. 25.5" />
+            <input id="qty" class="field__input" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="e.g. 25" aria-describedby="qty-error"  />
             <p id="qty-error" class="field__error" role="alert" hidden></p>
           </div>
 

@@ -8,7 +8,7 @@ import { listCrops } from "../../api/products.api.js";
 import { estimateDeposit, submitDeposit, listMyDeposits } from "../../api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
-const QTY_RE = /^\d+(\.\d{1,3})?$/; // backend rule: above 0, up to 3 decimals
+const QTY_RE = /^[1-9]\d{0,8}$/; // whole number, no leading zero, at most 9 digits
 
 // 1. STATE: single source of truth for the page
 const state = {
@@ -101,7 +101,7 @@ function scheduleEstimate() {
   const q = state.quantity.trim();
   const err = $("qty-error");
   if (q && !QTY_RE.test(q)) {
-    err.textContent = "Enter a number with up to 3 decimals.";
+    err.textContent = "Enter a whole number, like 25.";
     err.hidden = false;
     $("qty").classList.add("field__input--error");
     return renderEstimate();
@@ -177,7 +177,18 @@ function bind() {
     $("unit").textContent = crop ? crop.unit : "kg";
     scheduleEstimate();
   });
-  $("qty").addEventListener("input", (e) => { state.quantity = e.target.value; scheduleEstimate(); });
+  $("qty").addEventListener("input", (e) => {
+    const raw = e.target.value;
+    const clean = raw.replace(/\D/g, "").replace(/^0+/, ""); // digits only, no leading zeros
+    const stripped = raw.replace(/^0+(?=\d)/, "") !== clean;  // true if a non-digit was removed
+    if (clean !== raw) e.target.value = clean;
+    state.quantity = clean;
+    scheduleEstimate();                                       // this hides the error when the value is valid...
+    if (stripped) {                                           // ...so the notice is shown after it
+      $("qty-error").textContent = "Whole numbers only.";
+      $("qty-error").hidden = false;
+      }
+  });
   $("review-btn").addEventListener("click", openReview);
   $("m-edit").addEventListener("click", () => $("review-modal").close());
   $("m-confirm").addEventListener("click", confirmSubmit);
