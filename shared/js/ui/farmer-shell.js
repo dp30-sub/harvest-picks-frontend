@@ -9,6 +9,7 @@ const ICON = {
   home: svg('<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>'),
   basket: svg('<path d="M2 11h20"/><path d="m5 11 4-7"/><path d="m19 11-4-7"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/>'),
   trend: svg('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
+  leaf: svg('<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5-6 3-.5 6-2 7-5"/>'),
 };
 const TABS = [
   ["home", "Home", "dashboard.html", ICON.home],
@@ -38,9 +39,11 @@ async function refreshBalance(pill) {
 export function mountFarmerShell(active) {
   const user = getUser();
 
-    const brand = document.createElement("span");
+  const brand = document.createElement("a");
   brand.className = "farmer-brand";
-  brand.textContent = "Harvest Picks";
+  brand.href = "dashboard.html";
+  brand.setAttribute("aria-label", "Harvest Picks home");
+  brand.innerHTML = `${ICON.leaf}<span>Harvest Picks</span>`; // static markup, no user data
 
   // Desktop nav: hidden under 768px by CSS. The tab bar below serves phones.
   const nav = document.createElement("nav");

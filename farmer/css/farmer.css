@@ -8,6 +8,8 @@
   color: var(--color-primary);
   text-decoration: none;
 }
+.farmer-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.farmer-brand svg { width: 26px; height: 26px; flex: none; stroke-width: 1.8; }
 
 /* ---------- auth pages (login & register — matches moderator portal card) ---------- */
 .auth-shell {
