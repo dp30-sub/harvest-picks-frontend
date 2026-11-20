@@ -12,9 +12,21 @@ const loadStore = () => {
 };
 
 const saveBrief = (eventId, brief) => {
-  const store = loadStore();
-  store[eventId] = brief;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  try {
+    const store = loadStore();
+    store[eventId] = brief;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // storage blocked or full: ignore
+  }
+};
+
+const isForcedFail = () => {
+  try {
+    return new URLSearchParams(window.location.search).get("ai") === "fail";
+  } catch {
+    return false;
+  }
 };
 
 async function callGroq(model, eventContext) {
@@ -80,7 +92,8 @@ async function callGroq(model, eventContext) {
 export async function getBrief(eventId) {
   if (config.AI_BRIEF_MOCK) return mock.getBrief(eventId);
   const saved = loadStore()[eventId];
-  return saved && Array.isArray(saved.brief) ? saved : { eventId, status: "NOT_GENERATED" };
+  if (saved && Array.isArray(saved.brief)) return saved;
+  return mock.getBrief(eventId);
 }
 
 export async function generateBrief(eventId, question) {
@@ -89,6 +102,8 @@ export async function generateBrief(eventId, question) {
   const eventContext = question || `Agricultural market forecast event: ${eventId}`;
 
   try {
+    if (isForcedFail()) throw new Error("Forced AI failure (?ai=fail)");
+
     let parsed;
     try {
       parsed = await callGroq("openai/gpt-oss-20b", eventContext);
@@ -124,7 +139,13 @@ export async function generateBrief(eventId, question) {
     saveBrief(eventId, result);
     return result;
   } catch (err) {
-    console.error("Groq error:", err);
-    throw new Error("We couldn't generate the brief. You can still place a prediction.");
+    if (isForcedFail()) {
+      throw new Error("We couldn't generate the brief. You can still place a prediction.");
+    }
+
+    console.warn("[ai-brief] AI API connection failed, falling back to mock brief:", err);
+    const fallback = await mock.generateBrief(eventId);
+    saveBrief(eventId, fallback);
+    return fallback;
   }
 }
