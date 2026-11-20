@@ -1,0 +1,460 @@
+// moderator/js/inventory.js: Moderator Pickup Check, Orders to Deliver & Shop Inventory.
+import { requireRole } from "../../shared/js/auth.js";
+import { mountModShell } from "../../shared/js/ui/mod-shell.js";
+import { formatPoints, formatDateTime } from "../../shared/js/format.js";
+import { orderPill } from "../../shared/js/status.js";
+import { listOrders, lookupOrderByToken, deliverOrder } from "../../api/barter.api.js";
+import { listItems, createItem, updateItem, restockItem } from "../../api/products.api.js";
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  lookupToken: "",
+  lookedUpOrder: null,
+  lookupBusy: false,
+  deliverBusyId: null,
+  orders: [],
+  ordersStatus: "PENDING_DELIVERY",
+  ordersNextCursor: null,
+  ordersLoading: false,
+  items: [],
+  itemsLoading: false,
+  addingItem: false,
+};
+
+function setBanner(type, msg) {
+  const el = $("page-banner");
+  if (!msg) {
+    el.textContent = "";
+    el.hidden = true;
+    el.className = "banner";
+    return;
+  }
+  el.className = `banner banner--${type}`;
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+// Turns an API error into a message for the moderator. Server `message` is the fallback.
+function deliverErrorMessage(err) {
+  if (err?.code === "CONFLICT") return "This order was already delivered.";
+  if (err?.code === "DELIVERY_CODE_MISMATCH") return "That code is not for this order.";
+  return err?.message || "Could not mark order as delivered.";
+}
+
+/* ---------- Orders and pickup check ---------- */
+
+function renderOrderItemsList(lines = []) {
+  const ul = document.createElement("ul");
+  ul.className = "inv-order-items";
+  lines.forEach((l) => {
+    const li = document.createElement("li");
+    const name = l.name || l.itemName || l.itemId;
+    li.textContent = `${name} × ${l.quantity} (${formatPoints(l.lineTotalPoints ?? l.unitPricePoints * l.quantity)})`;
+    ul.append(li);
+  });
+  return ul;
+}
+
+function renderLookupResult() {
+  const box = $("lookup-result");
+  const o = state.lookedUpOrder;
+  if (!o) {
+    box.replaceChildren();
+    box.hidden = true;
+    return;
+  }
+
+  const top = document.createElement("div");
+  top.className = "inv-order-row__top";
+
+  const title = document.createElement("span");
+  title.className = "inv-order-row__id";
+  title.textContent = `Order ${o.id}`;
+  top.append(title, orderPill(o.status));
+
+  const meta = document.createElement("p");
+  meta.className = "muted inv-order-row__meta";
+  meta.textContent = `Farmer: ${o.farmerUserId} · Total: ${formatPoints(o.totalPoints)} · Ordered ${formatDateTime(o.createdAt)}`;
+
+  const actions = document.createElement("div");
+  actions.className = "inv-order-row__actions";
+
+  if (o.status === "PENDING_DELIVERY") {
+    const deliverBtn = document.createElement("button");
+    deliverBtn.type = "button";
+    deliverBtn.className = "btn btn--primary btn--sm";
+    deliverBtn.textContent = state.deliverBusyId === o.id ? "Marking delivered…" : "Mark Delivered";
+    deliverBtn.disabled = state.deliverBusyId === o.id;
+    // Uses the code that was looked up, not whatever is in the input now.
+    deliverBtn.addEventListener("click", () => handleDeliver(o, state.lookupToken));
+    actions.append(deliverBtn);
+  } else {
+    const doneNote = document.createElement("span");
+    doneNote.className = "muted inv-order-row__meta";
+    doneNote.textContent = o.deliveredAt ? `Delivered ${formatDateTime(o.deliveredAt)}` : "Already delivered.";
+    actions.append(doneNote);
+  }
+
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "btn btn--ghost btn--sm";
+  clearBtn.textContent = "Clear";
+  clearBtn.addEventListener("click", () => {
+    state.lookedUpOrder = null;
+    state.lookupToken = "";
+    $("pickup-code-input").value = "";
+    renderLookupResult();
+  });
+  actions.append(clearBtn);
+
+  box.replaceChildren(top, meta, renderOrderItemsList(o.items), actions);
+  box.hidden = false;
+}
+
+function renderOrders() {
+  const listEl = $("orders-list");
+  const rows = state.orders.map((o) => {
+    const card = document.createElement("article");
+    card.className = "inv-order-row";
+
+    const main = document.createElement("div");
+    main.className = "inv-order-row__main";
+
+    const top = document.createElement("div");
+    top.className = "inv-order-row__top";
+
+    const idSpan = document.createElement("span");
+    idSpan.className = "inv-order-row__id";
+    idSpan.textContent = `Order ${o.id}`;
+    top.append(idSpan, orderPill(o.status));
+
+    const meta = document.createElement("span");
+    meta.className = "muted inv-order-row__meta";
+    meta.textContent = `Farmer: ${o.farmerUserId} · Total ${formatPoints(o.totalPoints)} · ${formatDateTime(o.createdAt)}`;
+
+    main.append(top, meta, renderOrderItemsList(o.items));
+
+    const actions = document.createElement("div");
+    actions.className = "inv-order-row__actions";
+
+    if (o.status === "PENDING_DELIVERY") {
+      const overrideBtn = document.createElement("button");
+      overrideBtn.type = "button";
+      overrideBtn.className = "btn btn--outline btn--sm";
+      overrideBtn.textContent = state.deliverBusyId === o.id ? "Delivering…" : "Deliver without code";
+      overrideBtn.disabled = state.deliverBusyId === o.id;
+      overrideBtn.addEventListener("click", () => handleDeliverWithoutCode(o));
+      actions.append(overrideBtn);
+    } else if (o.deliveredAt) {
+      const stamp = document.createElement("span");
+      stamp.className = "muted inv-order-row__meta";
+      stamp.textContent = `Delivered ${formatDateTime(o.deliveredAt)}`;
+      actions.append(stamp);
+    }
+
+    card.append(main, actions);
+    return card;
+  });
+
+  listEl.replaceChildren(...rows);
+  $("orders-more-btn").hidden = !state.ordersNextCursor;
+}
+
+async function loadOrders(reset = true) {
+  if (state.ordersLoading) return;
+  state.ordersLoading = true;
+  $("orders-state").textContent = "Loading orders…";
+
+  try {
+    const res = await listOrders({
+      limit: 10,
+      status: state.ordersStatus,
+      cursor: reset ? undefined : state.ordersNextCursor,
+    });
+    const seen = new Set(reset ? [] : state.orders.map((o) => o.id));
+    const fresh = (res.orders || []).filter((o) => !seen.has(o.id));
+    state.orders = reset ? fresh : [...state.orders, ...fresh];
+    state.ordersNextCursor = res.nextCursor ?? null;
+    $("orders-state").textContent = state.orders.length
+      ? ""
+      : state.ordersStatus === "PENDING_DELIVERY"
+        ? "No pending orders waiting for pickup."
+        : "No orders found.";
+  } catch (err) {
+    $("orders-state").textContent = err?.message || "Could not load orders.";
+  }
+
+  state.ordersLoading = false;
+  renderOrders();
+}
+
+async function handleLookupSubmit(e) {
+  e.preventDefault();
+  if (state.lookupBusy) return;
+
+  const raw = $("pickup-code-input").value.trim().toUpperCase();
+  const errEl = $("err-pickup-code");
+  if (!raw) {
+    errEl.textContent = "Enter the farmer's pickup code.";
+    errEl.hidden = false;
+    return;
+  }
+  errEl.textContent = "";
+  errEl.hidden = true;
+
+  state.lookupBusy = true;
+  $("lookup-btn").disabled = true;
+  $("lookup-btn").textContent = "Looking up…";
+  setBanner(null, "");
+
+  try {
+    const order = await lookupOrderByToken(raw);
+    state.lookupToken = raw;
+    state.lookedUpOrder = order;
+    renderLookupResult();
+  } catch (err) {
+    state.lookedUpOrder = null;
+    renderLookupResult();
+    setBanner("error", err?.message || "No order found for that pickup code.");
+  }
+
+  state.lookupBusy = false;
+  $("lookup-btn").disabled = false;
+  $("lookup-btn").textContent = "Look up order";
+}
+
+async function handleDeliver(order, token) {
+  if (state.deliverBusyId) return;
+  state.deliverBusyId = order.id;
+  setBanner(null, "");
+  renderLookupResult();
+  renderOrders();
+
+  try {
+    const updated = await deliverOrder(order.id, token);
+    // Show the delivered state in the lookup box only if this order is the one looked up.
+    if (state.lookedUpOrder?.id === order.id) state.lookedUpOrder = updated;
+    setBanner("success", `Order ${order.id} marked as delivered.`);
+    await loadOrders(true); // delivering does not change stock, so items are not reloaded
+  } catch (err) {
+    setBanner("error", deliverErrorMessage(err));
+  }
+
+  state.deliverBusyId = null;
+  renderLookupResult();
+  renderOrders();
+}
+
+async function handleDeliverWithoutCode(order) {
+  const ok = window.confirm(
+    `Confirm lost-code override for Order ${order.id} (Farmer: ${order.farmerUserId})?\n\nOnly proceed if you verified the farmer's identity at pickup.`
+  );
+  if (!ok) return;
+  await handleDeliver(order, null);
+}
+
+/* ---------- Shop catalog ---------- */
+
+function renderItems() {
+  const tbody = $("items-tbody");
+  const rows = state.items.map((it) => {
+    const tr = document.createElement("tr");
+
+    // Name + description
+    const nameTd = document.createElement("td");
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "inv-item-name";
+    nameSpan.textContent = it.name;
+    nameTd.append(nameSpan);
+    if (it.description) {
+      const descSpan = document.createElement("span");
+      descSpan.className = "muted inv-item-desc";
+      descSpan.textContent = it.description;
+      nameTd.append(descSpan);
+    }
+
+    // Price
+    const priceTd = document.createElement("td");
+    priceTd.textContent = formatPoints(it.pricePoints);
+
+    // Stock pill
+    const stockTd = document.createElement("td");
+    const stockPill = document.createElement("span");
+    const qty = Number(it.stockQuantity) || 0;
+    stockPill.className = `pill ${qty === 0 ? "pill--error" : qty <= 5 ? "pill--warning" : "pill--success"}`;
+    stockPill.textContent = qty === 0 ? "Out of stock (0)" : `${qty} left`;
+    stockTd.append(stockPill);
+
+    // Visibility pill
+    const visTd = document.createElement("td");
+    const visPill = document.createElement("span");
+    visPill.className = `pill ${it.isVisible ? "pill--success" : "pill--warning"}`;
+    visPill.textContent = it.isVisible ? "Visible" : "Hidden from farmers";
+    visTd.append(visPill);
+
+    // Restock (adds to stock) + show/hide
+    const actTd = document.createElement("td");
+    const form = document.createElement("div");
+    form.className = "inv-stock-form";
+
+    const qtyInput = document.createElement("input");
+    qtyInput.type = "number";
+    qtyInput.min = "1";
+    qtyInput.step = "1";
+    qtyInput.value = "1";
+    qtyInput.className = "input inv-stock-input";
+    qtyInput.setAttribute("aria-label", `Add stock to ${it.name}`);
+
+    const restockBtn = document.createElement("button");
+    restockBtn.type = "button";
+    restockBtn.className = "btn btn--outline btn--sm";
+    restockBtn.textContent = "Restock";
+    restockBtn.addEventListener("click", async () => {
+      if (restockBtn.disabled) return; // restock has no server-side double-click protection
+      const add = Number(qtyInput.value);
+      if (!Number.isInteger(add) || add < 1 || add > 1000000) {
+        setBanner("error", "Enter a whole number from 1 to 1,000,000.");
+        return;
+      }
+      restockBtn.disabled = true;
+      setBanner(null, "");
+      try {
+        await restockItem(it.id, add);
+        setBanner("success", `Added ${add} to ${it.name}.`);
+        await loadItems(); // re-renders the table, so the button is replaced
+      } catch (err) {
+        setBanner("error", err?.message || "Could not restock.");
+        restockBtn.disabled = false;
+      }
+    });
+
+    const visBtn = document.createElement("button");
+    visBtn.type = "button";
+    visBtn.className = "btn btn--ghost btn--sm";
+    visBtn.textContent = it.isVisible ? "Hide" : "Show";
+    visBtn.addEventListener("click", async () => {
+      if (visBtn.disabled) return;
+      visBtn.disabled = true;
+      setBanner(null, "");
+      try {
+        await updateItem(it.id, { isVisible: !it.isVisible }); // PATCH accepts only name, description, isVisible
+        setBanner("success", `${it.name} is now ${!it.isVisible ? "visible" : "hidden"}.`);
+        await loadItems();
+      } catch (err) {
+        setBanner("error", err?.message || "Could not update visibility.");
+        visBtn.disabled = false;
+      }
+    });
+
+    form.append(qtyInput, restockBtn, visBtn);
+    actTd.append(form);
+
+    tr.append(nameTd, priceTd, stockTd, visTd, actTd);
+    return tr;
+  });
+
+  tbody.replaceChildren(...rows);
+  $("items-table-wrap").hidden = state.items.length === 0;
+}
+
+async function loadItems() {
+  if (state.itemsLoading) return;
+  state.itemsLoading = true;
+  $("items-state").textContent = "Loading shop items…";
+
+  try {
+    const res = await listItems();
+    state.items = res.items || [];
+    $("items-state").textContent = state.items.length ? "" : "No shop items yet.";
+  } catch (err) {
+    $("items-state").textContent = err?.message || "Could not load shop items.";
+  }
+
+  state.itemsLoading = false;
+  renderItems();
+}
+
+async function handleAddItemSubmit(e) {
+  e.preventDefault();
+  if (state.addingItem) return;
+
+  const errEl = $("err-add-item");
+  errEl.hidden = true;
+  errEl.textContent = "";
+  const showError = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+
+  const name = $("item-name").value.trim();
+  const description = $("item-desc").value.trim();
+  const priceRaw = $("item-price").value.trim();
+  const stockRaw = $("item-stock").value.trim();
+  const pricePoints = Number(priceRaw);
+  const stockQuantity = Number(stockRaw);
+  const isVisible = $("item-visible").checked;
+
+  if (!name) return showError("Item name is required.");
+  if (name.length > 80) return showError("Item name must be 80 characters or fewer.");
+  if (description.length > 500) return showError("Description must be 500 characters or fewer.");
+  if (!/^\d+$/.test(priceRaw) || !Number.isInteger(pricePoints) || pricePoints < 1) {
+    return showError("Price must be a whole number of at least 1 AP.");
+  }
+  if (!/^\d+$/.test(stockRaw) || !Number.isInteger(stockQuantity) || stockQuantity < 0) {
+    return showError("Initial stock must be a whole number of 0 or more.");
+  }
+
+  state.addingItem = true;
+  $("submit-add-item-btn").disabled = true;
+  $("submit-add-item-btn").textContent = "Saving…";
+  setBanner(null, "");
+
+  try {
+    await createItem({ name, description, pricePoints, stockQuantity, isVisible });
+    $("add-item-form").reset();
+    $("item-visible").checked = true;
+    $("add-item-form").hidden = true;
+    setBanner("success", `Added "${name}" to shop inventory.`);
+    await loadItems();
+  } catch (err) {
+    showError(err?.message || "Could not add shop item.");
+  }
+
+  state.addingItem = false;
+  $("submit-add-item-btn").disabled = false;
+  $("submit-add-item-btn").textContent = "Save item";
+}
+
+/* ---------- Wiring ---------- */
+
+function bind() {
+  $("lookup-form").addEventListener("submit", handleLookupSubmit);
+
+  $("order-status-filter").addEventListener("change", (e) => {
+    state.ordersStatus = e.target.value;
+    loadOrders(true);
+  });
+
+  $("orders-more-btn").addEventListener("click", () => loadOrders(false));
+
+  $("toggle-add-item-btn").addEventListener("click", () => {
+    $("add-item-form").hidden = !$("add-item-form").hidden;
+    if (!$("add-item-form").hidden) $("item-name").focus();
+  });
+
+  $("cancel-add-item-btn").addEventListener("click", () => {
+    $("add-item-form").hidden = true;
+    $("err-add-item").hidden = true;
+  });
+
+  $("add-item-form").addEventListener("submit", handleAddItemSubmit);
+  $("refresh-items-btn").addEventListener("click", loadItems);
+}
+
+function init() {
+  if (!requireRole("MODERATOR")) return;
+  mountModShell("inventory");
+  bind();
+  loadOrders(true);
+  loadItems();
+}
+
+init();
