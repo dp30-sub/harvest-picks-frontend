@@ -40,6 +40,29 @@
   border: var(--border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.08);
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+
+.ev-row:hover {
+  background: var(--color-bg);
+  border-color: var(--color-primary);
+}
+
+.ev-row:active {
+  background: #e4e7e3;
+  border-color: var(--color-primary);
+  transform: scale(0.992);
+}
+
+.ev-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .ev-row > div {
@@ -52,13 +75,7 @@
 .ev-row__title {
   font-weight: var(--weight-label);
   color: var(--color-text);
-  text-decoration: none;
   overflow-wrap: anywhere;
-}
-
-.ev-row__title:hover,
-.ev-row__title:focus-visible {
-  text-decoration: underline;
 }
 
 #ev-more {

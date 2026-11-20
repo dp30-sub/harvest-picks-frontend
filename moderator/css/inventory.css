@@ -1,0 +1,231 @@
+/* moderator/css/inventory.css: Shop inventory, orders queue & pickup check. Tokens only. */
+.inv-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.inv-head__title {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 800;
+}
+
+.inv-head .muted {
+  margin: 4px 0 0;
+  font-size: var(--text-small);
+}
+
+.inv-card {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.inv-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.inv-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: var(--weight-title, 700);
+}
+
+.inv-card__sub {
+  margin: 4px 0 0;
+  font-size: var(--text-small);
+}
+
+.inv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inv-filter {
+  width: auto;
+  min-width: 165px;
+}
+
+/* Pickup lookup */
+.inv-lookup-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.inv-lookup-form__field {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.inv-code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inv-lookup-result {
+  padding: var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-pale);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Orders queue */
+.inv-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inv-order-row {
+  padding: var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.inv-order-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.inv-order-row__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.inv-order-row__id {
+  font-weight: var(--weight-title, 700);
+  font-size: 14px;
+}
+
+.inv-order-row__meta {
+  font-size: var(--text-small);
+}
+
+.inv-order-items {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: var(--text-small);
+  color: var(--color-text);
+}
+
+.inv-order-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* Add item form */
+.inv-add-form {
+  padding: var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inv-add-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.inv-add-grid__desc {
+  grid-column: 1 / -1;
+}
+
+.inv-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+
+.inv-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Inventory table */
+.inv-table-wrap {
+  overflow-x: auto;
+}
+
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.inv-table th,
+.inv-table td {
+  padding: var(--space-3);
+  text-align: left;
+  border-bottom: var(--border);
+  vertical-align: middle;
+}
+
+.inv-table th {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.inv-item-name {
+  font-weight: var(--weight-label);
+  display: block;
+}
+
+.inv-item-desc {
+  font-size: 12px;
+  display: block;
+  margin-top: 2px;
+}
+
+.inv-stock-form {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.inv-stock-input {
+  width: 78px;
+  padding: 6px 8px;
+}
+
+#orders-more-btn {
+  align-self: flex-start;
+}

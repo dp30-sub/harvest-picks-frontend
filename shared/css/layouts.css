@@ -222,8 +222,8 @@
 .shell--moderator {
   min-height: 100vh;
   min-height: 100dvh;
-  max-width: var(--moderator-width);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   display: grid;
   grid-template-columns: var(--sidebar-width) 1fr;
   background: var(--color-bg);
