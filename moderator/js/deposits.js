@@ -24,7 +24,9 @@ async function load(reset = true) {
   state.loading = false;
   const n = state.deposits.length;
   // No total from the backend, so say how many are loaded and whether more exist.
-  $("state").textContent = n ? `Showing ${n} submission${n === 1 ? "" : "s"}${state.nextCursor ? " (more available)" : ""}` : "No deposits in this status.";
+  $("state").textContent = n
+    ? `Showing ${n} submission${n === 1 ? "" : "s"}${state.nextCursor ? " (more available)" : ""}`
+    : "No deposits in this status.";
   render();
 }
 
@@ -39,14 +41,40 @@ function td(content, title) {
 function render() {
   $("rows").replaceChildren(...state.deposits.map((d) => {
     const tr = document.createElement("tr");
+    const detailHref = `deposit-details.html?id=${encodeURIComponent(d.id)}`;
+
+    tr.className = "queue-row";
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "link");
+    tr.setAttribute("aria-label", `View deposit ${shortId(d.id)} for ${d.cropName}`);
+
+    tr.addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) return;
+      window.location.href = detailHref;
+    });
+
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        if (e.target.closest("a, button")) return;
+        e.preventDefault();
+        window.location.href = detailHref;
+      }
+    });
+
     const view = document.createElement("a");
     view.className = "btn btn--ghost btn--sm";
-    view.href = `deposit-details.html?id=${encodeURIComponent(d.id)}`;
+    view.href = detailHref;
     view.textContent = "View";
+
     tr.append(
-      td(shortId(d.id), d.id), td(shortId(d.farmerUserId), d.farmerUserId), td(d.cropName),
-      td(formatQuantity(d.quantity, d.unit)), td(formatPoints(d.estimatedPoints)),
-      td(formatDateTime(d.createdAt)), td(depositPill(d.status)), td(view),
+      td(shortId(d.id), d.id),
+      td(shortId(d.farmerUserId), d.farmerUserId),
+      td(d.cropName),
+      td(formatQuantity(d.quantity, d.unit)),
+      td(formatPoints(d.estimatedPoints)),
+      td(formatDateTime(d.createdAt)),
+      td(depositPill(d.status)),
+      td(view),
     );
     return tr;
   }));
