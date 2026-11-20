@@ -22,44 +22,73 @@
         <p id="profile-sub">Your account details.</p>
       </div>
 
-      <div id="profile-state" role="status" aria-live="polite"></div>
+      <div id="profile-state" class="profile-state" role="status" aria-live="polite"></div>
 
-      <div id="profile-content" hidden>
-        
+      <div id="profile-content" class="profile-layout" hidden>
+        <section class="card profile-hero" aria-label="Account summary">
+          <div id="profile-avatar" class="profile-hero__avatar" aria-hidden="true">?</div>
+          <h2 id="profile-name" class="profile-hero__name">—</h2>
+          <p id="profile-id" class="profile-hero__id">Farmer ID: —</p>
+        </section>
+
         <nav class="profile-links" aria-label="My activity">
-          <a class="btn btn--outline btn--block profile-row" href="deposit.html">My deposits</a>
-          <a class="btn btn--outline btn--block profile-row" href="orders.html">My orders</a>
-          <a class="btn btn--outline btn--block profile-row" href="predictions.html">My predictions</a>
+          <a class="card profile-nav-card" href="deposit.html">
+            <span class="profile-nav-card__body">
+              <strong class="profile-nav-card__title">My deposits</strong>
+              <span class="profile-nav-card__desc">Track verification status</span>
+            </span>
+            <span class="profile-nav-card__chev" aria-hidden="true">›</span>
+          </a>
+
+          <a class="card profile-nav-card" href="orders.html">
+            <span class="profile-nav-card__body">
+              <strong class="profile-nav-card__title">My orders</strong>
+              <span class="profile-nav-card__desc">Track purchases</span>
+            </span>
+            <span class="profile-nav-card__chev" aria-hidden="true">›</span>
+          </a>
+
+          <a class="card profile-nav-card" href="predictions.html">
+            <span class="profile-nav-card__body">
+              <strong class="profile-nav-card__title">My predictions</strong>
+              <span class="profile-nav-card__desc">Active, won and lost</span>
+            </span>
+            <span class="profile-nav-card__chev" aria-hidden="true">›</span>
+          </a>
         </nav>
 
-        <div id="form-error" class="alert alert--error" role="alert" hidden></div>
-        <p id="notice" class="profile-notice" role="status" aria-live="polite"></p>
+        <section class="card profile-edit" aria-labelledby="edit-heading">
+          <h2 id="edit-heading" class="profile-edit__title">Account details</h2>
 
-        <form id="profile-form" class="auth-form" novalidate>
-          <div class="field">
-            <label class="field__label" for="name">Username</label>
-            <input class="field__input" id="name" name="name" type="text" autocomplete="username" aria-describedby="name-error" />
-            <p class="field__error" id="name-error" hidden></p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="email">Email (optional)</label>
-            <input class="field__input" id="email" name="email" type="email" autocomplete="email" aria-describedby="email-error" />
-            <p class="field__error" id="email-error" hidden></p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="phoneNumber">Phone (optional)</label>
-            <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" autocomplete="tel" aria-describedby="phoneNumber-error" />
-            <p class="field__error" id="phoneNumber-error" hidden></p>
-          </div>
-          <div class="field">
-            <label class="field__label" for="address">Address (optional)</label>
-            <input class="field__input" id="address" name="address" type="text" autocomplete="street-address" aria-describedby="address-error" />
-            <p class="field__error" id="address-error" hidden></p>
-          </div>
-          <button class="btn btn--primary btn--block" id="submit" type="submit">Save changes</button>
-        </form>
+          <div id="form-error" class="alert alert--error" role="alert" hidden></div>
+          <p id="notice" class="profile-notice" role="status" aria-live="polite"></p>
 
-        <button class="btn btn--outline btn--block profile-row" id="logout" type="button">Log out</button>
+          <form id="profile-form" class="auth-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="name">Username</label>
+              <input class="field__input" id="name" name="name" type="text" maxlength="50" autocomplete="username" aria-describedby="name-error" />
+              <p class="field__error" id="name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="email">Email (optional)</label>
+              <input class="field__input" id="email" name="email" maxlength="254" type="email" autocomplete="email" aria-describedby="email-error" />
+              <p class="field__error" id="email-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="phoneNumber">Phone (optional)</label>
+              <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" maxlength="20"autocomplete="tel" aria-describedby="phoneNumber-error" />
+              <p class="field__error" id="phoneNumber-error" hidden></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="address">Address (optional)</label>
+              <input class="field__input" id="address" name="address" type="text" maxlength="200" autocomplete="street-address" aria-describedby="address-error" />
+              <p class="field__error" id="address-error" hidden></p>
+            </div>
+            <button class="btn btn--primary btn--block" id="submit" type="submit">Save changes</button>
+          </form>
+        </section>
+
+        <button class="btn btn--outline btn--block profile-logout" id="logout" type="button">Log out</button>
       </div>
     </main>
 
