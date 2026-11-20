@@ -1,7 +1,130 @@
 import { config } from "../shared/js/config.js";
-import { get, post } from "../shared/js/http.js";
 import * as mock from "./mocks/ai-brief.mock.js";
 
-const path = (id) => `/api/ai-brief/events/${encodeURIComponent(id)}`; // TODO: endpoint does not exist, dormant
-export const getBrief = (eventId) => (config.AI_BRIEF_MOCK ? mock.getBrief(eventId) : get(path(eventId)));
-export const generateBrief = (eventId) => (config.AI_BRIEF_MOCK ? mock.generateBrief(eventId) : post(`${path(eventId)}/generate`));
+const STORAGE_KEY = "harvest_picks_ai_briefs";
+
+const loadStore = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+
+const saveBrief = (eventId, brief) => {
+  const store = loadStore();
+  store[eventId] = brief;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+};
+
+async function callGroq(model, eventContext) {
+  if (!config.GROQ_API_KEY) {
+    throw new Error("Missing GROQ_API_KEY in config");
+  }
+
+  const today = new Date().toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.6,
+      max_tokens: 1024,
+      reasoning_effort: "low",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            `You are a Philippine agricultural market analyst. Today's date is ${today}. ` +
+            'Respond ONLY with a valid JSON object: {"brief": ["point 1", "point 2", "point 3"], "sentimentScore": 0-100, "riskLevel": "Very Low" | "Low" | "Moderate" | "High" | "Very High"}. ' +
+            "Rules for the 3 brief points: " +
+            "1) Anchor every point to the current month and season (harvest cycles, planting windows, monsoon/typhoon risk, holiday demand, or import timing relevant right now). " +
+            "2) Write in present tense as timely, actionable market factors under 18 words each. " +
+            "3) Never reference past years or invent fake specific prices, percentages, or breaking news you cannot verify. " +
+            "Rules for sentimentScore (integer 0 to 100): 0 = strongly bearish/unfavorable, 50 = truly split, 100 = strongly bullish/favorable. " +
+            "Do NOT default to 50—lean toward whichever seasonal driver is stronger right now (e.g., holiday demand surge -> 65-85, peak harvest oversupply or storm damage -> 15-35). " +
+            'Avoid defaulting to "Moderate". Pick riskLevel strictly by volatility: ' +
+            '"Very Low" (locked-in trends), "Low" (stable seasonal patterns), "Moderate" (balanced factors), "High" (tight targets or weather/supply swings), "Very High" (extreme volatility or imminent storms).',
+        },
+        {
+          role: "user",
+          content: `As of ${today}, generate a timely 3-point agricultural market brief for farmers deciding on this forecast question: "${eventContext}".`,
+        },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    console.error("Groq HTTP", res.status, errBody);
+    const err = new Error(errBody?.error?.message || "Groq request failed");
+    err.status = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) throw new Error("Empty Groq response content");
+  return JSON.parse(text);
+}
+
+export async function getBrief(eventId) {
+  if (config.AI_BRIEF_MOCK) return mock.getBrief(eventId);
+  const saved = loadStore()[eventId];
+  return saved && Array.isArray(saved.brief) ? saved : { eventId, status: "NOT_GENERATED" };
+}
+
+export async function generateBrief(eventId, question) {
+  if (config.AI_BRIEF_MOCK) return mock.generateBrief(eventId);
+
+  const eventContext = question || `Agricultural market forecast event: ${eventId}`;
+
+  try {
+    let parsed;
+    try {
+      parsed = await callGroq("openai/gpt-oss-20b", eventContext);
+    } catch (err) {
+      if (err?.status === 429 || err?.status === 503) {
+        console.warn("gpt-oss-20b busy, falling back to openai/gpt-oss-120b...");
+        parsed = await callGroq("openai/gpt-oss-120b", eventContext);
+      } else {
+        throw err;
+      }
+    }
+
+    const lines = Array.isArray(parsed?.brief) ? parsed.brief.slice(0, 3) : [];
+    if (!lines.length) throw new Error("Empty brief returned");
+
+    const rawScore = Number(parsed.sentimentScore);
+    const sentimentScore = Number.isFinite(rawScore)
+      ? Math.max(0, Math.min(100, Math.round(rawScore)))
+      : 50;
+    const sentiment =
+      sentimentScore >= 58 ? "Positive" : sentimentScore <= 42 ? "Negative" : "Mixed";
+
+    const result = {
+      eventId,
+      status: "GENERATED",
+      brief: lines,
+      sentiment,
+      sentimentScore,
+      riskLevel: parsed.riskLevel || "Moderate",
+      generatedAt: new Date().toISOString(),
+    };
+
+    saveBrief(eventId, result);
+    return result;
+  } catch (err) {
+    console.error("Groq error:", err);
+    throw new Error("We couldn't generate the brief. You can still place a prediction.");
+  }
+}

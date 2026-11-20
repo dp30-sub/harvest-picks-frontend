@@ -23,19 +23,19 @@ function statusPill(e) {
 }
 
 function row(e) {
-  const item = document.createElement("div");
+  const item = document.createElement("a");
   item.className = "ev-row";
+  item.href = `event-details.html?id=${encodeURIComponent(e.id)}`; // page is built in slice 3
 
   const main = document.createElement("div");
-  const link = document.createElement("a");
-  link.className = "ev-row__title";
-  link.href = `event-details.html?id=${encodeURIComponent(e.id)}`; // page is built in slice 3
-  link.textContent = e.question;
+  const title = document.createElement("span");
+  title.className = "ev-row__title";
+  title.textContent = e.question;
 
   const meta = document.createElement("span");
   meta.className = "muted";
   meta.textContent = `Closes ${formatDateTime(e.closesAt)} · Pool ${formatPoints(e.totalPoolPoints)} · ${e.options.length} options`;
-  main.append(link, meta);
+  main.append(title, meta);
 
   item.append(main, statusPill(e));
   return item;
