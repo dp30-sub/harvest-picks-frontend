@@ -22,7 +22,7 @@ const state = {
   submitting: false,
 };
 
-function setNotice(text, { isError = false, undoLine = null } = {}) {
+function setNotice(text, { isError = false, undoLines = null } = {}) {
   const el = $("cart-notice");
   el.classList.toggle("cart-notice--error", isError);
   if (!text) {
@@ -33,25 +33,42 @@ function setNotice(text, { isError = false, undoLine = null } = {}) {
   msg.textContent = text;
   el.replaceChildren(msg);
 
-  if (undoLine) {
+  if (Array.isArray(undoLines) && undoLines.length) {
     const undo = document.createElement("button");
     undo.type = "button";
     undo.className = "cart-notice__undo";
     undo.textContent = "Undo";
     undo.addEventListener("click", () => {
-      const stockItem = state.stock.get(undoLine.itemId);
-      const restoreItem = stockItem || {
-        id: undoLine.itemId,
-        name: undoLine.name,
-        pricePoints: undoLine.pricePoints,
-        stockQuantity: undoLine.quantity,
-      };
-      const res = addToCart(restoreItem, undoLine.quantity);
+      let restoredCount = 0;
+      for (const line of undoLines) {
+        const stockItem = state.stock.get(line.itemId);
+        const restoreItem = stockItem || {
+          id: line.itemId,
+          name: line.name,
+          pricePoints: line.pricePoints,
+          stockQuantity: line.quantity,
+        };
+        const res = addToCart(restoreItem, line.quantity);
+        if (res.ok) restoredCount += 1;
+      }
       state.lastRemoved = null;
-      setNotice(
-        res.ok ? `Restored ${undoLine.name} (${undoLine.quantity}) to your cart.` : `Could not restore ${undoLine.name}.`,
-        { isError: !res.ok },
-      );
+
+      if (undoLines.length === 1) {
+        const single = undoLines[0];
+        setNotice(
+          restoredCount === 1
+            ? `Restored ${single.name} (${single.quantity}) to your cart.`
+            : `Could not restore ${single.name}.`,
+          { isError: restoredCount !== 1 },
+        );
+      } else {
+        setNotice(
+          restoredCount > 0
+            ? `Restored ${restoredCount} ${restoredCount === 1 ? "item" : "items"} to your cart.`
+            : "Could not restore cleared items.",
+          { isError: restoredCount === 0 },
+        );
+      }
       render();
     });
     el.append(undo);
@@ -196,6 +213,7 @@ function renderSummary(subtotal, hasLineProblems) {
 
 function render() {
   const lines = getCart();
+  $("clear-cart-btn").hidden = lines.length === 0;
   $("cart-lines").replaceChildren(...lines.map(lineCard));
   $("cart-empty").hidden = lines.length > 0;
   $("cart-footer").hidden = lines.length === 0;
@@ -211,8 +229,8 @@ function removeWithFeedback(line) {
   const rowEl = document.querySelector(`[data-line-id="${CSS.escape(line.itemId)}"]`);
   const finishRemove = () => {
     removeLine(snapshot.itemId);
-    state.lastRemoved = snapshot;
-    setNotice(`Removed ${snapshot.name} from your cart.`, { undoLine: snapshot });
+    state.lastRemoved = [snapshot];
+    setNotice(`Removed ${snapshot.name} from your cart.`, { undoLines: [snapshot] });
     render();
   };
 
@@ -221,6 +239,30 @@ function removeWithFeedback(line) {
     setTimeout(finishRemove, 150);
   } else {
     finishRemove();
+  }
+}
+
+function clearAllWithFeedback() {
+  const snapshot = getCart().map((l) => ({ ...l }));
+  if (!snapshot.length) return;
+
+  const rows = document.querySelectorAll(".cart-line");
+  const finishClear = () => {
+    clearCart();
+    state.lastRemoved = snapshot;
+    const count = snapshot.length;
+    setNotice(
+      `Cleared ${count} ${count === 1 ? "item" : "items"} from your cart.`,
+      { undoLines: snapshot },
+    );
+    render();
+  };
+
+  if (rows.length) {
+    rows.forEach((row) => row.classList.add("is-removing"));
+    setTimeout(finishClear, 150);
+  } else {
+    finishClear();
   }
 }
 
@@ -347,6 +389,7 @@ async function copyCode() {
 
 // 6. BIND
 function bind() {
+  $("clear-cart-btn").addEventListener("click", clearAllWithFeedback);
   $("cart-lines").addEventListener("click", onLineClick);
   $("checkout-btn").addEventListener("click", openReview);
   $("m-edit").addEventListener("click", () => $("review-modal").close());
