@@ -233,7 +233,11 @@ function init() {
     state.error = "We couldn't find this event.";
     return renderPage();
   }
-  mountAiBrief(eventId); // async, independent of betting, works on closed events too
+  // A function, because state.event is still null here: it is read when the farmer clicks Generate.
+  mountAiBrief(eventId, () => {
+    const e = state.event;
+    return e && { question: e.question, description: e.description, options: e.options.map((o) => o.label), closesAt: e.closesAt };
+  });
   load();
 }
 

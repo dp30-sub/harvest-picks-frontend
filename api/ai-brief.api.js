@@ -29,6 +29,20 @@ const isForcedFail = () => {
   }
 };
 
+// Turns the event into the text Groq reads. A plain string (old callers) still works.
+function describeEvent(ctx, eventId) {
+  if (!ctx) return `Agricultural market forecast event: ${eventId}`;
+  if (typeof ctx === "string") return `Question: ${ctx}`;
+  return [
+    `Question: ${ctx.question}`,
+    ctx.description ? `Context: ${ctx.description}` : "",
+    `Answer choices: ${ctx.options.join(" | ")}`,
+    ctx.closesAt
+      ? `Closes: ${new Date(ctx.closesAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
+      : "",
+  ].filter(Boolean).join("\n");
+}
+
 async function callGroq(model, eventContext) {
   if (!config.GROQ_API_KEY) {
     throw new Error("Missing GROQ_API_KEY in config");
@@ -62,6 +76,7 @@ async function callGroq(model, eventContext) {
             "1) Anchor every point to the current month and season (harvest cycles, planting windows, monsoon/typhoon risk, holiday demand, or import timing relevant right now). " +
             "2) Write in present tense as timely, actionable market factors under 18 words each. " +
             "3) Never reference past years or invent fake specific prices, percentages, or breaking news you cannot verify. " +
+            "4) Every point must be about the commodity and question the user gives, and must help weigh the listed answer choices. Never discuss other crops. " +
             "Rules for sentimentScore (integer 0 to 100): 0 = strongly bearish/unfavorable, 50 = truly split, 100 = strongly bullish/favorable. " +
             "Do NOT default to 50—lean toward whichever seasonal driver is stronger right now (e.g., holiday demand surge -> 65-85, peak harvest oversupply or storm damage -> 15-35). " +
             'Avoid defaulting to "Moderate". Pick riskLevel strictly by volatility: ' +
@@ -69,7 +84,7 @@ async function callGroq(model, eventContext) {
         },
         {
           role: "user",
-          content: `As of ${today}, generate a timely 3-point agricultural market brief for farmers deciding on this forecast question: "${eventContext}".`,
+          content: `As of ${today}, generate a timely 3-point market brief for farmers deciding on this forecast event:\n${eventContext}`,
         },
       ],
     }),
@@ -96,10 +111,11 @@ export async function getBrief(eventId) {
   return mock.getBrief(eventId);
 }
 
+// question: { question, description, options, closesAt } from event-detail.js (a string still works)
 export async function generateBrief(eventId, question) {
-  if (config.AI_BRIEF_MOCK) return mock.generateBrief(eventId);
+  if (config.AI_BRIEF_MOCK) return mock.generateBrief(eventId, question);
 
-  const eventContext = question || `Agricultural market forecast event: ${eventId}`;
+  const eventContext = describeEvent(question, eventId);
 
   try {
     if (isForcedFail()) throw new Error("Forced AI failure (?ai=fail)");
@@ -144,7 +160,7 @@ export async function generateBrief(eventId, question) {
     }
 
     console.warn("[ai-brief] AI API connection failed, falling back to mock brief:", err);
-    const fallback = await mock.generateBrief(eventId);
+    const fallback = await mock.generateBrief(eventId, question);
     saveBrief(eventId, fallback);
     return fallback;
   }
