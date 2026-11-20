@@ -4,7 +4,26 @@ import { ApiError } from "./api-error.js";
 import { getToken, getUser, clearSession, redirectToLogin } from "./auth.js";
 import { mockFetch } from "../../api/mocks/mocks-server.js";
 
-const doFetch = (url, init) => (config.USE_MOCKS ? mockFetch(url, init) : fetch(url, init));
+async function doFetch(url, init) {
+  if (config.USE_MOCKS) return mockFetch(url, init);
+
+  try {
+    const res = await fetch(url, init);
+    const contentType = res.headers.get("content-type") || "";
+    const isTunnelDown = res.status === 502 || res.status === 504;
+    const isNgrokHtml = contentType.includes("text/html") && url.hostname.includes("ngrok");
+
+    if (isTunnelDown || isNgrokHtml) {
+      console.warn("[http] Backend tunnel unreachable, falling back to mocks:", url.pathname);
+      return mockFetch(url, init);
+    }
+
+    return res;
+  } catch (err) {
+    console.warn("[http] Cannot reach backend API, falling back to mocks:", url.pathname, err);
+    return mockFetch(url, init);
+  }
+}
 
 export const newIdempotencyKey = () => crypto.randomUUID();
 
@@ -15,9 +34,8 @@ async function send(method, path, { query, body, idempotencyKey, auth = true } =
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
   }
 
-  
   const headers = {};
-// ngrok's free tier answers browsers with a warning page unless this header is sent.
+  // ngrok's free tier answers browsers with a warning page unless this header is sent.
   if (config.API_BASE_URL.includes("ngrok")) headers["ngrok-skip-browser-warning"] = "1";
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = getToken();
@@ -65,7 +83,6 @@ export const patch = (path, opts) => request("PATCH", path, opts);
 export function pageParams({ limit, cursor, ...filters } = {}) {
   return { ...filters, limit, before: cursor };
 }
-
 
 // VALIDATION_ERROR details -> { field: message }. path may be "quantity", "body.quantity" or ["quantity"].
 export function toFieldErrors(details) {
