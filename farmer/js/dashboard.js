@@ -7,6 +7,8 @@ import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format
 import { depositPill, eventPill, betPill, orderPill } from "../../shared/js/status.js";
 
 const $ = (id) => document.getElementById(id);
+const MIN_RETRY_MS = 250;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const state = {
   balance: { status: "loading", value: null },
@@ -35,8 +37,38 @@ function orderSummary(o) {
   return items.length > 1 ? `${head} +${items.length - 1} more` : head;
 }
 
-async function loadBalance() {
-  const silent = state.balance.status === "ready";
+function syncDashboardError() {
+  const statuses = [
+    state.balance.status,
+    state.deposit.status,
+    state.event.status,
+    state.prediction.status,
+    state.order.status,
+  ];
+  const allFailed = statuses.every((s) => s === "error");
+  if ($("dash-error")) $("dash-error").hidden = !allFailed;
+  if ($("dash-grid")) $("dash-grid").hidden = allFailed;
+}
+
+function setAllLoading() {
+  state.balance = { status: "loading", value: null };
+  state.deposit = { status: "loading", item: null, message: "" };
+  state.event = { status: "loading", item: null, message: "" };
+  state.prediction = { status: "loading", item: null, message: "" };
+  state.order = { status: "loading", item: null, message: "" };
+
+  if ($("dash-error")) $("dash-error").hidden = true;
+  if ($("dash-grid")) $("dash-grid").hidden = false;
+
+  renderBalance();
+  renderDeposit();
+  renderEvent();
+  renderPrediction();
+  renderOrder();
+}
+
+async function loadBalance({ forceLoading = false } = {}) {
+  const silent = !forceLoading && state.balance.status === "ready";
   if (!silent) {
     state.balance = { status: "loading", value: null };
     renderBalance();
@@ -50,8 +82,8 @@ async function loadBalance() {
   renderBalance();
 }
 
-async function loadDeposit() {
-  const silent = ["ready", "empty"].includes(state.deposit.status);
+async function loadDeposit({ forceLoading = false } = {}) {
+  const silent = !forceLoading && ["ready", "empty"].includes(state.deposit.status);
   if (!silent) {
     state.deposit = { status: "loading", item: null, message: "" };
     renderDeposit();
@@ -69,8 +101,8 @@ async function loadDeposit() {
   renderDeposit();
 }
 
-async function loadEvent() {
-  const silent = ["ready", "empty"].includes(state.event.status);
+async function loadEvent({ forceLoading = false } = {}) {
+  const silent = !forceLoading && ["ready", "empty"].includes(state.event.status);
   if (!silent) {
     state.event = { status: "loading", item: null, message: "" };
     renderEvent();
@@ -88,8 +120,8 @@ async function loadEvent() {
   renderEvent();
 }
 
-async function loadPrediction() {
-  const silent = ["ready", "empty"].includes(state.prediction.status);
+async function loadPrediction({ forceLoading = false } = {}) {
+  const silent = !forceLoading && ["ready", "empty"].includes(state.prediction.status);
   if (!silent) {
     state.prediction = { status: "loading", item: null, message: "" };
     renderPrediction();
@@ -107,8 +139,8 @@ async function loadPrediction() {
   renderPrediction();
 }
 
-async function loadOrder() {
-  const silent = ["ready", "empty"].includes(state.order.status);
+async function loadOrder({ forceLoading = false } = {}) {
+  const silent = !forceLoading && ["ready", "empty"].includes(state.order.status);
   if (!silent) {
     state.order = { status: "loading", item: null, message: "" };
     renderOrder();
@@ -126,14 +158,42 @@ async function loadOrder() {
   renderOrder();
 }
 
-const loadAll = () =>
-  Promise.allSettled([loadBalance(), loadDeposit(), loadEvent(), loadPrediction(), loadOrder()]);
+const loadAll = async ({ showSkeletons = false } = {}) => {
+  const btn = $("dash-retry");
+  if (showSkeletons) {
+    setAllLoading();
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Retrying…";
+  }
+  try {
+    const tasks = Promise.allSettled([
+      loadBalance({ forceLoading: showSkeletons }),
+      loadDeposit({ forceLoading: showSkeletons }),
+      loadEvent({ forceLoading: showSkeletons }),
+      loadPrediction({ forceLoading: showSkeletons }),
+      loadOrder({ forceLoading: showSkeletons }),
+    ]);
+    if (showSkeletons) {
+      await Promise.all([tasks, sleep(MIN_RETRY_MS)]);
+    } else {
+      await tasks;
+    }
+  } finally {
+    syncDashboardError();
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Try again";
+    }
+  }
+};
 
 function renderBalance() {
   const { status, value } = state.balance;
   $("balance").textContent = status === "ready" ? formatPoints(value) : "—";
   $("balance-note").hidden = status !== "error";
-  $("balance-retry").hidden = status !== "error";
+  if ($("balance-retry")) $("balance-retry").hidden = true;
 }
 
 function stateBox(text, { isError = false } = {}) {
@@ -145,7 +205,7 @@ function stateBox(text, { isError = false } = {}) {
   return box;
 }
 
-function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, onRetry, renderCard }) {
+function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, renderCard }) {
   const slot = $(slotId);
   const { status, item, message } = slice;
 
@@ -154,14 +214,7 @@ function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, onRetr
     sk.className = "skeleton skeleton--block";
     slot.replaceChildren(sk);
   } else if (status === "error") {
-    const box = stateBox(message || errorFallback, { isError: true });
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.className = "btn btn--outline";
-    retry.textContent = "Try again";
-    retry.addEventListener("click", onRetry);
-    box.append(retry);
-    slot.replaceChildren(box);
+    slot.replaceChildren(stateBox(message || errorFallback, { isError: true }));
   } else if (status === "empty") {
     const box = stateBox(emptyText);
     const link = document.createElement("a");
@@ -176,8 +229,9 @@ function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, onRetr
 }
 
 function depositCard(d) {
-  const card = document.createElement("div");
-  card.className = "card status-card";
+  const card = document.createElement("a");
+  card.className = "card status-card dash-link-card";
+  card.href = "passbook.html";
   const title = document.createElement("span");
   title.className = "status-card__title";
   title.textContent = `${d.cropName} · ${formatQuantity(d.quantity, d.unit)}`;
@@ -244,7 +298,6 @@ function renderDeposit() {
     errorFallback: "Could not load your latest deposit.",
     emptyText: "No deposits yet.",
     emptyLink: { href: "deposit.html", label: "Deposit crops" },
-    onRetry: loadDeposit,
     renderCard: depositCard,
   });
 }
@@ -254,7 +307,6 @@ function renderEvent() {
     errorFallback: "Could not load current event.",
     emptyText: "No open events right now.",
     emptyLink: { href: "events.html", label: "Browse events" },
-    onRetry: loadEvent,
     renderCard: eventCard,
   });
 }
@@ -264,7 +316,6 @@ function renderPrediction() {
     errorFallback: "Could not load your active prediction.",
     emptyText: "No active predictions.",
     emptyLink: { href: "events.html", label: "Make a prediction" },
-    onRetry: loadPrediction,
     renderCard: predictionCard,
   });
 }
@@ -274,13 +325,14 @@ function renderOrder() {
     errorFallback: "Could not load your latest order.",
     emptyText: "No orders yet.",
     emptyLink: { href: "shop.html", label: "Browse shop" },
-    onRetry: loadOrder,
     renderCard: orderCard,
   });
 }
 
 function bind() {
-  $("balance-retry").addEventListener("click", loadBalance);
+  if ($("dash-retry")) {
+    $("dash-retry").addEventListener("click", () => loadAll({ showSkeletons: true }));
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") loadAll();
   });
