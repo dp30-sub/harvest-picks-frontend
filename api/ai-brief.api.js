@@ -29,23 +29,29 @@ const isForcedFail = () => {
   }
 };
 
-// Turns the event into the text Groq reads. A plain string (old callers) still works.
+// Turns the event into the text Gemini reads. A plain string (old callers) still works.
 function describeEvent(ctx, eventId) {
   if (!ctx) return `Agricultural market forecast event: ${eventId}`;
   if (typeof ctx === "string") return `Question: ${ctx}`;
+  const choices =
+    Array.isArray(ctx.options) && ctx.options.length
+      ? `Answer choices: ${ctx.options.join(" | ")}`
+      : "";
   return [
     `Question: ${ctx.question}`,
     ctx.description ? `Context: ${ctx.description}` : "",
-    `Answer choices: ${ctx.options.join(" | ")}`,
+    choices,
     ctx.closesAt
       ? `Closes: ${new Date(ctx.closesAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
       : "",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
-async function callGroq(model, eventContext) {
-  if (!config.GROQ_API_KEY) {
-    throw new Error("Missing GROQ_API_KEY in config");
+async function callGemini(model, eventContext) {
+  if (!config.GEMINI_API_KEY) {
+    throw new Error("Missing GEMINI_API_KEY in config");
   }
 
   const today = new Date().toLocaleDateString("en-US", {
@@ -54,53 +60,78 @@ async function callGroq(model, eventContext) {
     year: "numeric",
   });
 
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const res = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${config.GROQ_API_KEY}`,
+      "x-goog-api-key": config.GEMINI_API_KEY,
     },
     body: JSON.stringify({
-      model,
-      temperature: 0.6,
-      max_tokens: 1024,
-      reasoning_effort: "low",
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            `You are a Philippine agricultural market analyst. Today's date is ${today}. ` +
-            'Respond ONLY with a valid JSON object: {"brief": ["point 1", "point 2", "point 3"], "sentimentScore": 0-100, "riskLevel": "Very Low" | "Low" | "Moderate" | "High" | "Very High"}. ' +
-            "Rules for the 3 brief points: " +
-            "1) Anchor every point to the current month and season (harvest cycles, planting windows, monsoon/typhoon risk, holiday demand, or import timing relevant right now). " +
-            "2) Write in present tense as timely, actionable market factors under 18 words each. " +
-            "3) Never reference past years or invent fake specific prices, percentages, or breaking news you cannot verify. " +
-            "4) Every point must be about the commodity and question the user gives, and must help weigh the listed answer choices. Never discuss other crops. " +
-            "Rules for sentimentScore (integer 0 to 100): 0 = strongly bearish/unfavorable, 50 = truly split, 100 = strongly bullish/favorable. " +
-            "Do NOT default to 50—lean toward whichever seasonal driver is stronger right now (e.g., holiday demand surge -> 65-85, peak harvest oversupply or storm damage -> 15-35). " +
-            'Avoid defaulting to "Moderate". Pick riskLevel strictly by volatility: ' +
-            '"Very Low" (locked-in trends), "Low" (stable seasonal patterns), "Moderate" (balanced factors), "High" (tight targets or weather/supply swings), "Very High" (extreme volatility or imminent storms).',
-        },
+      systemInstruction: {
+        parts: [
+          {
+            text:
+              `Today's date is ${today}. ` +
+              'Respond ONLY with a valid JSON object: {"brief": ["point 1", "point 2", "point 3"], "sentimentScore": 0-100, "riskLevel": "Very Low" | "Low" | "Moderate" | "High" | "Very High"}. ' +
+              "Rules for the 3 brief points: " +
+              "1) Anchor every point to the current month and season (harvest cycles, planting windows, monsoon/typhoon risk, holiday demand, or import timing relevant right now). Also include current geopolitical events and news articles/ mention which only talks about the specific product/question/event using real world sources. Make sure to mention that topic at the ai brief " +
+              "2) Write in present tense as timely, actionable market factors under 18 words each. " +
+              "3) Never reference past years or invent fake specific prices, percentages, or breaking news you cannot verify. " +
+              "4) Every point must be about the commodity and question the user gives, and must help weigh the listed answer choices. Never discuss other crops. " +
+              "Rules for sentimentScore (integer 0 to 100): 0 = strongly bearish/unfavorable, 50 = truly split, 100 = strongly bullish/favorable. " +
+              "Do NOT default to 50—lean toward whichever seasonal driver is stronger right now (e.g., holiday demand surge -> 65-85, peak harvest oversupply or storm damage -> 15-35). " +
+              'Avoid defaulting to "Moderate". Pick riskLevel strictly by volatility: ' +
+              '"Very Low" (locked-in trends), "Low" (stable seasonal patterns), "Moderate" (balanced factors), "High" (tight targets or weather/supply swings), "Very High" (extreme volatility or imminent storms).',
+          },
+        ],
+      },
+      contents: [
         {
           role: "user",
-          content: `As of ${today}, generate a timely 3-point market brief for farmers deciding on this forecast event:\n${eventContext}`,
+          parts: [
+            {
+              text: `As of ${today}, generate a timely 3-point market brief for farmers deciding on this forecast event:\n${eventContext}`,
+            },
+          ],
         },
       ],
+      generationConfig: {
+        temperature: 0.6,
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            brief: {
+              type: "ARRAY",
+              items: { type: "STRING" },
+            },
+            sentimentScore: { type: "INTEGER" },
+            riskLevel: {
+              type: "STRING",
+              enum: ["Very Low", "Low", "Moderate", "High", "Very High"],
+            },
+          },
+          required: ["brief", "sentimentScore", "riskLevel"],
+        },
+      },
     }),
   });
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
-    console.error("Groq HTTP", res.status, errBody);
-    const err = new Error(errBody?.error?.message || "Groq request failed");
+    console.error("Gemini HTTP", res.status, errBody);
+    const err = new Error(errBody?.error?.message || "Gemini request failed");
     err.status = res.status;
     throw err;
   }
 
   const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error("Empty Groq response content");
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("Empty Gemini response content");
   return JSON.parse(text);
 }
 
@@ -120,17 +151,7 @@ export async function generateBrief(eventId, question) {
   try {
     if (isForcedFail()) throw new Error("Forced AI failure (?ai=fail)");
 
-    let parsed;
-    try {
-      parsed = await callGroq("openai/gpt-oss-20b", eventContext);
-    } catch (err) {
-      if (err?.status === 429 || err?.status === 503) {
-        console.warn("gpt-oss-20b busy, falling back to openai/gpt-oss-120b...");
-        parsed = await callGroq("openai/gpt-oss-120b", eventContext);
-      } else {
-        throw err;
-      }
-    }
+    const parsed = await callGemini("gemini-3.8-flash", eventContext);
 
     const lines = Array.isArray(parsed?.brief) ? parsed.brief.slice(0, 3) : [];
     if (!lines.length) throw new Error("Empty brief returned");
