@@ -16,7 +16,7 @@ if (getUser()?.role === "FARMER") redirectHome("FARMER");
 
 function setLoading(isLoading) {
   submitBtn.disabled = isLoading;
-  submitBtn.textContent = isLoading ? "Signing in…" : "Sign in";
+  submitBtn.textContent = isLoading ? "Logging in…" : "Log in";
 }
 
 function clearErrors() {
