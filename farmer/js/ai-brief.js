@@ -1,6 +1,6 @@
 import { getBrief, generateBrief } from "../../api/ai-brief.api.js";
 
-const COOLDOWN_MS = 60 * 60 * 1000; // 1 hour (use 30 * 60 * 1000 for 30 mins)
+const COOLDOWN_MS = 30 * 60 * 1000;
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -31,15 +31,14 @@ export async function mountAiBrief(eventId, question) {
   const section = el("section", "card ai-brief");
   section.setAttribute("aria-labelledby", "ai-title");
 
-  // Header: [AI] Research brief   [Generated]
   const head = el("div", "ai-brief__head");
   const titleWrap = el("div", "ai-brief__title-wrap");
   const aiBadge = el("span", "ai-brief__ai-tag", "AI");
-  const title = el("h2", "ai-brief__title", "Research brief");
+  const title = el("h2", "ai-brief__title", "AI market brief");
   title.id = "ai-title";
   titleWrap.append(aiBadge, title);
 
-  const statusPill = el("span", "pill ai-brief__pill", "Not generated");
+  const statusPill = el("span", "pill ai-brief__pill", "Ready");
   head.append(titleWrap, statusPill);
 
   const body = el("div", "ai-brief__body");
@@ -47,7 +46,7 @@ export async function mountAiBrief(eventId, question) {
   status.setAttribute("aria-live", "polite");
 
   const disclaimer = el("p", "ai-brief__disclaimer", "AI analysis is informational, not a guarantee.");
-  const btn = el("button", "btn btn--outline ai-brief__btn", "Generate AI brief");
+  const btn = el("button", "btn btn--primary ai-brief__btn", "Generate brief");
   btn.type = "button";
 
   section.append(head, status, body, disclaimer, btn);
@@ -71,7 +70,7 @@ export async function mountAiBrief(eventId, question) {
       cooldownTimer = setTimeout(() => syncCooldown(generatedAt), 1000);
     } else {
       btn.disabled = false;
-      btn.textContent = "Refresh AI brief";
+      btn.textContent = "Refresh brief";
     }
   }
 
@@ -81,12 +80,10 @@ export async function mountAiBrief(eventId, question) {
 
     status.textContent = `Last generated ${formatShortDate(data.generatedAt)}`;
 
-    // Recent developments
     const devLabel = el("p", "ai-brief__section-label", "RECENT DEVELOPMENTS");
     const ul = el("ul", "ai-brief__list");
     data.brief.forEach((point) => ul.append(el("li", "", point)));
 
-    // Market sentiment
     const sentRow = el("div", "ai-brief__metric-row");
     sentRow.append(
       el("span", "ai-brief__section-label", "MARKET SENTIMENT"),
@@ -99,12 +96,10 @@ export async function mountAiBrief(eventId, question) {
 
     const fallbackScore = sentiment === "Positive" ? 80 : sentiment === "Negative" ? 20 : 50;
     const score = Number.isFinite(data.sentimentScore) ? data.sentimentScore : fallbackScore;
-    // Green (Positive = 100) is on the left, Red (Negative = 0) is on the right
     marker.style.left = `${95 - (score / 100) * 90}%`;
 
     bar.append(marker);
 
-    // Risk level
     const riskRow = el("div", "ai-brief__metric-row ai-brief__risk-row");
     const riskSlug = riskLevel.toLowerCase().replace(/\s+/g, "-");
     const riskPill = el(
@@ -127,9 +122,15 @@ export async function mountAiBrief(eventId, question) {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Ready";
       statusPill.className = "pill ai-brief__pill";
-      status.textContent = "No brief yet. Generate a short summary of this event.";
-      body.replaceChildren();
-      btn.textContent = "Generate AI brief";
+      status.textContent = "";
+      const empty = el("div", "empty-box");
+      empty.append(
+        el("p", "errbox__title", "No brief yet"),
+        el("p", "errbox__sub", "Press Generate brief to create a summary from today's events.")
+      );
+      body.replaceChildren(empty);
+      btn.className = "btn btn--primary ai-brief__btn";
+      btn.textContent = "Generate brief";
     } else if (state === "generating") {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Generating…";
@@ -146,14 +147,21 @@ export async function mountAiBrief(eventId, question) {
         renderGenerated(currentBrief);
         status.textContent = data?.message || "Couldn't refresh. Showing previous brief.";
       } else {
-        body.replaceChildren();
-        status.textContent = data?.message || "The brief could not be generated.";
+        status.textContent = "";
+        const err = el("div", "errbox");
+        err.append(
+          el("p", "errbox__title", "Couldn't reach the server"),
+          el("p", "errbox__sub", data?.message || "Your request didn't go through.")
+        );
+        body.replaceChildren(err);
       }
+      btn.className = "btn btn--outline ai-brief__btn";
       btn.textContent = "Try again";
     } else {
       currentBrief = data;
       statusPill.textContent = "Generated";
       statusPill.className = "pill ai-brief__pill ai-brief__pill--generated";
+      btn.className = "btn btn--outline ai-brief__btn";
       renderGenerated(data);
       syncCooldown(data.generatedAt);
     }
@@ -173,11 +181,5 @@ export async function mountAiBrief(eventId, question) {
   }
 
   btn.addEventListener("click", generate);
-
-  try {
-    const saved = await getBrief(eventId);
-    show(saved?.status === "GENERATED" ? "generated" : "idle", saved);
-  } catch {
-    show("idle");
-  }
+  show("idle");
 }
