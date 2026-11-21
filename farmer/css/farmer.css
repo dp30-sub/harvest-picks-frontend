@@ -212,7 +212,7 @@
   color: var(--color-muted);
 }
 
-/* ---------- dashboard grid & link cards ---------- */
+/* ---------- dashboard grid, link cards & unified failure state ---------- */
 .dash-col {
   min-width: 0;
   display: flex;

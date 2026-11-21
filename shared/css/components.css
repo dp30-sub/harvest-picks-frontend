@@ -14,7 +14,12 @@
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
   cursor: pointer;
-  text-decoration:none;
+  text-decoration: none;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn--primary {
@@ -43,6 +48,9 @@
   background: var(--color-primary-pale);
 }
 
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
 
 .btn--block {
   width: 100%;
@@ -52,8 +60,6 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
-
-
 
 /* ---------- field (label + input + error) ---------- */
 .field {
@@ -98,6 +104,38 @@
   border: var(--border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+}
+
+.card--interactive,
+.dash-link-card {
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(27, 58, 40, 0.14);
+  touch-action: manipulation;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.card--interactive:hover,
+.dash-link-card:hover {
+  border-color: var(--color-primary);
+}
+
+.card--interactive:active,
+.dash-link-card:active {
+  transform: scale(0.99);
+}
+
+/* ---------- tabular numerals for balances, stakes & totals ---------- */
+.balance-card__amount,
+.balance-pill,
+.ledger__amount,
+.ledger__after,
+.shop-card__price,
+.deposit-estimate__amount,
+.sheet__points {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- status pill (always carries text) ---------- */
@@ -198,13 +236,47 @@
   color: var(--color-error);
 }
 
+.errbox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-card);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  text-align: center;
+}
+
+.errbox__title {
+  margin: 0;
+  font-weight: var(--weight-label);
+}
+
+.errbox__sub {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  text-align: center;
+  color: var(--color-muted);
+}
+
 /* ---------- load more (cursor pagination) ---------- */
 .load-more {
   display: flex;
   justify-content: center;
   padding: var(--space-4) 0;
 }
-
 
 /* Review sheet: bottom sheet on mobile (<768px), centered modal on tablet & desktop (768px+) */
 .sheet {
@@ -258,7 +330,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .btn,
+  .card--interactive,
+  .dash-link-card,
+  .skeleton,
   .sheet {
+    animation: none;
     transition: none;
   }
 }
