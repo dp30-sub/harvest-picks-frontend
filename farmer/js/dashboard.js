@@ -2,9 +2,9 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { getPassbook } from "../../api/ledger.api.js";
 import { listMyDeposits, listMyOrders } from "../../api/barter.api.js";
-import { listEvents } from "../../api/prediction.api.js";
+import { listEvents, listMyBets } from "../../api/prediction.api.js";
 import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
-import { depositPill, eventPill, orderPill } from "../../shared/js/status.js";
+import { depositPill, eventPill, betPill, orderPill } from "../../shared/js/status.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,6 +12,7 @@ const state = {
   balance: { status: "loading", value: null },
   deposit: { status: "loading", item: null, message: "" },
   event: { status: "loading", item: null, message: "" },
+  prediction: { status: "loading", item: null, message: "" },
   order: { status: "loading", item: null, message: "" },
 };
 
@@ -35,16 +36,16 @@ function orderSummary(o) {
 }
 
 async function loadBalance() {
-  const silent = state.balance.status === "ready"; // refresh without flicker
+  const silent = state.balance.status === "ready";
   if (!silent) {
     state.balance = { status: "loading", value: null };
     renderBalance();
   }
   try {
-    const { balance } = await getPassbook({ limit: 1 }); // only the balance is needed here
+    const { balance } = await getPassbook({ limit: 1 });
     state.balance = { status: "ready", value: balance };
   } catch {
-    if (!silent) state.balance = { status: "error", value: null }; // keep the old value on a failed refresh
+    if (!silent) state.balance = { status: "error", value: null };
   }
   renderBalance();
 }
@@ -87,6 +88,25 @@ async function loadEvent() {
   renderEvent();
 }
 
+async function loadPrediction() {
+  const silent = ["ready", "empty"].includes(state.prediction.status);
+  if (!silent) {
+    state.prediction = { status: "loading", item: null, message: "" };
+    renderPrediction();
+  }
+  try {
+    const { bets } = await listMyBets({ limit: 1, status: "ACTIVE" });
+    state.prediction = {
+      status: bets.length ? "ready" : "empty",
+      item: bets[0] ?? null,
+      message: "",
+    };
+  } catch (err) {
+    if (!silent) state.prediction = { status: "error", item: null, message: err.message };
+  }
+  renderPrediction();
+}
+
 async function loadOrder() {
   const silent = ["ready", "empty"].includes(state.order.status);
   if (!silent) {
@@ -107,7 +127,7 @@ async function loadOrder() {
 }
 
 const loadAll = () =>
-  Promise.allSettled([loadBalance(), loadDeposit(), loadEvent(), loadOrder()]);
+  Promise.allSettled([loadBalance(), loadDeposit(), loadEvent(), loadPrediction(), loadOrder()]);
 
 function renderBalance() {
   const { status, value } = state.balance;
@@ -188,6 +208,20 @@ function eventCard(e) {
   return card;
 }
 
+function predictionCard(b) {
+  const card = document.createElement("a");
+  card.className = "card status-card dash-link-card";
+  card.href = "predictions.html";
+  const title = document.createElement("span");
+  title.className = "status-card__title";
+  title.textContent = b.question;
+  const meta = document.createElement("span");
+  meta.className = "status-card__meta text-muted";
+  meta.textContent = `${b.optionLabel} · Stake ${formatPoints(b.stakePoints)} · Potential ${formatPoints(b.potentialPayoutPoints)}`;
+  card.append(title, betPill(b.status), meta);
+  return card;
+}
+
 function orderCard(o) {
   const card = document.createElement("a");
   card.className = "card status-card dash-link-card";
@@ -222,6 +256,16 @@ function renderEvent() {
     emptyLink: { href: "events.html", label: "Browse events" },
     onRetry: loadEvent,
     renderCard: eventCard,
+  });
+}
+
+function renderPrediction() {
+  renderSlot("prediction-slot", state.prediction, {
+    errorFallback: "Could not load your active prediction.",
+    emptyText: "No active predictions.",
+    emptyLink: { href: "events.html", label: "Make a prediction" },
+    onRetry: loadPrediction,
+    renderCard: predictionCard,
   });
 }
 
