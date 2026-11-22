@@ -94,12 +94,38 @@
 }
 
 .quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
   color: var(--color-primary-dark);
+}
+
+.quote__label {
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.quote__amount {
+  font-size: 20px;
+  font-weight: var(--weight-title);
+  line-height: 1.25;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote__meta {
+  font-size: var(--text-small);
   font-weight: var(--weight-medium);
+  color: var(--color-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
 .note {

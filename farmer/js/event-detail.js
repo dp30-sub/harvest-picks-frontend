@@ -99,6 +99,50 @@ function renderReceiptButton() {
   btn.hidden = !state.myPrediction;
 }
 
+function renderQuote(quoteEl, { opt, current, stakeNum }) {
+  quoteEl.replaceChildren();
+  quoteEl.classList.remove("quote--error");
+
+  if (state.quoteError) {
+    quoteEl.classList.add("quote--error");
+    const msg = document.createElement("span");
+    msg.className = "quote__placeholder";
+    msg.textContent = state.quoteError;
+    quoteEl.append(msg);
+    return;
+  }
+
+  if (!opt || !stakeOk()) {
+    const msg = document.createElement("span");
+    msg.className = "quote__placeholder";
+    msg.textContent = "Choose an outcome and enter a stake to see the payout.";
+    quoteEl.append(msg);
+    return;
+  }
+
+  if (!current) {
+    const msg = document.createElement("span");
+    msg.className = "quote__placeholder";
+    msg.textContent = "Updating odds…";
+    quoteEl.append(msg);
+    return;
+  }
+
+  const label = document.createElement("span");
+  label.className = "quote__label";
+  label.textContent = "Estimated payout";
+
+  const amount = document.createElement("strong");
+  amount.className = "quote__amount";
+  amount.textContent = formatPoints(opt.potentialPayoutPoints);
+
+  const meta = document.createElement("span");
+  meta.className = "quote__meta";
+  meta.textContent = `${opt.multiplier}x odds · on ${formatPoints(stakeNum)} stake`;
+
+  quoteEl.append(label, amount, meta);
+}
+
 // 4. RENDER (user text only through textContent)
 function renderPage() {
   $("state-msg").textContent = state.loading ? "Loading…" : state.error;
@@ -172,11 +216,9 @@ function renderForm() {
   $("stake").classList.toggle("field__input--error", Boolean(err));
   $("max-hint").textContent = `Maximum ${formatPoints(e.maxBetPoints)} per prediction.`;
   const opt = e.options.find((o) => o.id === state.optionId);
-  const current = stakeOk() && e.quotedStake === Number(state.stake.trim()); // quote matches the typed stake
-  let msg = "Choose an outcome and enter a stake to see the payout.";
-  if (state.quoteError) msg = state.quoteError;
-  else if (opt && stakeOk()) msg = current ? `${opt.multiplier}x · Potential payout ${formatPoints(opt.potentialPayoutPoints)}` : "Updating odds…";
-  $("quote").textContent = msg;
+  const stakeNum = Number(state.stake.trim());
+  const current = stakeOk() && e.quotedStake === stakeNum; // quote matches the typed stake
+  renderQuote($("quote"), { opt, current, stakeNum });
   $("review-btn").disabled = !(e.bettingOpen && opt && current);
 }
 
