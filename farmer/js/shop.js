@@ -6,7 +6,13 @@ import { addToCart, quantityOf, cartCount } from "./cart.js";
 
 const LOW_STOCK = 5; // show "Only N left" at or below this
 
-const state = { status: "loading", items: [], message: "", justAddedId: null };
+const state = {
+  status: "loading",
+  items: [],
+  message: "",
+  justAddedId: null,
+  activeItemId: null,
+};
 let addedTimer = null;
 
 const els = {
@@ -15,6 +21,18 @@ const els = {
   notice: document.getElementById("shop-notice"),
   count: document.getElementById("cart-count"),
   cartLink: document.getElementById("cart-link"),
+  modal: document.getElementById("product-modal"),
+  modalX: document.getElementById("prod-modal-x"),
+  modalInitial: document.getElementById("prod-modal-initial"),
+  modalName: document.getElementById("prod-modal-name"),
+  modalDesc: document.getElementById("prod-modal-desc"),
+  catLabel: document.getElementById("prod-cat-label"),
+  modalCat: document.getElementById("prod-modal-cat"),
+  modalPrice: document.getElementById("prod-modal-price"),
+  modalAvail: document.getElementById("prod-modal-avail"),
+  inCartLabel: document.getElementById("prod-incart-label"),
+  modalInCart: document.getElementById("prod-modal-incart"),
+  modalAdd: document.getElementById("prod-modal-add"),
 };
 
 // Small helper so user text always goes through textContent (never innerHTML).
@@ -37,6 +55,27 @@ function bumpCartBadge() {
   setTimeout(() => els.count.classList.remove("is-bumped"), 240);
 }
 
+function initialFor(name) {
+  const ch = String(name ?? "").trim().charAt(0).toUpperCase();
+  return ch || "•";
+}
+
+function itemFlags(item) {
+  const inCart = quantityOf(item.id);
+  const stockQty = Number(item.stockQuantity ?? 0);
+  const outOfStock = !item.inStock || stockQty < 1;
+  const maxedOut = !outOfStock && inCart >= stockQty;
+  const justAdded = state.justAddedId === item.id;
+  return { inCart, stockQty, outOfStock, maxedOut, justAdded };
+}
+
+function addButtonLabel({ outOfStock, maxedOut, justAdded }) {
+  if (outOfStock) return "Out of stock";
+  if (justAdded) return "Added ✓";
+  if (maxedOut) return "All in cart";
+  return "Add to cart";
+}
+
 async function load() {
   state.status = "loading";
   render();
@@ -53,34 +92,143 @@ async function load() {
 }
 
 function renderCard(item) {
-  const inCart = quantityOf(item.id);
-  const outOfStock = !item.inStock || item.stockQuantity < 1;
-  const maxedOut = !outOfStock && inCart >= item.stockQuantity;
-  const justAdded = state.justAddedId === item.id;
+  const flags = itemFlags(item);
+  const { inCart, stockQty, outOfStock, maxedOut, justAdded } = flags;
 
-  const card = el("article", `card shop-card${inCart > 0 ? " shop-card--in-cart" : ""}`);
+  const card = el(
+    "article",
+    `card shop-card${inCart > 0 ? " shop-card--in-cart" : ""}${outOfStock ? " shop-card--out" : ""}`,
+  );
   card.dataset.id = item.id;
+
+  const media = el("div", "shop-card__media");
+  media.append(el("span", "shop-card__initial", initialFor(item.name)));
+  card.append(media);
+
   card.append(el("h2", "shop-card__name", item.name));
   if (item.description) card.append(el("p", "shop-card__desc", item.description));
-  card.append(el("p", "shop-card__price", `${formatPoints(item.pricePoints)} each`));
+
+  const priceRow = el("div", "shop-card__price-row");
+  priceRow.append(
+    el("span", "shop-card__price", formatPoints(item.pricePoints)),
+    el("span", "shop-card__unit", "each"),
+  );
+  card.append(priceRow);
 
   if (outOfStock) {
     card.append(el("p", "shop-card__stock shop-card__stock--out", "Out of stock"));
-  } else if (item.stockQuantity <= LOW_STOCK) {
-    card.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${item.stockQuantity} left`));
+  } else if (stockQty <= LOW_STOCK) {
+    card.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${stockQty} left`));
   }
   if (inCart > 0) card.append(el("p", "shop-card__incart", `In cart: ${inCart}`));
 
-  const btn = el(
+  const infoBtn = el("button", "btn btn--secondary btn--block", "Product info");
+  infoBtn.type = "button";
+  infoBtn.dataset.action = "info";
+  card.append(infoBtn);
+
+  const addBtn = el(
     "button",
     `btn ${justAdded ? "btn--added" : "btn--primary"} btn--block`,
-    outOfStock ? "Out of stock" : justAdded ? "Added ✓" : maxedOut ? "All in cart" : "Add to cart",
+    addButtonLabel(flags),
   );
-  btn.type = "button";
-  btn.dataset.action = "add";
-  btn.disabled = outOfStock || maxedOut;
-  card.append(btn);
+  addBtn.type = "button";
+  addBtn.dataset.action = "add";
+  addBtn.disabled = outOfStock || maxedOut;
+  card.append(addBtn);
   return card;
+}
+
+function renderModal() {
+  if (!els.modal) return;
+  const item = state.items.find((i) => i.id === state.activeItemId);
+  if (!item) return;
+
+  const flags = itemFlags(item);
+  const { inCart, stockQty, outOfStock, maxedOut, justAdded } = flags;
+
+  if (els.modalInitial) els.modalInitial.textContent = initialFor(item.name);
+  if (els.modalName) els.modalName.textContent = item.name;
+
+  if (els.modalDesc) {
+    if (item.description) {
+      els.modalDesc.textContent = item.description;
+      els.modalDesc.hidden = false;
+    } else {
+      els.modalDesc.textContent = "";
+      els.modalDesc.hidden = true;
+    }
+  }
+
+  const hasCat = Boolean(item.category);
+  if (els.catLabel) els.catLabel.hidden = !hasCat;
+  if (els.modalCat) {
+    els.modalCat.hidden = !hasCat;
+    els.modalCat.textContent = hasCat ? String(item.category) : "";
+  }
+
+  if (els.modalPrice) els.modalPrice.textContent = `${formatPoints(item.pricePoints)} each`;
+  if (els.modalAvail) {
+    els.modalAvail.textContent = outOfStock
+      ? "Out of stock"
+      : stockQty <= LOW_STOCK
+        ? `Only ${stockQty} left`
+        : "In stock";
+  }
+
+  if (els.inCartLabel) els.inCartLabel.hidden = inCart < 1;
+  if (els.modalInCart) {
+    els.modalInCart.hidden = inCart < 1;
+    els.modalInCart.textContent = inCart > 0 ? String(inCart) : "";
+  }
+
+  if (els.modalAdd) {
+    els.modalAdd.className = `btn ${justAdded ? "btn--added" : "btn--primary"} btn--block`;
+    els.modalAdd.textContent = addButtonLabel(flags);
+    els.modalAdd.disabled = outOfStock || maxedOut;
+  }
+}
+
+function openProductModal(itemId) {
+  state.activeItemId = itemId;
+  renderModal();
+  if (!els.modal) return;
+  if (typeof els.modal.showModal === "function") {
+    if (!els.modal.open) els.modal.showModal();
+  } else {
+    els.modal.setAttribute("open", "");
+  }
+}
+
+function closeProductModal() {
+  state.activeItemId = null;
+  if (!els.modal) return;
+  if (typeof els.modal.close === "function" && els.modal.open) els.modal.close();
+  else els.modal.removeAttribute("open");
+}
+
+function handleAddItem(item) {
+  const result = addToCart(item, 1);
+  if (result.ok) {
+    const nextQty = quantityOf(item.id);
+    setNotice(`Added ${item.name} to your cart (${nextQty} in cart).`, false);
+    state.justAddedId = item.id;
+    clearTimeout(addedTimer);
+    addedTimer = setTimeout(() => {
+      state.justAddedId = null;
+      render();
+    }, 1100);
+    render();
+    bumpCartBadge();
+    return;
+  }
+
+  if (result.reason === "stock") {
+    setNotice(`No more ${item.name} in stock.`, true);
+  } else {
+    setNotice("Your cart is full.", true);
+  }
+  render();
 }
 
 function renderState() {
@@ -112,6 +260,7 @@ function render() {
     : state.status === "loading" ? renderSkeletons()
     : [];
   els.grid.replaceChildren(...nodes);
+  renderModal();
 }
 
 function bind() {
@@ -120,33 +269,30 @@ function bind() {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
     if (btn.dataset.action === "retry") return load();
-    if (btn.dataset.action !== "add") return;
 
     const card = btn.closest("[data-id]");
+    if (!card) return;
     const item = state.items.find((i) => i.id === card.dataset.id);
     if (!item) return;
 
-    const result = addToCart(item, 1);
-    if (result.ok) {
-      const nextQty = quantityOf(item.id);
-      setNotice(`Added ${item.name} to your cart (${nextQty} in cart).`, false);
-      state.justAddedId = item.id;
-      clearTimeout(addedTimer);
-      addedTimer = setTimeout(() => {
-        state.justAddedId = null;
-        render();
-      }, 1100);
-      render();
-      bumpCartBadge();
+    if (btn.dataset.action === "info") {
+      openProductModal(item.id);
       return;
     }
 
-    if (result.reason === "stock") {
-      setNotice(`No more ${item.name} in stock.`, true);
-    } else {
-      setNotice("Your cart is full.", true);
+    if (btn.dataset.action === "add") {
+      handleAddItem(item);
     }
-    render();
+  });
+
+  els.modalAdd?.addEventListener("click", () => {
+    const item = state.items.find((i) => i.id === state.activeItemId);
+    if (item) handleAddItem(item);
+  });
+
+  els.modalX?.addEventListener("click", closeProductModal);
+  els.modal?.addEventListener("click", (e) => {
+    if (e.target === els.modal) closeProductModal();
   });
 
   // Back/forward restores the page from cache: re-read the cart so the badge is right.

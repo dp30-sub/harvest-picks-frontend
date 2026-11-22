@@ -49,6 +49,35 @@
       <div id="shop-grid" class="shop-grid"></div>
     </main>
 
+    <dialog id="product-modal" class="sheet" aria-labelledby="prod-modal-title">
+      <div class="sheet__view">
+        <div class="tk-sheet-head">
+          <h2 id="prod-modal-title" class="sheet__title">Product info</h2>
+          <button id="prod-modal-x" class="tk-close-x" type="button" aria-label="Close product info">✕</button>
+        </div>
+
+        <div class="shop-modal__media">
+          <span id="prod-modal-initial" class="shop-modal__initial" aria-hidden="true"></span>
+        </div>
+
+        <h3 id="prod-modal-name" class="shop-modal__name"></h3>
+        <p id="prod-modal-desc" class="shop-modal__desc" hidden></p>
+
+        <dl class="card sheet__summary">
+          <dt id="prod-cat-label" hidden>Category</dt>
+          <dd id="prod-modal-cat" hidden></dd>
+          <dt>Price</dt>
+          <dd id="prod-modal-price" class="sheet__points"></dd>
+          <dt>Availability</dt>
+          <dd id="prod-modal-avail"></dd>
+          <dt id="prod-incart-label" hidden>In cart</dt>
+          <dd id="prod-modal-incart" hidden></dd>
+        </dl>
+
+        <button id="prod-modal-add" class="btn btn--primary btn--block" type="button">Add to cart</button>
+      </div>
+    </dialog>
+
     <nav id="tabbar" class="tabbar"></nav>
   </div>
   <script type="module" src="js/shop.js"></script>
