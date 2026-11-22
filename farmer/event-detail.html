@@ -38,16 +38,20 @@
             <div id="ai-brief-root"></div> <!-- slice 6 mounts the AI brief here (wireframes 11a to 11d) -->
 
             <div id="banner" class="alert" role="status" hidden></div>
+
+            <button id="view-receipt-btn" class="btn btn--secondary btn--block event-receipt-cta" type="button" hidden>
+              View prediction ticket
+            </button>
           </div>
 
-          <aside class="card bet-panel event-side" aria-label="Prediction options and stake">
+          <aside class="card prediction-panel event-side" aria-label="Prediction options and stake">
             <section class="section" aria-labelledby="opt-label">
               <h2 class="label" id="opt-label">Choose an outcome</h2>
               <div id="options" class="options-grid" role="radiogroup" aria-labelledby="opt-label"></div>
             </section>
 
-            <section id="bet-form" class="section" aria-labelledby="bet-label">
-              <h2 class="label" id="bet-label">Your prediction</h2>
+            <section id="prediction-form" class="section" aria-labelledby="prediction-label">
+              <h2 class="label" id="prediction-label">Your prediction</h2>
               <div class="field">
                 <label class="field__label" for="stake">Stake (AP)</label>
                 <input id="stake" class="field__input" inputmode="numeric" autocomplete="off" />
@@ -79,18 +83,56 @@
         </div>
 
         <div id="m-done" class="sheet__view" hidden>
-          <h2 id="done-title" class="sheet__title">Prediction placed</h2>
+          <div class="tk-sheet-head">
+            <h2 id="done-title" class="sheet__title">Prediction ticket</h2>
+            <button id="done-x" class="tk-close-x" type="button" aria-label="Close ticket">✕</button>
+          </div>
+
+          <div class="tk">
+            <span class="tk__label">Ticket no.</span>
+            <strong id="d-ticket-no" class="tk__code"></strong>
+          </div>
+
           <dl class="card sheet__summary">
-            <dt>Outcome</dt><dd id="d-option"></dd>
+            <dt>Events</dt><dd id="d-event"></dd>
+            <dt>Your pick</dt><dd id="d-option"></dd>
             <dt>Stake</dt><dd id="d-stake"></dd>
             <dt>Locked odds</dt><dd id="d-mult"></dd>
             <dt>Potential payout</dt><dd id="d-payout" class="sheet__points"></dd>
+            <dt>Date</dt><dd id="d-date"></dd>
           </dl>
           <p class="text-muted">These odds are final. A prediction can't be edited or cancelled.</p>
           <a class="btn btn--primary btn--block" href="predictions.html">View my predictions</a>
-          <a class="btn btn--outline btn--block" href="events.html">Back to events</a>
+          <button id="done-close" class="btn btn--outline btn--block" type="button">Close</button>
         </div>
       </dialog>
+
+      <dialog id="ticket-modal" class="sheet" aria-labelledby="ticket-title">
+        <div class="sheet__view">
+          <div class="tk-sheet-head">
+            <h2 id="ticket-title" class="sheet__title">Prediction ticket</h2>
+            <button id="ticket-x" class="tk-close-x" type="button" aria-label="Close receipt">✕</button>
+          </div>
+
+          <div id="ticket-outcome" class="alert" role="status" hidden></div>
+
+          <div class="tk">
+            <span class="tk__label">Ticket no.</span>
+            <strong id="tk-no" class="tk__code"></strong>
+          </div>
+
+          <dl class="card sheet__summary">
+            <dt>Events</dt><dd id="tk-event"></dd>
+            <dt>Your pick</dt><dd id="tk-pick"></dd>
+            <dt>Stake</dt><dd id="tk-stake"></dd>
+            <dt id="tk-payout-label">Potential payout</dt><dd id="tk-payout" class="sheet__points"></dd>
+            <dt>Date</dt><dd id="tk-date"></dd>
+          </dl>
+
+          <button id="ticket-close" class="btn btn--primary btn--block" type="button">Close</button>
+        </div>
+      </dialog>
+
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
     </div>
   </body>
