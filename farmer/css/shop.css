@@ -1,4 +1,4 @@
-/* shop.css: barter shop list & product info modal. Tokens only. Loaded after farmer.css, so these rules win on equal specificity. */
+/* shop.css: barter shop list, category filter pills & product info modal. Tokens only. */
 .shop-head {
   display: flex;
   flex-wrap: wrap;
@@ -65,6 +65,66 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Category filter pill bar */
+.shop-cats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shop-cats[hidden] {
+  display: none;
+}
+
+.shop-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.shop-cat:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-pale);
+}
+
+.shop-cat:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.shop-cat__count {
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-cat--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.shop-cat--active:hover {
+  background: var(--color-primary-dark);
+}
+
+.shop-cat--active .shop-cat__count {
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .shop-skeleton {
   height: 180px;
   border-radius: var(--radius-card);
@@ -75,7 +135,19 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.shop-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 14px rgba(27, 58, 40, 0.08);
+  transform: translateY(-1px);
+}
+
+.shop-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .shop-card--in-cart {
@@ -101,6 +173,16 @@
   font-weight: 800;
   color: var(--color-primary);
   line-height: 1;
+}
+
+.shop-card__badge {
+  align-self: flex-start;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
 }
 
 .shop-card__name {
@@ -175,7 +257,7 @@
 .shop-card__stock--low { color: var(--color-warning-text); }
 .shop-card__stock--out { color: var(--color-error); }
 
-.shop-card .btn[data-action="info"] {
+.shop-card .btn[data-action="add"] {
   margin-top: auto;
 }
 
@@ -235,6 +317,7 @@
 @media (prefers-reduced-motion: reduce) {
   .shop-cart-count,
   .shop-notice,
+  .shop-cat,
   .shop-card,
   .shop-card .btn {
     animation: none;

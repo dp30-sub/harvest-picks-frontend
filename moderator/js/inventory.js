@@ -7,6 +7,65 @@ import { listOrders, lookupOrderByToken, deliverOrder } from "../../api/barter.a
 import { listItems, createItem, updateItem, restockItem } from "../../api/products.api.js";
 
 const $ = (id) => document.getElementById(id);
+const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
+
+// Frontend categories kept client-side until backend maps categories to IDs.
+// Crops, vegetables, and fruits are grouped together under "crops-produce".
+const CATEGORIES = [
+  {
+    key: "dairy-product",
+    label: "Dairy product",
+    pattern: /\b(dairy|milk|cheese|yogurt|butter|cream|gatas|keso|egg|eggs|itlog)\b/i,
+  },
+  {
+    key: "meat",
+    label: "Meat",
+    pattern: /\b(meat|pork|beef|chicken|poultry|fish|tilapia|bangus|hog|pig|karne|baboy|manok|isda)\b/i,
+  },
+  {
+    key: "crops-produce",
+    label: "Crops, vegetables & fruits",
+    pattern: /\b(crop|crops|vegetable|vegetables|fruit|fruits|seed|seeds|rice|corn|grain|tomato|eggplant|talong|okra|sitaw|kalabasa|kamatis|gulay|mango|banana|saging|papaya|citrus|calamansi|prutas)\b/i,
+  },
+  {
+    key: "farming-equipment",
+    label: "Farming equipment",
+    pattern: /\b(fertilizer|compost|urea|trowel|shovel|sprayer|hose|rake|boots|gloves|tool|tools|equipment|sack|pack)\b/i,
+  },
+];
+
+function loadCategoryMap() {
+  try {
+    const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCategoryMap(map) {
+  try {
+    localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function inferCategoryKey(item) {
+  const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`;
+  const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
+  return hit ? hit.key : "";
+}
+
+function getItemCategoryKey(item, map = loadCategoryMap()) {
+  if (item?.id && map[item.id]) return map[item.id];
+  return inferCategoryKey(item);
+}
+
+function getItemCategoryLabel(item, map = loadCategoryMap()) {
+  const key = getItemCategoryKey(item, map);
+  return CATEGORIES.find((c) => c.key === key)?.label || "Uncategorized";
+}
 
 const state = {
   lookupToken: "",
@@ -20,6 +79,7 @@ const state = {
   items: [],
   itemsLoading: false,
   addingItem: false,
+  categoryMap: loadCategoryMap(),
 };
 
 function setBanner(type, msg) {
@@ -257,6 +317,7 @@ async function handleDeliverWithoutCode(order) {
 /* ---------- Shop catalog ---------- */
 
 function renderItems() {
+  state.categoryMap = loadCategoryMap();
   const tbody = $("items-tbody");
   const rows = state.items.map((it) => {
     const tr = document.createElement("tr");
@@ -273,6 +334,34 @@ function renderItems() {
       descSpan.textContent = it.description;
       nameTd.append(descSpan);
     }
+
+    // Category (frontend grouping)
+    const catTd = document.createElement("td");
+    const catSelect = document.createElement("select");
+    catSelect.className = "input inv-filter";
+    catSelect.setAttribute("aria-label", `Category for ${it.name}`);
+
+    const blankOpt = document.createElement("option");
+    blankOpt.value = "";
+    blankOpt.textContent = inferCategoryKey(it) ? `Auto (${getItemCategoryLabel(it, {})})` : "Uncategorized";
+    catSelect.append(blankOpt);
+
+    for (const c of CATEGORIES) {
+      const opt = document.createElement("option");
+      opt.value = c.key;
+      opt.textContent = c.label;
+      catSelect.append(opt);
+    }
+    catSelect.value = state.categoryMap[it.id] || "";
+    catSelect.addEventListener("change", () => {
+      if (catSelect.value) {
+        state.categoryMap[it.id] = catSelect.value;
+      } else {
+        delete state.categoryMap[it.id];
+      }
+      saveCategoryMap(state.categoryMap);
+    });
+    catTd.append(catSelect);
 
     // Price
     const priceTd = document.createElement("td");
@@ -350,7 +439,7 @@ function renderItems() {
     form.append(qtyInput, restockBtn, visBtn);
     actTd.append(form);
 
-    tr.append(nameTd, priceTd, stockTd, visTd, actTd);
+    tr.append(nameTd, catTd, priceTd, stockTd, visTd, actTd);
     return tr;
   });
 
@@ -385,6 +474,7 @@ async function handleAddItemSubmit(e) {
   const showError = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
 
   const name = $("item-name").value.trim();
+  const selectedCategory = $("item-category")?.value || "";
   const description = $("item-desc").value.trim();
   const priceRaw = $("item-price").value.trim();
   const stockRaw = $("item-stock").value.trim();
@@ -408,7 +498,17 @@ async function handleAddItemSubmit(e) {
   setBanner(null, "");
 
   try {
-    await createItem({ name, description, pricePoints, stockQuantity, isVisible });
+    // Strictly send only contract-allowed fields to POST /api/products/items
+    const res = await createItem({ name, description, pricePoints, stockQuantity, isVisible });
+    const created = res?.item ?? res;
+    if (created?.id) {
+      if (selectedCategory) {
+        state.categoryMap[created.id] = selectedCategory;
+      } else {
+        delete state.categoryMap[created.id];
+      }
+      saveCategoryMap(state.categoryMap);
+    }
     $("add-item-form").reset();
     $("item-visible").checked = true;
     $("add-item-form").hidden = true;

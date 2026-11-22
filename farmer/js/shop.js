@@ -5,6 +5,52 @@ import { listItems } from "../../api/products.api.js";
 import { addToCart, quantityOf, cartCount } from "./cart.js";
 
 const LOW_STOCK = 5; // show "Only N left" at or below this
+const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
+
+// Frontend category definitions (kept client-side until backend maps categories to IDs).
+// Crops, vegetables, and fruits are grouped together under "crops-produce".
+const CATEGORIES = [
+  {
+    key: "dairy-product",
+    label: "Dairy product",
+    pattern: /\b(dairy|milk|cheese|yogurt|butter|cream|gatas|keso|egg|eggs|itlog)\b/i,
+  },
+  {
+    key: "meat",
+    label: "Meat",
+    pattern: /\b(meat|pork|beef|chicken|poultry|fish|tilapia|bangus|hog|pig|karne|baboy|manok|isda)\b/i,
+  },
+  {
+    key: "crops-produce",
+    label: "Crops, vegetables & fruits",
+    pattern: /\b(crop|crops|vegetable|vegetables|fruit|fruits|seed|seeds|rice|corn|grain|tomato|eggplant|talong|okra|sitaw|kalabasa|kamatis|gulay|mango|banana|saging|papaya|citrus|calamansi|prutas)\b/i,
+  },
+  {
+    key: "farming-equipment",
+    label: "Farming equipment",
+    pattern: /\b(fertilizer|compost|urea|trowel|shovel|sprayer|hose|rake|boots|gloves|tool|tools|equipment|sack|pack)\b/i,
+  },
+];
+
+function loadCategoryMap() {
+  try {
+    const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function inferCategoryKey(item) {
+  const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`;
+  const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
+  return hit ? hit.key : "";
+}
+
+function resolveCategoryKey(item, map) {
+  if (item?.id && map[item.id]) return map[item.id];
+  return inferCategoryKey(item) || "other";
+}
 
 const state = {
   status: "loading",
@@ -12,11 +58,14 @@ const state = {
   message: "",
   justAddedId: null,
   activeItemId: null,
+  activeCategory: "all",
+  categoryMap: loadCategoryMap(),
 };
 let addedTimer = null;
 
 const els = {
   grid: document.getElementById("shop-grid"),
+  cats: document.getElementById("shop-cats"),
   stateBox: document.getElementById("shop-state"),
   notice: document.getElementById("shop-notice"),
   count: document.getElementById("cart-count"),
@@ -26,7 +75,6 @@ const els = {
   modalInitial: document.getElementById("prod-modal-initial"),
   modalName: document.getElementById("prod-modal-name"),
   modalDesc: document.getElementById("prod-modal-desc"),
-  catLabel: document.getElementById("prod-cat-label"),
   modalCat: document.getElementById("prod-modal-cat"),
   modalPrice: document.getElementById("prod-modal-price"),
   modalAvail: document.getElementById("prod-modal-avail"),
@@ -35,7 +83,6 @@ const els = {
   modalAdd: document.getElementById("prod-modal-add"),
 };
 
-// Small helper so user text always goes through textContent (never innerHTML).
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -50,7 +97,7 @@ function setNotice(text, isError = false) {
 
 function bumpCartBadge() {
   els.count.classList.remove("is-bumped");
-  void els.count.offsetWidth; // restart CSS transition on rapid taps
+  void els.count.offsetWidth;
   els.count.classList.add("is-bumped");
   setTimeout(() => els.count.classList.remove("is-bumped"), 240);
 }
@@ -58,6 +105,37 @@ function bumpCartBadge() {
 function initialFor(name) {
   const ch = String(name ?? "").trim().charAt(0).toUpperCase();
   return ch || "•";
+}
+
+function categoryOf(item) {
+  return resolveCategoryKey(item, state.categoryMap);
+}
+
+function categoryLabelOf(item) {
+  const key = categoryOf(item);
+  return CATEGORIES.find((c) => c.key === key)?.label || "Other";
+}
+
+function getFilterTabs(items) {
+  const tabs = [
+    { key: "all", label: "All", match: () => true },
+    ...CATEGORIES.map((c) => ({
+      key: c.key,
+      label: c.label,
+      match: (item) => categoryOf(item) === c.key,
+    })),
+  ];
+
+  const hasOther = items.some((item) => categoryOf(item) === "other");
+  if (hasOther) {
+    tabs.push({
+      key: "other",
+      label: "Other",
+      match: (item) => categoryOf(item) === "other",
+    });
+  }
+
+  return tabs;
 }
 
 function itemFlags(item) {
@@ -78,10 +156,11 @@ function addButtonLabel({ outOfStock, maxedOut, justAdded }) {
 
 async function load() {
   state.status = "loading";
+  state.categoryMap = loadCategoryMap();
   render();
   try {
     const res = await listItems();
-    const items = Array.isArray(res) ? res : res.items; // accept { items } or a bare array
+    const items = Array.isArray(res) ? res : res.items;
     state.items = (items || []).filter((i) => i.isVisible !== false);
     state.status = state.items.length ? "ready" : "empty";
   } catch (err) {
@@ -89,6 +168,37 @@ async function load() {
     state.status = "error";
   }
   render();
+}
+
+function renderCategories() {
+  if (!els.cats) return;
+  if (state.status !== "ready" || state.items.length === 0) {
+    els.cats.hidden = true;
+    els.cats.replaceChildren();
+    return;
+  }
+
+  const tabs = getFilterTabs(state.items);
+  if (!tabs.some((t) => t.key === state.activeCategory)) {
+    state.activeCategory = "all";
+  }
+
+  const nodes = tabs.map((tab) => {
+    const count = state.items.filter(tab.match).length;
+    const isActive = state.activeCategory === tab.key;
+    const btn = el("button", `shop-cat${isActive ? " shop-cat--active" : ""}`);
+    btn.type = "button";
+    btn.dataset.category = tab.key;
+    btn.setAttribute("aria-pressed", String(isActive));
+    btn.append(
+      el("span", "shop-cat__label", tab.label),
+      el("span", "shop-cat__count", String(count)),
+    );
+    return btn;
+  });
+
+  els.cats.hidden = false;
+  els.cats.replaceChildren(...nodes);
 }
 
 function renderCard(item) {
@@ -100,11 +210,15 @@ function renderCard(item) {
     `card shop-card${inCart > 0 ? " shop-card--in-cart" : ""}${outOfStock ? " shop-card--out" : ""}`,
   );
   card.dataset.id = item.id;
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `View details for ${item.name}`);
 
   const media = el("div", "shop-card__media");
   media.append(el("span", "shop-card__initial", initialFor(item.name)));
   card.append(media);
 
+  card.append(el("span", "shop-card__badge", categoryLabelOf(item)));
   card.append(el("h2", "shop-card__name", item.name));
   if (item.description) card.append(el("p", "shop-card__desc", item.description));
 
@@ -121,11 +235,6 @@ function renderCard(item) {
     card.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${stockQty} left`));
   }
   if (inCart > 0) card.append(el("p", "shop-card__incart", `In cart: ${inCart}`));
-
-  const infoBtn = el("button", "btn btn--secondary btn--block", "Product info");
-  infoBtn.type = "button";
-  infoBtn.dataset.action = "info";
-  card.append(infoBtn);
 
   const addBtn = el(
     "button",
@@ -160,13 +269,7 @@ function renderModal() {
     }
   }
 
-  const hasCat = Boolean(item.category);
-  if (els.catLabel) els.catLabel.hidden = !hasCat;
-  if (els.modalCat) {
-    els.modalCat.hidden = !hasCat;
-    els.modalCat.textContent = hasCat ? String(item.category) : "";
-  }
-
+  if (els.modalCat) els.modalCat.textContent = categoryLabelOf(item);
   if (els.modalPrice) els.modalPrice.textContent = `${formatPoints(item.pricePoints)} each`;
   if (els.modalAvail) {
     els.modalAvail.textContent = outOfStock
@@ -231,7 +334,7 @@ function handleAddItem(item) {
   render();
 }
 
-function renderState() {
+function renderState(visibleCount = state.items.length) {
   els.stateBox.replaceChildren();
   if (state.status === "empty") {
     els.stateBox.append(el("p", "state", "The shop has no items right now."));
@@ -243,6 +346,8 @@ function renderState() {
     retry.dataset.action = "retry";
     box.append(retry);
     els.stateBox.append(box);
+  } else if (state.status === "ready" && visibleCount === 0) {
+    els.stateBox.append(el("p", "state", "No items in this category right now."));
   }
 }
 
@@ -254,9 +359,15 @@ function render() {
   const n = cartCount();
   els.count.textContent = String(n);
   els.cartLink.setAttribute("aria-label", `Cart, ${n} ${n === 1 ? "item" : "items"}`);
-  renderState();
+  renderCategories();
+
+  const tabs = getFilterTabs(state.items);
+  const activeTab = tabs.find((t) => t.key === state.activeCategory) || tabs[0];
+  const filtered = state.status === "ready" ? state.items.filter(activeTab.match) : [];
+
+  renderState(filtered.length);
   const nodes =
-    state.status === "ready" ? state.items.map(renderCard)
+    state.status === "ready" ? filtered.map(renderCard)
     : state.status === "loading" ? renderSkeletons()
     : [];
   els.grid.replaceChildren(...nodes);
@@ -264,25 +375,42 @@ function render() {
 }
 
 function bind() {
-  // One listener for the whole page (event delegation).
+  els.cats?.addEventListener("click", (e) => {
+    const pill = e.target.closest("button[data-category]");
+    if (!pill) return;
+    state.activeCategory = pill.dataset.category;
+    render();
+  });
+
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-    if (btn.dataset.action === "retry") return load();
+    const retryBtn = e.target.closest('button[data-action="retry"]');
+    if (retryBtn) return load();
 
-    const card = btn.closest("[data-id]");
-    if (!card) return;
-    const item = state.items.find((i) => i.id === card.dataset.id);
-    if (!item) return;
-
-    if (btn.dataset.action === "info") {
-      openProductModal(item.id);
+    const addBtn = e.target.closest('button[data-action="add"]');
+    if (addBtn) {
+      const card = addBtn.closest("[data-id]");
+      if (!card) return;
+      const item = state.items.find((i) => i.id === card.dataset.id);
+      if (item) handleAddItem(item);
       return;
     }
 
-    if (btn.dataset.action === "add") {
-      handleAddItem(item);
-    }
+    if (e.target.closest("button, a, input, label")) return;
+
+    const card = e.target.closest(".shop-card[data-id]");
+    if (!card) return;
+    const item = state.items.find((i) => i.id === card.dataset.id);
+    if (item) openProductModal(item.id);
+  });
+
+  els.grid?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("button, a, input, label")) return;
+    const card = e.target.closest(".shop-card[data-id]");
+    if (!card) return;
+    e.preventDefault();
+    const item = state.items.find((i) => i.id === card.dataset.id);
+    if (item) openProductModal(item.id);
   });
 
   els.modalAdd?.addEventListener("click", () => {
@@ -295,8 +423,17 @@ function bind() {
     if (e.target === els.modal) closeProductModal();
   });
 
-  // Back/forward restores the page from cache: re-read the cart so the badge is right.
-  window.addEventListener("pageshow", (e) => { if (e.persisted) render(); });
+  window.addEventListener("storage", (e) => {
+    if (e.key === CATEGORY_STORAGE_KEY) {
+      state.categoryMap = loadCategoryMap();
+      render();
+    }
+  });
+
+  window.addEventListener("pageshow", () => {
+    state.categoryMap = loadCategoryMap();
+    render();
+  });
 }
 
 if (requireRole("FARMER")) {
