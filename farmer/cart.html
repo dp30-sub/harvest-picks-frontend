@@ -18,12 +18,12 @@
 
     <main class="farmer-main">
       <!-- VIEW 1: the cart -->
-      <section id="cart-view">
+      <section id="cart-view" class="cart-shell">
         <a class="back-link" href="shop.html">← Shop</a>
         <div class="page-head cart-head">
           <div>
             <h1>Cart</h1>
-            <p>Review your items before paying with points.</p>
+            <p>Select the items you want to place now.</p>
           </div>
           <button id="clear-cart-btn" class="cart-clear-btn" type="button" hidden>Clear all</button>
         </div>
@@ -35,12 +35,24 @@
           <a class="btn btn--outline" href="shop.html">Browse the shop</a>
         </div>
 
+        <div id="cart-select-bar" class="card cart-select-bar" hidden>
+          <label class="cart-check">
+            <input id="select-all-cb" class="cart-check__input" type="checkbox">
+            <span class="cart-check__box" aria-hidden="true"></span>
+            <span class="cart-check__label">Select all</span>
+          </label>
+          <span id="cart-selected-count" class="cart-select-bar__count">0 selected</span>
+        </div>
+
         <div id="cart-lines" class="cart-lines"></div>
 
         <div id="cart-footer" hidden>
           <div class="card cart-summary">
             <h2 class="cart-summary__heading">Order summary</h2>
             <dl class="cart-summary__grid">
+              <dt>Selected items</dt>
+              <dd id="cart-selected-summary">0 items</dd>
+
               <dt>Subtotal</dt>
               <dd id="cart-subtotal">0 AP</dd>
 
@@ -58,7 +70,7 @@
       </section>
 
       <!-- VIEW 2: confirmation, shown in memory after a successful order -->
-      <section id="done-view" hidden>
+      <section id="done-view" class="cart-shell" hidden>
         <div class="page-head">
           <h1>Order placed</h1>
           <p>Show this code at pickup.</p>
