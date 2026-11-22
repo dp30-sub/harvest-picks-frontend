@@ -36,7 +36,7 @@ async function onSubmit(e) {
 
   state.busy = true;
   $("submit-btn").disabled = true;
-  $("submit-btn").textContent = "Signing in…";
+  $("submit-btn").textContent = "Logging in…";
   try {
     const { user, token } = await login(name, password);
     if (user.role !== "MODERATOR") {
@@ -57,7 +57,7 @@ async function onSubmit(e) {
   } finally {
     state.busy = false;
     $("submit-btn").disabled = false;
-    $("submit-btn").textContent = "Sign in";
+    $("submit-btn").textContent = "Log in";
   }
 }
 
