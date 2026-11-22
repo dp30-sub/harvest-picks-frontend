@@ -1,4 +1,4 @@
-/* shop.css: barter shop list, category filter pills & product info modal. Tokens only. */
+/* shop.css: barter shop list, category filter pills, product info modal & quantity modal. Tokens only. */
 .shop-head {
   display: flex;
   flex-wrap: wrap;
@@ -130,6 +130,7 @@
   border-radius: var(--radius-card);
 }
 
+/* Card: no button, the whole card opens Product info */
 .shop-card {
   display: flex;
   flex-direction: column;
@@ -257,20 +258,6 @@
 .shop-card__stock--low { color: var(--color-warning-text); }
 .shop-card__stock--out { color: var(--color-error); }
 
-.shop-card .btn[data-action="add"] {
-  margin-top: auto;
-}
-
-.shop-card .btn {
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-}
-
-.shop-card .btn--added {
-  background: var(--color-primary-pale);
-  border-color: var(--color-primary);
-  color: var(--color-primary-dark);
-}
-
 .shop-actions {
   display: flex;
   gap: var(--space-2);
@@ -282,7 +269,7 @@
   vertical-align: -3px;
 }
 
-/* Product info modal sheet */
+/* Product info modal sheet (also used by the quantity sheet) */
 .shop-modal__media {
   display: flex;
   align-items: center;
@@ -314,13 +301,82 @@
   overflow-wrap: anywhere;
 }
 
+/* Quantity sheet */
+.qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.qty-total {
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+  font-size: var(--text-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qty-hint {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  color: var(--color-warning-text);
+}
+
+.qty-hint:empty {
+  display: none;
+}
+
+.qty-remove {
+  border-color: var(--color-error-border);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.qty-remove[hidden] {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shop-cart-count,
   .shop-notice,
   .shop-cat,
-  .shop-card,
-  .shop-card .btn {
+  .shop-card {
     animation: none;
     transition: none;
   }
+}
+
+/* Stepper (same as the cart page): [-] 2 [+] */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: var(--border);
+  border-radius: var(--radius-control);
+}
+
+.stepper__btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  font-size: var(--text-body);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.stepper__btn:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.stepper__qty {
+  min-width: 36px;
+  text-align: center;
+  font-weight: var(--weight-label);
+  font-variant-numeric: tabular-nums;
 }

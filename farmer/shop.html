@@ -50,6 +50,7 @@
       <div id="shop-grid" class="shop-grid"></div>
     </main>
 
+    <!-- Product info -->
     <dialog id="product-modal" class="sheet" aria-labelledby="prod-modal-title">
       <div class="sheet__view">
         <div class="tk-sheet-head">
@@ -76,6 +77,33 @@
         </dl>
 
         <button id="prod-modal-add" class="btn btn--primary btn--block" type="button">Add to cart</button>
+      </div>
+    </dialog>
+
+    <!-- Quantity: add, change or remove -->
+    <dialog id="qty-modal" class="sheet" aria-labelledby="qty-modal-title">
+      <div class="sheet__view">
+        <div class="tk-sheet-head">
+          <h2 id="qty-modal-title" class="sheet__title">Add to cart</h2>
+          <button id="qty-modal-x" class="tk-close-x" type="button" aria-label="Close quantity">✕</button>
+        </div>
+
+        <h3 id="qty-name" class="shop-modal__name"></h3>
+        <p id="qty-unit" class="shop-modal__desc"></p>
+
+        <div class="qty-row">
+          <div class="stepper" role="group" aria-label="Quantity">
+            <button id="qty-dec" class="stepper__btn" type="button" aria-label="Decrease quantity">−</button>
+            <span id="qty-value" class="stepper__qty" aria-live="polite">1</span>
+            <button id="qty-inc" class="stepper__btn" type="button" aria-label="Increase quantity">+</button>
+          </div>
+          <span id="qty-total" class="qty-total"></span>
+        </div>
+        <p id="qty-hint" class="qty-hint" role="status"></p>
+
+        <button id="qty-confirm" class="btn btn--primary btn--block" type="button">Add to cart</button>
+        <button id="qty-remove" class="btn btn--outline btn--block qty-remove" type="button" hidden>Remove from cart</button>
+        <button id="qty-cancel" class="btn btn--outline btn--block" type="button">Cancel</button>
       </div>
     </dialog>
 

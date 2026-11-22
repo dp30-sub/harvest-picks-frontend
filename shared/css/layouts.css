@@ -181,8 +181,10 @@
     gap: var(--space-5);
   }
 
+  /* Fixed-size cards: they no longer stretch to a quarter of a wide page. */
   .shop-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(190px, 220px));
+    justify-content: start;
     gap: var(--space-4);
   }
 
