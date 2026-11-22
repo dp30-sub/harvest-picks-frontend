@@ -103,12 +103,14 @@
   <!-- Review modal: bottom sheet on mobile, centered modal on tablet & desktop -->
   <dialog id="review-modal" class="sheet" aria-labelledby="sheet-title">
     <h2 id="sheet-title" class="sheet__title">Review your order</h2>
-    <ul id="m-lines" class="sheet__lines"></ul>
-    <dl class="card sheet__summary">
-      <dt>Subtotal</dt><dd id="m-total" class="sheet__points">—</dd>
-      <dt>Your balance</dt><dd id="m-balance">—</dd>
-      <dt>Balance after</dt><dd id="m-after" class="sheet__points">—</dd>
-    </dl>
+    <div class="card sheet__summary">
+      <ul id="m-lines" class="sheet__lines"></ul>
+      <dl class="sheet__totals">
+        <dt>Subtotal</dt><dd id="m-total" class="sheet__points">—</dd>
+        <dt>Your balance</dt><dd id="m-balance">—</dd>
+        <dt class="sheet__after-label">Balance after</dt><dd id="m-after" class="sheet__points sheet__after-val">—</dd>
+      </dl>
+    </div>
     <p class="sheet__warning">You will get a pickup code once. Save it before you leave the page.</p>
     <p id="m-error" class="alert alert--error" role="alert" hidden></p>
     <button id="m-confirm" class="btn btn--primary btn--block" type="button">Place order</button>

@@ -1,4 +1,4 @@
-/* cart.css: cart page, item selection, stepper, order summary, confirmation code. Tokens only. */
+/* cart.css: cart page, item selection, stepper, order summary, review modal & confirmation code. Tokens only. */
 
 .cart-shell {
   display: flex;
@@ -397,10 +397,20 @@
   color: var(--color-muted);
 }
 
-/* Review sheet line list */
+/* Review sheet unified card: item list + totals + Balance after separator */
+.sheet__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--text-small);
+}
+
 .sheet__lines {
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: var(--border);
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -408,10 +418,56 @@
   font-size: var(--text-small);
 }
 
+.sheet__lines:empty {
+  display: none;
+}
+
 .sheet__lines li {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-3);
+  font-weight: var(--weight-label);
+  color: var(--color-text);
+}
+
+.sheet__totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.sheet__totals dt {
+  color: var(--color-muted);
+}
+
+.sheet__totals dd {
+  margin: 0;
+  text-align: right;
+  font-weight: var(--weight-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet__totals .sheet__after-label,
+.sheet__totals .sheet__after-val {
+  padding-top: var(--space-2);
+  border-top: var(--border);
+  font-size: var(--text-body);
+  font-weight: var(--weight-title);
+}
+
+.sheet__totals .sheet__after-label {
+  color: var(--color-text);
+}
+
+.sheet__totals .sheet__after-val {
+  color: var(--color-primary);
+}
+
+.sheet__totals .sheet__after-val--low {
+  color: var(--color-error);
 }
 
 /* One-time delivery code */
@@ -452,4 +508,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-clear-btn,
+  .cart-notice,
+  .cart-check__box,
+  .cart-line,
+  .cart-line__remove {
+    animation: none;
+    transition: none;
+  }
 }
