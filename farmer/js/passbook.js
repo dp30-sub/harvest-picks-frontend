@@ -1,4 +1,4 @@
-// farmer/js/passbook.js: page lifecycle: guard -> state -> load -> render -> bind
+// passbook.js: page lifecycle: guard -> state -> load -> render -> bind
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { getPassbook } from "../../api/ledger.api.js";
@@ -14,6 +14,7 @@ const span = (cls, text) => {
 
 // 1. STATE
 const state = {
+  user: null,
   status: "loading", // loading | ready | empty | error
   balance: null, // as sent by the backend, never calculated here
   entries: [],
@@ -21,6 +22,43 @@ const state = {
   loadingMore: false,
   message: "",
 };
+
+function formatAccountHandle(user) {
+  const raw = user?.username || user?.handle || user?.name || "farmer";
+  const cleaned = String(raw).trim().replace(/^@+/, "");
+  return `@${cleaned || "farmer"}`;
+}
+
+function openReceiptModal(entry) {
+  const modal = $("receipt-modal");
+  if (!modal || !entry) return;
+
+  const isIn = entry.direction === "IN";
+  const signedAmount = `${isIn ? "+" : "−"}${formatPoints(entry.amount)}`;
+
+  const amtEl = $("rc-amount");
+  amtEl.textContent = signedAmount;
+  amtEl.className = `rc-amount ${isIn ? "rc-amount--in" : "rc-amount--out"}`;
+
+  $("rc-account").textContent = formatAccountHandle(state.user);
+  $("rc-ref").textContent = entry.id ?? "—";
+  $("rc-type").textContent = entry.description || entry.type || "—";
+  $("rc-date").textContent = entry.date ? formatDate(entry.date) : "—";
+  $("rc-after").textContent = entry.balanceAfter != null ? formatPoints(entry.balanceAfter) : "—";
+
+  if (typeof modal.showModal === "function") {
+    if (!modal.open) modal.showModal();
+  } else {
+    modal.setAttribute("open", "");
+  }
+}
+
+function closeReceiptModal() {
+  const modal = $("receipt-modal");
+  if (!modal) return;
+  if (typeof modal.close === "function" && modal.open) modal.close();
+  else modal.removeAttribute("open");
+}
 
 // 2. LOAD (reset = first page, otherwise the next page)
 async function load(reset = true) {
@@ -53,12 +91,19 @@ function ledgerList() {
     const isIn = e.direction === "IN";
     const li = document.createElement("li");
     li.className = "ledger__row";
-    li.append(
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ledger__btn";
+    btn.append(
       span("ledger__desc", e.description),
-      span(`ledger__amount${isIn ? " ledger__amount--in" : ""}`, `${isIn ? "+" : "-"}${formatPoints(e.amount)}`),
+      span(`ledger__amount${isIn ? " ledger__amount--in" : ""}`, `${isIn ? "+" : "−"}${formatPoints(e.amount)}`),
       span("ledger__meta", formatDate(e.date)),
-      span("ledger__after", formatPoints(e.balanceAfter)),
+      span("ledger__after", `Bal ${formatPoints(e.balanceAfter)}`),
     );
+    btn.addEventListener("click", () => openReceiptModal(e));
+
+    li.append(btn);
     ul.append(li);
   }
   return ul;
@@ -117,13 +162,20 @@ function bind() {
   $("more-btn").addEventListener("click", () => {
     if (!state.loadingMore) load(false); // double-click guard
   });
+  $("receipt-x")?.addEventListener("click", closeReceiptModal);
+  $("receipt-done")?.addEventListener("click", closeReceiptModal);
+  $("receipt-modal")?.addEventListener("click", (ev) => {
+    if (ev.target === $("receipt-modal")) closeReceiptModal();
+  });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) load(true); // Back button: show the current balance
   });
 }
 
 function init() {
-  if (!requireRole("FARMER")) return;
+  const user = requireRole("FARMER");
+  if (!user) return;
+  state.user = user;
   mountFarmerShell("home"); // wireframe 06 keeps Home active
   bind();
   load(true);

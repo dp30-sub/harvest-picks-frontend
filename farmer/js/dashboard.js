@@ -11,7 +11,7 @@ const MIN_RETRY_MS = 250;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const state = {
-  balance: { status: "loading", value: null },
+  balance: { status: "loading", value: null, entries: [] },
   deposit: { status: "loading", item: null, message: "" },
   event: { status: "loading", item: null, message: "" },
   prediction: { status: "loading", item: null, message: "" },
@@ -45,22 +45,30 @@ function syncDashboardError() {
     state.prediction.status,
     state.order.status,
   ];
+  const anyFailed = statuses.some((s) => s === "error");
   const allFailed = statuses.every((s) => s === "error");
-  if ($("dash-error")) $("dash-error").hidden = !allFailed;
-  if ($("dash-grid")) $("dash-grid").hidden = allFailed;
+
+  if ($("dash-error")) {
+    $("dash-error").hidden = !anyFailed;
+  }
+  if ($("dash-error-sub")) {
+    $("dash-error-sub").textContent = allFailed
+      ? "Couldn't load your dashboard right now. Your points and orders are safe."
+      : "Some dashboard items couldn't be loaded.";
+  }
 }
 
 function setAllLoading() {
-  state.balance = { status: "loading", value: null };
+  state.balance = { status: "loading", value: null, entries: [] };
   state.deposit = { status: "loading", item: null, message: "" };
   state.event = { status: "loading", item: null, message: "" };
   state.prediction = { status: "loading", item: null, message: "" };
   state.order = { status: "loading", item: null, message: "" };
 
   if ($("dash-error")) $("dash-error").hidden = true;
-  if ($("dash-grid")) $("dash-grid").hidden = false;
 
   renderBalance();
+  renderRecentActivity();
   renderDeposit();
   renderEvent();
   renderPrediction();
@@ -70,16 +78,22 @@ function setAllLoading() {
 async function loadBalance({ forceLoading = false } = {}) {
   const silent = !forceLoading && state.balance.status === "ready";
   if (!silent) {
-    state.balance = { status: "loading", value: null };
+    state.balance = { status: "loading", value: null, entries: [] };
     renderBalance();
+    renderRecentActivity();
   }
   try {
-    const { balance } = await getPassbook({ limit: 1 });
-    state.balance = { status: "ready", value: balance };
+    const res = await getPassbook({ limit: 3 });
+    state.balance = {
+      status: "ready",
+      value: res?.balance ?? null,
+      entries: Array.isArray(res?.entries) ? res.entries.slice(0, 3) : [],
+    };
   } catch {
-    if (!silent) state.balance = { status: "error", value: null };
+    if (!silent) state.balance = { status: "error", value: null, entries: [] };
   }
   renderBalance();
+  renderRecentActivity();
 }
 
 async function loadDeposit({ forceLoading = false } = {}) {
@@ -191,9 +205,71 @@ const loadAll = async ({ showSkeletons = false } = {}) => {
 
 function renderBalance() {
   const { status, value } = state.balance;
-  $("balance").textContent = status === "ready" ? formatPoints(value) : "—";
-  $("balance-note").hidden = status !== "error";
-  if ($("balance-retry")) $("balance-retry").hidden = true;
+  if ($("balance")) {
+    $("balance").textContent = status === "ready" ? formatPoints(value) : "—";
+  }
+  if ($("balance-note")) {
+    $("balance-note").hidden = status !== "error";
+  }
+}
+
+function renderRecentActivity() {
+  const slot = $("activity-slot");
+  if (!slot) return;
+  const { status, entries } = state.balance;
+
+  if (status === "loading") {
+    const sk = document.createElement("div");
+    sk.className = "skeleton skeleton--block";
+    slot.replaceChildren(sk);
+    return;
+  }
+
+  if (status === "error") {
+    slot.replaceChildren(stateBox("Could not load recent activity.", { isError: true }));
+    return;
+  }
+
+  if (!entries.length) {
+    const box = stateBox("No recent activity yet.");
+    const link = document.createElement("a");
+    link.className = "btn btn--outline";
+    link.href = "passbook.html";
+    link.textContent = "View all";
+    box.append(link);
+    slot.replaceChildren(box);
+    return;
+  }
+
+  const ul = document.createElement("ul");
+  ul.className = "card ledger";
+
+  for (const entry of entries) {
+    const li = document.createElement("li");
+    li.className = "ledger__row";
+
+    const desc = document.createElement("span");
+    desc.className = "ledger__desc";
+    desc.textContent = entry.description || entry.type || "Entry";
+
+    const isIn = entry.direction === "IN";
+    const amt = document.createElement("span");
+    amt.className = `ledger__amount${isIn ? " ledger__amount--in" : ""}`;
+    amt.textContent = `${isIn ? "+" : "−"}${formatPoints(entry.amount)}`;
+
+    const meta = document.createElement("span");
+    meta.className = "ledger__meta";
+    meta.textContent = entry.date ? formatDate(entry.date) : "";
+
+    const after = document.createElement("span");
+    after.className = "ledger__after";
+    after.textContent = entry.balanceAfter != null ? `Bal ${formatPoints(entry.balanceAfter)}` : "";
+
+    li.append(desc, amt, meta, after);
+    ul.append(li);
+  }
+
+  slot.replaceChildren(ul);
 }
 
 function stateBox(text, { isError = false } = {}) {
@@ -207,6 +283,7 @@ function stateBox(text, { isError = false } = {}) {
 
 function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, renderCard }) {
   const slot = $(slotId);
+  if (!slot) return;
   const { status, item, message } = slice;
 
   if (status === "loading") {
@@ -345,7 +422,7 @@ function init() {
   const user = requireRole("FARMER");
   if (!user) return;
   mountFarmerShell("home");
-  $("welcome").textContent = `Welcome back, ${user.name}`;
+  if ($("welcome")) $("welcome").textContent = `Welcome back, ${user.name}`;
   bind();
   loadAll();
 }

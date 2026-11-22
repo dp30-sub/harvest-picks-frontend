@@ -22,31 +22,10 @@
           <p class="text-muted">Your farming activity at a glance</p>
         </div>
 
-        <section id="dash-error" class="card dash-fail-card" aria-live="polite" hidden>
-          <svg
-            class="dash-fail-card__icon"
-            viewBox="0 0 24 24"
-            width="36"
-            height="36"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M17.5 19H9a6.5 6.5 0 0 1-1.1-12.9" />
-            <path d="M10.5 4.2A6.5 6.5 0 0 1 19 10.5a4.5 4.5 0 0 1 1.5 8.7" />
-            <line x1="2" y1="2" x2="22" y2="22" />
-          </svg>
-          <h2 class="dash-fail-card__title">Your dashboard couldn't load</h2>
-          <p id="dash-error-sub" class="dash-fail-card__sub">
-            The server is busy. Your points and orders are safe.
-          </p>
-          <button id="dash-retry" class="btn btn--primary dash-fail-card__btn" type="button">
-            Try again
-          </button>
-        </section>
+        <div id="dash-error" class="alert alert--error dash-retry-banner" role="status" aria-live="polite" hidden>
+          <span id="dash-error-sub">Could not load dashboard data. Your points and orders are safe.</span>
+          <button id="dash-retry" class="btn btn--outline" type="button">Try again</button>
+        </div>
 
         <div id="dash-grid" class="dash-grid">
           <div class="dash-col dash-col--primary">
@@ -54,7 +33,6 @@
               <span class="balance-card__label">AgriPoints balance</span>
               <span class="balance-card__amount" id="balance" aria-live="polite">—</span>
               <p class="balance-card__note" id="balance-note" hidden>Could not load your balance.</p>
-              <button class="balance-card__retry" id="balance-retry" type="button" hidden>Try again</button>
               <a class="balance-card__link" href="passbook.html">Passbook ›</a>
             </section>
 
@@ -94,6 +72,18 @@
             </section>
           </div>
         </div>
+
+        <section
+          id="recent-activity-section"
+          class="section dash-tablet-desktop-only"
+          aria-labelledby="activity-label"
+        >
+          <div class="section-head">
+            <h2 class="label" id="activity-label">Recent activity</h2>
+            <a class="section-head__link" href="passbook.html">View all ›</a>
+          </div>
+          <div id="activity-slot" class="stack"></div>
+        </section>
       </main>
 
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
