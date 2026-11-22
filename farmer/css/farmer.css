@@ -188,8 +188,31 @@
   padding: var(--space-3) var(--space-4);
 }
 
+.ledger__row:has(.ledger__btn) {
+  display: block;
+  padding: 0;
+}
+
 .ledger__row + .ledger__row {
   border-top: var(--border);
+}
+
+.ledger__btn {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ledger__btn:hover {
+  background: var(--color-bg);
 }
 
 .ledger__desc,
@@ -212,7 +235,7 @@
   color: var(--color-muted);
 }
 
-/* ---------- dashboard grid, link cards & unified failure state ---------- */
+/* ---------- dashboard grid, link cards & retry banner ---------- */
 .dash-col {
   min-width: 0;
   display: flex;
@@ -252,37 +275,108 @@
   }
 }
 
-.dash-fail-card {
+.dash-tablet-desktop-only {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .dash-tablet-desktop-only {
+    display: flex;
+  }
+}
+
+.dash-retry-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-retry-banner[hidden] {
+  display: none;
+}
+
+/* ---------- prediction ticket & transaction receipt modals ---------- */
+.tk-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tk-close-x {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tk-close-x:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.tk {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  margin-bottom: var(--space-4);
-  text-align: center;
-  border-color: var(--color-border);
-  background: var(--color-surface);
+  gap: 4px;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-pale);
 }
 
-.dash-fail-card__icon {
-  color: var(--color-muted);
-  margin-bottom: var(--space-1);
-}
-
-.dash-fail-card__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: var(--weight-title);
-  color: var(--color-primary);
-}
-
-.dash-fail-card__sub {
-  margin: 0 0 var(--space-2);
+.tk__label {
   font-size: var(--text-small);
   color: var(--color-muted);
 }
 
-.dash-fail-card__btn {
-  min-width: 140px;
+.tk__code {
+  font-size: 18px;
+  font-weight: var(--weight-title);
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.banner--success {
+  background: var(--color-primary-pale);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: var(--weight-label);
+}
+
+.banner--error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+  font-weight: var(--weight-label);
+}
+
+.event-receipt-cta {
+  margin-top: var(--space-1);
+}
+
+.rc-amount {
+  margin: var(--space-1) 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: var(--weight-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-amount--in {
+  color: var(--color-primary);
+}
+
+.rc-amount--out {
+  color: var(--color-error);
 }
