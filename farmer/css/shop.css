@@ -1,4 +1,4 @@
-/* shop.css: barter shop list, category filter pills, product info modal & quantity modal. Tokens only. */
+/* shop.css: barter shop list, search + responsive category filter, product info & quantity modals. Tokens only. */
 .shop-head {
   display: flex;
   flex-wrap: wrap;
@@ -14,6 +14,18 @@
 .shop-notice:empty,
 #shop-state:empty {
   display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .shop-cart-link {
@@ -65,23 +77,112 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Category filter pill bar */
-.shop-cats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* Search bar + responsive category filter */
+.shop-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
 }
 
-.shop-cats[hidden] {
+.shop-controls[hidden] {
   display: none;
+}
+
+.shop-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.shop-search__icon {
+  position: absolute;
+  left: 14px;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.shop-search__input {
+  width: 100%;
+  min-height: var(--input-height);
+  padding-left: 42px;
+  padding-right: 40px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.shop-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.shop-search__clear {
+  position: absolute;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.shop-search__clear:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.shop-search__clear[hidden] {
+  display: none;
+}
+
+/* Mobile category dropdown (< 768px) */
+.shop-cat-select-wrap {
+  display: block;
+}
+
+.shop-cat-select {
+  width: 100%;
+  min-height: var(--input-height);
+  background-color: var(--color-surface);
+  font-weight: var(--weight-label);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Desktop/tablet category pills (>= 768px) */
+.shop-cats {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .shop-controls {
+    grid-template-columns: minmax(240px, 340px) 1fr;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .shop-cat-select-wrap {
+    display: none;
+  }
+
+  .shop-cats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
 }
 
 .shop-cat {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 38px;
   padding: 6px var(--space-4);
   border: var(--border);
   border-radius: var(--radius-pill);
@@ -126,23 +227,40 @@
 }
 
 .shop-skeleton {
-  height: 180px;
+  height: 220px;
   border-radius: var(--radius-card);
 }
 
-/* Card: no button, the whole card opens Product info */
+/* Roomier card layout across mobile (2-col) and desktop (4-col) */
+.shop-grid {
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .shop-grid {
+    gap: var(--space-4);
+  }
+}
+
 .shop-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-4);
+  min-width: 0;
   cursor: pointer;
   transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
+@media (min-width: 768px) {
+  .shop-card {
+    padding: var(--space-5);
+  }
+}
+
 .shop-card:hover {
   border-color: var(--color-primary);
-  box-shadow: 0 4px 14px rgba(27, 58, 40, 0.08);
+  box-shadow: 0 6px 18px rgba(28, 74, 53, 0.08);
   transform: translateY(-1px);
 }
 
@@ -153,7 +271,7 @@
 
 .shop-card--in-cart {
   border-color: var(--color-primary);
-  box-shadow: 0 2px 10px rgba(27, 58, 40, 0.06);
+  box-shadow: 0 2px 10px rgba(28, 74, 53, 0.06);
 }
 
 .shop-card--out {
@@ -164,59 +282,77 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 88px;
+  height: 92px;
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
 }
 
 .shop-card__initial {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: var(--weight-title);
   color: var(--color-primary);
   line-height: 1;
 }
 
+/* Single-line truncated category pill so long labels never wrap awkwardly on 2-col mobile */
 .shop-card__badge {
   align-self: flex-start;
-  padding: 2px var(--space-3);
+  max-width: 100%;
+  padding: 3px var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-primary-pale);
   color: var(--color-primary-dark);
-  font-size: var(--text-label);
+  font-size: 11px;
   font-weight: var(--weight-label);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shop-card__name {
   margin: 0;
-  font-size: var(--text-body);
+  font-size: 15px;
   font-weight: var(--weight-label);
+  line-height: 1.3;
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
 .shop-card__desc {
-  margin: 0;
-  font-size: var(--text-label);
+  margin: -4px 0 0;
+  font-size: var(--text-small);
+  line-height: 1.4;
   color: var(--color-muted);
-  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-/* High-visibility price callout */
+/* Bottom-pinned price & stock block so all cards in a row align cleanly */
+.shop-card__foot {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .shop-card__price-row {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   align-self: flex-start;
-  margin-top: var(--space-1);
   padding: 6px var(--space-3);
-  border: 1px solid rgba(27, 58, 40, 0.18);
+  border: 1px solid rgba(39, 103, 73, 0.2);
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
 }
 
 .shop-card__price {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: var(--weight-title);
   line-height: 1.15;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
@@ -241,7 +377,7 @@
 .shop-card__incart {
   align-self: flex-start;
   margin: 0;
-  padding: 2px var(--space-3);
+  padding: 3px var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-primary-pale);
   color: var(--color-primary-dark);
@@ -281,7 +417,7 @@
 
 .shop-modal__initial {
   font-size: 32px;
-  font-weight: 800;
+  font-weight: var(--weight-title);
   color: var(--color-primary);
   line-height: 1;
 }
@@ -315,7 +451,7 @@
   background: var(--color-primary-pale);
   color: var(--color-primary);
   font-size: var(--text-body);
-  font-weight: 800;
+  font-weight: var(--weight-title);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

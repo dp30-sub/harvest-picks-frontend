@@ -61,11 +61,16 @@ const state = {
   qtyItemId: null,    // quantity modal
   qty: 1,             // target quantity in the quantity modal
   activeCategory: "all",
+  searchQuery: "",
   categoryMap: loadCategoryMap(),
 };
 
 const els = {
   grid: document.getElementById("shop-grid"),
+  controls: document.getElementById("shop-controls"),
+  search: document.getElementById("shop-search"),
+  searchClear: document.getElementById("shop-search-clear"),
+  catSelect: document.getElementById("shop-cat-select"),
   cats: document.getElementById("shop-cats"),
   stateBox: document.getElementById("shop-state"),
   notice: document.getElementById("shop-notice"),
@@ -169,6 +174,16 @@ function getFilterTabs(items) {
   return tabs;
 }
 
+function matchesSearch(item, query) {
+  if (!query) return true;
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const name = String(item.name ?? "").toLowerCase();
+  const desc = String(item.description ?? "").toLowerCase();
+  const cat = categoryLabelOf(item).toLowerCase();
+  return name.includes(q) || desc.includes(q) || cat.includes(q);
+}
+
 function itemFlags(item) {
   const inCart = quantityOf(item.id);
   const stockQty = Number(item.stockQuantity ?? 0);
@@ -197,12 +212,19 @@ async function load() {
   render();
 }
 
-function renderCategories() {
-  if (!els.cats) return;
+function renderFilters() {
   if (state.status !== "ready" || state.items.length === 0) {
-    els.cats.hidden = true;
-    els.cats.replaceChildren();
+    if (els.controls) els.controls.hidden = true;
+    if (els.cats) {
+      els.cats.hidden = true;
+      els.cats.replaceChildren();
+    }
     return;
+  }
+
+  if (els.controls) els.controls.hidden = false;
+  if (els.searchClear) {
+    els.searchClear.hidden = state.searchQuery.length === 0;
   }
 
   const tabs = getFilterTabs(state.items);
@@ -210,22 +232,38 @@ function renderCategories() {
     state.activeCategory = "all";
   }
 
-  const nodes = tabs.map((tab) => {
-    const count = state.items.filter(tab.match).length;
-    const isActive = state.activeCategory === tab.key;
-    const btn = el("button", `shop-cat${isActive ? " shop-cat--active" : ""}`);
-    btn.type = "button";
-    btn.dataset.category = tab.key;
-    btn.setAttribute("aria-pressed", String(isActive));
-    btn.append(
-      el("span", "shop-cat__label", tab.label),
-      el("span", "shop-cat__count", String(count)),
-    );
-    return btn;
-  });
+  // Mobile category dropdown (< 768px)
+  if (els.catSelect) {
+    const options = tabs.map((tab) => {
+      const count = state.items.filter(tab.match).length;
+      const opt = document.createElement("option");
+      opt.value = tab.key;
+      opt.textContent = `${tab.label} (${count})`;
+      opt.selected = state.activeCategory === tab.key;
+      return opt;
+    });
+    els.catSelect.replaceChildren(...options);
+  }
 
-  els.cats.hidden = false;
-  els.cats.replaceChildren(...nodes);
+  // Desktop/tablet category pills (>= 768px)
+  if (els.cats) {
+    const nodes = tabs.map((tab) => {
+      const count = state.items.filter(tab.match).length;
+      const isActive = state.activeCategory === tab.key;
+      const btn = el("button", `shop-cat${isActive ? " shop-cat--active" : ""}`);
+      btn.type = "button";
+      btn.dataset.category = tab.key;
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.append(
+        el("span", "shop-cat__label", tab.label),
+        el("span", "shop-cat__count", String(count)),
+      );
+      return btn;
+    });
+
+    els.cats.hidden = false;
+    els.cats.replaceChildren(...nodes);
+  }
 }
 
 // The card has no button: the whole card opens the product info modal.
@@ -245,24 +283,31 @@ function renderCard(item) {
   media.append(el("span", "shop-card__initial", initialFor(item.name)));
   card.append(media);
 
-  card.append(el("span", "shop-card__badge", categoryLabelOf(item)));
+  const catLabel = categoryLabelOf(item);
+  const badge = el("span", "shop-card__badge", catLabel);
+  badge.title = catLabel;
+  card.append(badge);
+
   card.append(el("h2", "shop-card__name", item.name));
   if (item.description) card.append(el("p", "shop-card__desc", item.description));
+
+  const foot = el("div", "shop-card__foot");
 
   const priceRow = el("div", "shop-card__price-row");
   priceRow.append(
     el("span", "shop-card__price", formatPoints(item.pricePoints)),
     el("span", "shop-card__unit", "each"),
   );
-  card.append(priceRow);
+  foot.append(priceRow);
 
   if (outOfStock) {
-    card.append(el("p", "shop-card__stock shop-card__stock--out", "Out of stock"));
+    foot.append(el("p", "shop-card__stock shop-card__stock--out", "Out of stock"));
   } else if (stockQty <= LOW_STOCK) {
-    card.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${stockQty} left`));
+    foot.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${stockQty} left`));
   }
-  if (inCart > 0) card.append(el("p", "shop-card__incart", `In cart: ${inCart}`));
+  if (inCart > 0) foot.append(el("p", "shop-card__incart", `In cart: ${inCart}`));
 
+  card.append(foot);
   return card;
 }
 
@@ -416,7 +461,19 @@ function renderState(visibleCount = state.items.length) {
     box.append(retry);
     els.stateBox.append(box);
   } else if (state.status === "ready" && visibleCount === 0) {
-    els.stateBox.append(el("p", "state", "No items in this category right now."));
+    const hasSearch = state.searchQuery.trim().length > 0;
+    const msg = hasSearch
+      ? `No items match "${state.searchQuery.trim()}".`
+      : "No items in this category right now.";
+    const box = el("div", "state");
+    box.append(el("p", "", msg));
+    if (hasSearch || state.activeCategory !== "all") {
+      const reset = el("button", "btn btn--outline", "Reset filters");
+      reset.type = "button";
+      reset.dataset.action = "reset-filters";
+      box.append(reset);
+    }
+    els.stateBox.append(box);
   }
 }
 
@@ -428,11 +485,14 @@ function render() {
   const n = cartCount();
   els.count.textContent = String(n);
   els.cartLink.setAttribute("aria-label", `Cart, ${n} ${n === 1 ? "item" : "items"}`);
-  renderCategories();
+  renderFilters();
 
   const tabs = getFilterTabs(state.items);
   const activeTab = tabs.find((t) => t.key === state.activeCategory) || tabs[0];
-  const filtered = state.status === "ready" ? state.items.filter(activeTab.match) : [];
+  const filtered =
+    state.status === "ready"
+      ? state.items.filter((item) => activeTab.match(item) && matchesSearch(item, state.searchQuery))
+      : [];
 
   renderState(filtered.length);
   const nodes =
@@ -444,6 +504,25 @@ function render() {
 }
 
 function bind() {
+  els.search?.addEventListener("input", () => {
+    state.searchQuery = els.search.value;
+    render();
+  });
+
+  els.searchClear?.addEventListener("click", () => {
+    state.searchQuery = "";
+    if (els.search) {
+      els.search.value = "";
+      els.search.focus();
+    }
+    render();
+  });
+
+  els.catSelect?.addEventListener("change", () => {
+    state.activeCategory = els.catSelect.value;
+    render();
+  });
+
   els.cats?.addEventListener("click", (e) => {
     const pill = e.target.closest("button[data-category]");
     if (!pill) return;
@@ -452,10 +531,19 @@ function bind() {
   });
 
   document.addEventListener("click", (e) => {
-    const retryBtn = e.target.closest('button[data-action="retry"]');
-    if (retryBtn) return load();
+    const actionBtn = e.target.closest("button[data-action]");
+    if (actionBtn) {
+      if (actionBtn.dataset.action === "retry") return load();
+      if (actionBtn.dataset.action === "reset-filters") {
+        state.activeCategory = "all";
+        state.searchQuery = "";
+        if (els.search) els.search.value = "";
+        render();
+        return;
+      }
+    }
 
-    if (e.target.closest("button, a, input, label")) return;
+    if (e.target.closest("button, a, input, select, label")) return;
 
     const card = e.target.closest(".shop-card[data-id]");
     if (!card) return;
@@ -465,7 +553,7 @@ function bind() {
 
   els.grid?.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
-    if (e.target.closest("button, a, input, label")) return;
+    if (e.target.closest("button, a, input, select, label")) return;
     const card = e.target.closest(".shop-card[data-id]");
     if (!card) return;
     e.preventDefault();
