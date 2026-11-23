@@ -172,9 +172,9 @@ async function loadOrder({ forceLoading = false } = {}) {
   renderOrder();
 }
 
-const loadAll = async ({ showSkeletons = false } = {}) => {
+const loadAll = async ({ showLoading = false } = {}) => {
   const btn = $("dash-retry");
-  if (showSkeletons) {
+  if (showLoading) {
     setAllLoading();
   }
   if (btn) {
@@ -183,13 +183,13 @@ const loadAll = async ({ showSkeletons = false } = {}) => {
   }
   try {
     const tasks = Promise.allSettled([
-      loadBalance({ forceLoading: showSkeletons }),
-      loadDeposit({ forceLoading: showSkeletons }),
-      loadEvent({ forceLoading: showSkeletons }),
-      loadPrediction({ forceLoading: showSkeletons }),
-      loadOrder({ forceLoading: showSkeletons }),
+      loadBalance({ forceLoading: showLoading }),
+      loadDeposit({ forceLoading: showLoading }),
+      loadEvent({ forceLoading: showLoading }),
+      loadPrediction({ forceLoading: showLoading }),
+      loadOrder({ forceLoading: showLoading }),
     ]);
-    if (showSkeletons) {
+    if (showLoading) {
       await Promise.all([tasks, sleep(MIN_RETRY_MS)]);
     } else {
       await tasks;
@@ -205,12 +205,25 @@ const loadAll = async ({ showSkeletons = false } = {}) => {
 
 function renderBalance() {
   const { status, value } = state.balance;
-  if ($("balance")) {
-    $("balance").textContent = status === "ready" ? formatPoints(value) : "—";
+  const el = $("balance");
+  if (el) {
+    el.textContent = status === "ready" ? formatPoints(value) : "—";
+    if (status === "ready") {
+      el.classList.remove("enter-fade");
+      void el.offsetWidth;
+      el.classList.add("enter-fade");
+    }
   }
   if ($("balance-note")) {
     $("balance-note").hidden = status !== "error";
   }
+}
+
+function loadingText() {
+  const p = document.createElement("p");
+  p.className = "text-muted";
+  p.textContent = "Loading…";
+  return p;
 }
 
 function renderRecentActivity() {
@@ -219,9 +232,7 @@ function renderRecentActivity() {
   const { status, entries } = state.balance;
 
   if (status === "loading") {
-    const sk = document.createElement("div");
-    sk.className = "skeleton skeleton--block";
-    slot.replaceChildren(sk);
+    slot.replaceChildren(loadingText());
     return;
   }
 
@@ -233,7 +244,7 @@ function renderRecentActivity() {
   if (!entries.length) {
     const box = stateBox("No recent activity yet.");
     const link = document.createElement("a");
-    link.className = "btn btn--outline";
+    link.className = "btn btn--outline tap-pill";
     link.href = "passbook.html";
     link.textContent = "View all";
     box.append(link);
@@ -242,7 +253,7 @@ function renderRecentActivity() {
   }
 
   const ul = document.createElement("ul");
-  ul.className = "card ledger";
+  ul.className = "card ledger enter-fade";
 
   for (const entry of entries) {
     const li = document.createElement("li");
@@ -274,7 +285,7 @@ function renderRecentActivity() {
 
 function stateBox(text, { isError = false } = {}) {
   const box = document.createElement("div");
-  box.className = `card state${isError ? " state--error" : ""}`;
+  box.className = `card state enter-fade${isError ? " state--error" : ""}`;
   const p = document.createElement("p");
   p.textContent = text;
   box.append(p);
@@ -287,15 +298,13 @@ function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, render
   const { status, item, message } = slice;
 
   if (status === "loading") {
-    const sk = document.createElement("div");
-    sk.className = "skeleton skeleton--block";
-    slot.replaceChildren(sk);
+    slot.replaceChildren(loadingText());
   } else if (status === "error") {
     slot.replaceChildren(stateBox(message || errorFallback, { isError: true }));
   } else if (status === "empty") {
     const box = stateBox(emptyText);
     const link = document.createElement("a");
-    link.className = "btn btn--outline";
+    link.className = "btn btn--outline tap-pill";
     link.href = emptyLink.href;
     link.textContent = emptyLink.label;
     box.append(link);
@@ -307,7 +316,7 @@ function renderSlot(slotId, slice, { errorFallback, emptyText, emptyLink, render
 
 function depositCard(d) {
   const card = document.createElement("a");
-  card.className = "card status-card dash-link-card";
+  card.className = "card status-card dash-link-card tap-card enter-fade";
   card.href = "passbook.html";
   const title = document.createElement("span");
   title.className = "status-card__title";
@@ -327,7 +336,7 @@ function depositCard(d) {
 
 function eventCard(e) {
   const card = document.createElement("a");
-  card.className = "card status-card dash-link-card";
+  card.className = "card status-card dash-link-card tap-card enter-fade";
   card.href = `event-detail.html?id=${encodeURIComponent(e.id)}`;
   const title = document.createElement("span");
   title.className = "status-card__title";
@@ -341,7 +350,7 @@ function eventCard(e) {
 
 function predictionCard(b) {
   const card = document.createElement("a");
-  card.className = "card status-card dash-link-card";
+  card.className = "card status-card dash-link-card tap-card enter-fade";
   card.href = "predictions.html";
   const title = document.createElement("span");
   title.className = "status-card__title";
@@ -355,7 +364,7 @@ function predictionCard(b) {
 
 function orderCard(o) {
   const card = document.createElement("a");
-  card.className = "card status-card dash-link-card";
+  card.className = "card status-card dash-link-card tap-card enter-fade";
   card.href = "orders.html";
   const title = document.createElement("span");
   title.className = "status-card__title";
@@ -408,7 +417,7 @@ function renderOrder() {
 
 function bind() {
   if ($("dash-retry")) {
-    $("dash-retry").addEventListener("click", () => loadAll({ showSkeletons: true }));
+    $("dash-retry").addEventListener("click", () => loadAll({ showLoading: true }));
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") loadAll();

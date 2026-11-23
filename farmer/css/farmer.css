@@ -964,3 +964,54 @@
 .rc-amount--out {
   color: var(--color-error);
 }
+
+/* ---------- mobile-first tactile & entrance motion ---------- */
+.tap-card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 110ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.tap-card:hover {
+  border-color: var(--color-primary);
+}
+
+.tap-card:active {
+  transform: scale(0.985);
+  background: var(--color-primary-pale);
+}
+
+.tap-pill {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 100ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.tap-pill:active {
+  transform: scale(0.96);
+}
+
+.enter-fade {
+  animation: hp-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes hp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-fade {
+    animation: none;
+  }
+  .tap-card,
+  .tap-pill {
+    transition: none;
+  }
+}
