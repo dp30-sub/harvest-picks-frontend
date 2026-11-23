@@ -198,10 +198,10 @@
   gap: var(--space-3);
 }
 
-/* One line: checkbox on left, compact item body + controls on right */
+/* One line: checkbox on left, initial thumbnail, compact item body + controls on right */
 .cart-line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-4);
@@ -218,7 +218,22 @@
 }
 
 .cart-line__check {
-  padding-top: 2px;
+  padding-top: 11px;
+}
+
+.cart-line__thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-control);
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+  font-size: var(--text-body);
+  font-weight: var(--weight-title);
+  line-height: 1;
 }
 
 .cart-line__body {

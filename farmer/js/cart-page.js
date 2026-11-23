@@ -21,7 +21,6 @@ import {
 } from "./cart.js";
 
 const $ = (id) => document.getElementById(id);
-
 const ORDER_LABEL = { PENDING_DELIVERY: "For delivery", DELIVERED: "Delivered" };
 
 const state = {
@@ -29,63 +28,63 @@ const state = {
   stockKnown: false,
   balance: null,
   lastRemoved: null,
-  key: null,         // Idempotency-Key, made when the sheet opens
-  items: [],         // snapshot of the body sent. A retry must send the SAME body with the SAME key.
-  orderedIds: [],    // ids placed in the current checkout so only those lines are cleared
+  key: null,      // Idempotency-Key, made when the sheet opens
+  items: [],      // snapshot of the body sent. A retry must send the SAME body with the SAME key.
   submitting: false,
 };
 
 function setNotice(text, { isError = false, undoLines = null } = {}) {
-  const el = $("cart-notice");
-  el.classList.toggle("cart-notice--error", isError);
+  const noticeEl = $("cart-notice");
+  if (!noticeEl) return;
+  noticeEl.classList.toggle("cart-notice--error", isError);
   if (!text) {
-    el.replaceChildren();
+    noticeEl.replaceChildren();
     return;
   }
+
   const msg = document.createElement("span");
   msg.textContent = text;
-  el.replaceChildren(msg);
 
   if (Array.isArray(undoLines) && undoLines.length) {
-    const undo = document.createElement("button");
-    undo.type = "button";
-    undo.className = "cart-notice__undo";
-    undo.textContent = "Undo";
-    undo.addEventListener("click", () => {
-      let restoredCount = 0;
-      for (const line of undoLines) {
-        const stockItem = state.stock.get(line.itemId);
-        const restoreItem = stockItem || {
-          id: line.itemId,
-          name: line.name,
-          pricePoints: line.pricePoints,
-          stockQuantity: line.quantity,
-        };
-        const res = addToCart(restoreItem, line.quantity, { selected: line.selected !== false });
-        if (res.ok) restoredCount += 1;
-      }
-      state.lastRemoved = null;
-
-      if (undoLines.length === 1) {
-        const single = undoLines[0];
-        setNotice(
-          restoredCount === 1
-            ? `Restored ${single.name} (${single.quantity}) to your cart.`
-            : `Could not restore ${single.name}.`,
-          { isError: restoredCount !== 1 },
-        );
-      } else {
-        setNotice(
-          restoredCount > 0
-            ? `Restored ${restoredCount} ${restoredCount === 1 ? "item" : "items"} to your cart.`
-            : "Could not restore cleared items.",
-          { isError: restoredCount === 0 },
-        );
-      }
-      render();
-    });
-    el.append(undo);
+    state.lastRemoved = undoLines;
+    const undoBtn = document.createElement("button");
+    undoBtn.type = "button";
+    undoBtn.className = "cart-notice__undo";
+    undoBtn.dataset.action = "undo";
+    undoBtn.textContent = "Undo";
+    noticeEl.replaceChildren(msg, undoBtn);
+  } else {
+    state.lastRemoved = null;
+    noticeEl.replaceChildren(msg);
   }
+}
+
+function undoRemove() {
+  const snapshots = state.lastRemoved;
+  if (!Array.isArray(snapshots) || !snapshots.length) return;
+  state.lastRemoved = null;
+  for (const snap of snapshots) {
+    const stockItem = state.stock.get(snap.itemId);
+    const maxAllowed = stockItem && Number(stockItem.stockQuantity) > 0
+      ? Math.min(snap.quantity, Number(stockItem.stockQuantity))
+      : snap.quantity;
+    addToCart(
+      {
+        id: snap.itemId,
+        name: snap.name,
+        pricePoints: snap.pricePoints,
+        stockQuantity: stockItem ? Number(stockItem.stockQuantity) : snap.quantity,
+      },
+      maxAllowed,
+      { selected: snap.selected !== false },
+    );
+  }
+  setNotice(
+    snapshots.length === 1
+      ? `Restored ${snapshots[0].name}.`
+      : `Restored ${snapshots.length} items.`,
+  );
+  render();
 }
 
 // 2. LOAD
@@ -96,37 +95,36 @@ async function load() {
   ]);
 
   if (itemsRes.status === "fulfilled") {
-    const items = Array.isArray(itemsRes.value) ? itemsRes.value : itemsRes.value.items || [];
-    state.stock = new Map(items.map((i) => [i.id, i]));
+    const rawItems = Array.isArray(itemsRes.value) ? itemsRes.value : itemsRes.value?.items;
+    state.stock = new Map((rawItems || []).map((i) => [i.id, i]));
     state.stockKnown = true;
     clampToStock();
   } else {
-    setNotice("Could not check stock. You can still order; the server will confirm.", { isError: true });
+    setNotice("Could not check stock. You can still order; the server will confirm.");
   }
 
-  if (passbookRes.status === "fulfilled" && passbookRes.value?.balance != null) {
-    state.balance = Number(passbookRes.value.balance);
+  if (passbookRes.status === "fulfilled") {
+    const bal = passbookRes.value?.balancePoints ?? passbookRes.value?.balance;
+    if (typeof bal === "number" && Number.isFinite(bal)) {
+      state.balance = bal;
+    }
   }
 
   render();
 }
 
-// Lower any line that is above current stock, and uncheck unavailable/out-of-stock lines.
+// Lower any line that is above current stock. Tell the farmer; never change silently.
 function clampToStock() {
   const changed = [];
   for (const line of getCart()) {
     const item = state.stock.get(line.itemId);
-    if (!item || item.stockQuantity < 1) {
-      if (line.selected) setLineSelected(line.itemId, false);
-      continue;
-    }
-    if (line.quantity > item.stockQuantity) {
+    if (item && item.stockQuantity > 0 && line.quantity > item.stockQuantity) {
       setQuantity(line.itemId, item.stockQuantity);
       changed.push(line.name);
     }
   }
   if (changed.length) {
-    setNotice(`Quantity lowered to what is in stock: ${changed.join(", ")}.`, { isError: true });
+    setNotice(`Quantity lowered to what is in stock: ${changed.join(", ")}.`);
   }
 }
 
@@ -135,14 +133,16 @@ function problemOf(line) {
   if (!state.stockKnown) return "";
   const item = state.stock.get(line.itemId);
   if (!item) return "No longer available. Remove it to continue.";
-  if (item.stockQuantity < 1) return "Out of stock. Remove it to continue.";
+  if (item.inStock === false || Number(item.stockQuantity) < 1) {
+    return "Out of stock. Remove it to continue.";
+  }
   return "";
 }
 
 // 3. RENDER (item names come from the server: textContent only)
 function textEl(tag, className, text) {
   const el = document.createElement(tag);
-  el.className = className;
+  if (className) el.className = className;
   el.textContent = text;
   return el;
 }
@@ -159,28 +159,43 @@ function actionBtn(className, action, id, label, text, disabled = false) {
   return b;
 }
 
+function initialFor(name) {
+  const ch = String(name ?? "").trim().charAt(0).toUpperCase();
+  return ch || "•";
+}
+
 function lineCard(line) {
   const item = state.stock.get(line.itemId);
   const problem = problemOf(line);
-  const atMax = item ? line.quantity >= item.stockQuantity : false;
+  const atMax = item ? line.quantity >= Number(item.stockQuantity) : false;
   const isSelected = Boolean(line.selected) && !problem;
 
   const card = document.createElement("div");
   card.className = `card cart-line${isSelected ? " cart-line--selected" : ""}`;
-  card.dataset.lineId = line.itemId;
+  card.dataset.id = line.itemId;
 
+  const checkWrap = document.createElement("div");
+  checkWrap.className = "cart-line__check";
   const checkLabel = document.createElement("label");
-  checkLabel.className = "cart-check cart-line__check";
+  checkLabel.className = "cart-check";
   const cb = document.createElement("input");
   cb.type = "checkbox";
   cb.className = "cart-check__input";
-  cb.dataset.selectId = line.itemId;
   cb.checked = isSelected;
   cb.disabled = Boolean(problem);
+  cb.dataset.action = "toggle-select";
+  cb.dataset.id = line.itemId;
   cb.setAttribute("aria-label", `Select ${line.name}`);
-  const box = textEl("span", "cart-check__box", "");
+  const box = document.createElement("span");
+  box.className = "cart-check__box";
   box.setAttribute("aria-hidden", "true");
   checkLabel.append(cb, box);
+  checkWrap.append(checkLabel);
+
+  const thumb = document.createElement("div");
+  thumb.className = "cart-line__thumb";
+  thumb.setAttribute("aria-hidden", "true");
+  thumb.textContent = initialFor(line.name);
 
   const body = document.createElement("div");
   body.className = "cart-line__body";
@@ -195,172 +210,185 @@ function lineCard(line) {
     textEl("p", "cart-line__price", `${formatPoints(line.pricePoints)} each`),
   );
 
-  const sub = textEl("span", "cart-line__sub", formatPoints(line.pricePoints * line.quantity));
+  const sub = textEl("p", "cart-line__sub", formatPoints(line.pricePoints * line.quantity));
   top.append(info, sub);
+  body.append(top);
+
+  if (problem) {
+    body.append(textEl("p", "alert alert--error", problem));
+  } else if (atMax) {
+    body.append(textEl("p", "cart-line__hint", "Maximum in stock."));
+  }
 
   const stepper = document.createElement("div");
   stepper.className = "stepper";
   stepper.append(
-    actionBtn("stepper__btn", "dec", line.itemId, `Decrease ${line.name}`, "−", !!problem),
+    actionBtn("stepper__btn", "dec", line.itemId, `Decrease ${line.name}`, "−", Boolean(problem)),
     textEl("span", "stepper__qty", String(line.quantity)),
-    actionBtn("stepper__btn", "inc", line.itemId, `Increase ${line.name}`, "+", !!problem || atMax),
+    actionBtn("stepper__btn", "inc", line.itemId, `Increase ${line.name}`, "+", Boolean(problem) || atMax),
   );
 
   const controls = document.createElement("div");
   controls.className = "cart-line__controls";
-  controls.append(stepper, actionBtn("cart-line__remove", "remove", line.itemId, `Remove ${line.name}`, "Remove"));
-
-  body.append(top);
-  if (problem) body.append(textEl("p", "alert alert--error", problem));
-  else if (atMax) body.append(textEl("p", "cart-line__hint", "Maximum in stock."));
+  controls.append(
+    stepper,
+    actionBtn("cart-line__remove", "remove", line.itemId, `Remove ${line.name}`, "Remove"),
+  );
   body.append(controls);
 
-  card.append(checkLabel, body);
+  card.append(checkWrap, thumb, body);
   return card;
 }
 
-function renderSummary(selectedLines, subtotal, hasSelectedProblems) {
-  const selQty = selectedLines.reduce((sum, l) => sum + l.quantity, 0);
-  const noneSelected = selectedLines.length === 0;
+function syncSelectAll(lines) {
+  const selectAllCb = $("select-all-cb");
+  const countEl = $("cart-selected-count");
+  if (!selectAllCb) return;
 
-  $("cart-selected-summary").textContent = `${selQty} ${selQty === 1 ? "item" : "items"}`;
-  $("cart-subtotal").textContent = formatPoints(subtotal);
+  const eligible = lines.filter((l) => !problemOf(l));
+  const selectedEligible = eligible.filter((l) => l.selected);
 
-  const warnEl = $("cart-balance-warn");
-  const afterEl = $("cart-after");
-  const checkoutBtn = $("checkout-btn");
+  selectAllCb.disabled = eligible.length === 0;
+  selectAllCb.checked = eligible.length > 0 && selectedEligible.length === eligible.length;
+  selectAllCb.indeterminate =
+    selectedEligible.length > 0 && selectedEligible.length < eligible.length;
 
-  checkoutBtn.textContent = noneSelected
-    ? "Select items to order"
-    : `Review order (${selectedLines.length})`;
-
-  if (state.balance == null) {
-    $("cart-balance").textContent = "—";
-    afterEl.textContent = "—";
-    afterEl.classList.remove("cart-summary__after-val--low");
-    warnEl.hidden = true;
-    checkoutBtn.disabled = noneSelected || hasSelectedProblems;
-    return;
+  if (countEl) {
+    countEl.textContent = `${selectedEligible.length} of ${lines.length} selected`;
   }
-
-  $("cart-balance").textContent = formatPoints(state.balance);
-  const remaining = state.balance - subtotal;
-  const insufficient = !noneSelected && remaining < 0;
-
-  afterEl.textContent = noneSelected
-    ? formatPoints(state.balance)
-    : insufficient
-      ? `−${formatPoints(Math.abs(remaining))}`
-      : formatPoints(remaining);
-  afterEl.classList.toggle("cart-summary__after-val--low", insufficient);
-
-  if (insufficient) {
-    warnEl.textContent = `Not enough points. You need ${formatPoints(subtotal)} and have ${formatPoints(state.balance)}.`;
-    warnEl.hidden = false;
-  } else {
-    warnEl.hidden = true;
-  }
-
-  checkoutBtn.disabled = noneSelected || hasSelectedProblems || insufficient;
 }
 
 function render() {
   const lines = getCart();
-  const eligibleLines = lines.filter((l) => !problemOf(l));
-  const selectedLines = eligibleLines.filter((l) => l.selected);
+  const hasLines = lines.length > 0;
+  $("cart-empty").hidden = hasLines;
+  $("cart-footer").hidden = !hasLines;
+  if ($("cart-select-bar")) $("cart-select-bar").hidden = !hasLines;
+  if ($("clear-cart-btn")) $("clear-cart-btn").hidden = !hasLines;
 
-  $("clear-cart-btn").hidden = lines.length === 0;
-  $("cart-select-bar").hidden = lines.length === 0;
   $("cart-lines").replaceChildren(...lines.map(lineCard));
-  $("cart-empty").hidden = lines.length > 0;
-  $("cart-footer").hidden = lines.length === 0;
+  syncSelectAll(lines);
 
-  const selectAllCb = $("select-all-cb");
-  selectAllCb.disabled = eligibleLines.length === 0;
-  selectAllCb.checked = eligibleLines.length > 0 && selectedLines.length === eligibleLines.length;
-  selectAllCb.indeterminate = selectedLines.length > 0 && selectedLines.length < eligibleLines.length;
-  $("cart-selected-count").textContent = `${selectedLines.length} of ${lines.length} selected`;
+  if (!hasLines) return;
 
+  const selectedLines = getSelectedCart().filter((l) => !problemOf(l));
+  const hasProblem = selectedLines.some(problemOf);
+  const selectedQty = selectedLines.reduce((sum, l) => sum + l.quantity, 0);
   const subtotal = estimateTotal(selectedLines);
-  const hasSelectedProblems = selectedLines.some((l) => problemOf(l));
-  renderSummary(selectedLines, subtotal, hasSelectedProblems);
-}
 
-// 4. ACTIONS (one place changes the cart, then render() redraws)
-function removeWithFeedback(line) {
-  const snapshot = { ...line };
-  const rowEl = document.querySelector(`[data-line-id="${CSS.escape(line.itemId)}"]`);
-  const finishRemove = () => {
-    removeLine(snapshot.itemId);
-    state.lastRemoved = [snapshot];
-    setNotice(`Removed ${snapshot.name} from your cart.`, { undoLines: [snapshot] });
-    render();
-  };
-
-  if (rowEl) {
-    rowEl.classList.add("is-removing");
-    setTimeout(finishRemove, 150);
-  } else {
-    finishRemove();
+  if ($("cart-selected-summary")) {
+    $("cart-selected-summary").textContent =
+      `${selectedQty} ${selectedQty === 1 ? "item" : "items"} (${selectedLines.length} ${selectedLines.length === 1 ? "line" : "lines"})`;
   }
-}
 
-function clearAllWithFeedback() {
-  const snapshot = getCart().map((l) => ({ ...l }));
-  if (!snapshot.length) return;
+  $("cart-subtotal").textContent = formatPoints(subtotal);
 
-  const rows = document.querySelectorAll(".cart-line");
-  const finishClear = () => {
-    clearCart();
-    state.lastRemoved = snapshot;
-    const count = snapshot.length;
-    setNotice(
-      `Cleared ${count} ${count === 1 ? "item" : "items"} from your cart.`,
-      { undoLines: snapshot },
-    );
-    render();
-  };
+  const balanceKnown = typeof state.balance === "number" && Number.isFinite(state.balance);
+  const afterVal = $("cart-after");
+  const warnEl = $("cart-balance-warn");
 
-  if (rows.length) {
-    rows.forEach((row) => row.classList.add("is-removing"));
-    setTimeout(finishClear, 150);
-  } else {
-    finishClear();
+  if ($("cart-balance")) {
+    $("cart-balance").textContent = balanceKnown ? formatPoints(state.balance) : "—";
   }
+
+  let insufficient = false;
+  if (afterVal) {
+    afterVal.classList.remove("cart-summary__after-val--low");
+    if (balanceKnown) {
+      const remaining = state.balance - subtotal;
+      insufficient = remaining < 0;
+      afterVal.textContent = formatPoints(remaining);
+      if (insufficient) {
+        afterVal.classList.add("cart-summary__after-val--low");
+      }
+    } else {
+      afterVal.textContent = "—";
+    }
+  }
+
+  if (warnEl) {
+    if (insufficient) {
+      warnEl.textContent = `Not enough AgriPoints for this selection (need ${formatPoints(subtotal - state.balance)} more).`;
+      warnEl.hidden = false;
+    } else {
+      warnEl.textContent = "";
+      warnEl.hidden = true;
+    }
+  }
+
+  const checkoutBtn = $("checkout-btn");
+  checkoutBtn.textContent = selectedLines.length
+    ? `Review order (${selectedQty})`
+    : "Select items to review";
+  checkoutBtn.disabled = hasProblem || selectedLines.length === 0 || insufficient;
 }
 
+// 4. BIND
 function onLineClick(e) {
-  const btn = e.target.closest("[data-action]");
-  if (!btn || btn.disabled) return;
-  const line = getCart().find((l) => l.itemId === btn.dataset.id);
+  const cb = e.target.closest('input[type="checkbox"][data-action="toggle-select"]');
+  if (cb) {
+    const id = cb.dataset.id;
+    const line = getCart().find((l) => l.itemId === id);
+    if (!line || problemOf(line)) return render();
+    setLineSelected(id, cb.checked);
+    return render();
+  }
+
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const line = getCart().find((l) => l.itemId === id);
   if (!line) return;
 
-  if (btn.dataset.action === "remove") {
-    removeWithFeedback(line);
-    return;
-  }
-  if (btn.dataset.action === "dec") {
+  if (btn.dataset.action === "inc") {
+    const stockItem = state.stock.get(id);
+    if (stockItem && line.quantity >= Number(stockItem.stockQuantity)) return;
+    setQuantity(id, line.quantity + 1);
+    setNotice("");
+  } else if (btn.dataset.action === "dec") {
     if (line.quantity <= 1) {
-      removeWithFeedback(line);
+      removeAndNotify([line]);
       return;
     }
-    const next = line.quantity - 1;
-    setQuantity(line.itemId, next);
-    setNotice(`Updated ${line.name} to ${next}.`);
-  }
-  if (btn.dataset.action === "inc") {
-    const next = line.quantity + 1;
-    setQuantity(line.itemId, next);
-    setNotice(`Updated ${line.name} to ${next}.`);
+    setQuantity(id, line.quantity - 1);
+    setNotice("");
+  } else if (btn.dataset.action === "remove") {
+    removeAndNotify([line]);
+    return;
   }
   render();
 }
 
-function onLineChange(e) {
-  const cb = e.target.closest("input[data-select-id]");
-  if (!cb) return;
-  setLineSelected(cb.dataset.selectId, cb.checked);
-  render();
+function removeAndNotify(targetLines) {
+  if (!targetLines.length) return;
+  const snapshots = targetLines.map((l) => ({ ...l }));
+  const card = targetLines.length === 1
+    ? $("cart-lines")?.querySelector(`.cart-line[data-id="${CSS.escape(targetLines[0].itemId)}"]`)
+    : null;
+
+  const commit = () => {
+    if (targetLines.length === 1) {
+      removeLine(targetLines[0].itemId);
+      setNotice(`Removed ${snapshots[0].name}.`, { undoLines: snapshots });
+    } else {
+      clearCart();
+      setNotice(`Cleared ${snapshots.length} items from your cart.`, { undoLines: snapshots });
+    }
+    render();
+  };
+
+  if (card) {
+    card.classList.add("is-removing");
+    setTimeout(commit, 150);
+  } else {
+    commit();
+  }
+}
+
+function onClearAll() {
+  const lines = getCart();
+  if (!lines.length) return;
+  removeAndNotify(lines);
 }
 
 function onSelectAllChange(e) {
@@ -368,125 +396,110 @@ function onSelectAllChange(e) {
     .filter((l) => !problemOf(l))
     .map((l) => l.itemId);
   setAllSelected(e.target.checked, eligibleIds);
+  setNotice("");
   render();
 }
 
-// 5. REVIEW SHEET + CHECKOUT
 function openReview() {
   const selectedLines = getSelectedCart().filter((l) => !problemOf(l));
   if (!selectedLines.length) return;
+
+  state.key = newIdempotencyKey();
+  state.items = toRequestItems(selectedLines);
+
   const subtotal = estimateTotal(selectedLines);
-  if (state.balance != null && state.balance < subtotal) return;
+  const balanceKnown = typeof state.balance === "number" && Number.isFinite(state.balance);
+  const remaining = balanceKnown ? state.balance - subtotal : null;
 
-  state.key = newIdempotencyKey();                // new action, new key
-  state.items = toRequestItems(selectedLines);    // ids and quantities only, never prices
-  state.orderedIds = selectedLines.map((l) => l.itemId);
-
-  $("m-lines").replaceChildren(...selectedLines.map((l) => {
-    const li = document.createElement("li");
-    li.append(
-      textEl("span", "", `${l.name} × ${l.quantity}`),
-      textEl("span", "", formatPoints(l.pricePoints * l.quantity)),
+  const list = $("m-lines");
+  if (list) {
+    list.replaceChildren(
+      ...selectedLines.map((l) => {
+        const li = document.createElement("li");
+        li.append(
+          textEl("span", "", `${l.name} × ${l.quantity}`),
+          textEl("span", "", formatPoints(l.pricePoints * l.quantity)),
+        );
+        return li;
+      }),
     );
-    return li;
-  }));
+  }
+
   $("m-total").textContent = formatPoints(subtotal);
-  $("m-balance").textContent = state.balance != null ? formatPoints(state.balance) : "—";
-  $("m-after").textContent = state.balance != null ? formatPoints(state.balance - subtotal) : "—";
+  if ($("m-balance")) {
+    $("m-balance").textContent = balanceKnown ? formatPoints(state.balance) : "—";
+  }
+  if ($("m-after")) {
+    $("m-after").textContent = remaining !== null ? formatPoints(remaining) : "—";
+    $("m-after").classList.toggle("sheet__after-val--low", remaining !== null && remaining < 0);
+  }
+
   $("m-error").hidden = true;
+  $("m-confirm").disabled = false;
+  $("m-edit").disabled = false;
   $("review-modal").showModal();
 }
 
 async function confirmOrder() {
-  if (state.submitting) return;        // double-click guard
+  if (state.submitting) return;
   state.submitting = true;
   $("m-confirm").disabled = true;
-  $("m-edit").disabled = true;         // no closing the sheet mid-request
-  $("m-confirm").textContent = "Placing order…";
+  $("m-edit").disabled = true;
+  $("m-error").hidden = true;
+
   try {
-    const res = await checkout(state.items, state.key); // { order, deliveryToken, replayed }
-    for (const id of state.orderedIds) {
-      removeLine(id);
-    }
-    setNotice("");
+    const order = await checkout({ items: state.items, idempotencyKey: state.key });
+    removeSelectedLines();
     $("review-modal").close();
-    showDone(res);
+    showDone(order);
   } catch (err) {
-    handleCheckoutError(err);
-  } finally {
-    state.submitting = false;
+    $("m-error").textContent = err.message || "Could not place the order.";
+    $("m-error").hidden = false;
     $("m-confirm").disabled = false;
     $("m-edit").disabled = false;
-    $("m-confirm").textContent = "Place order";
+  } finally {
+    state.submitting = false;
   }
 }
 
-function handleCheckoutError(err) {
-  const d = err.details || {};
-  const fail = (msg) => { $("m-error").textContent = msg; $("m-error").hidden = false; };
-  switch (err.code) {
-    case "OUT_OF_STOCK":
-      if (d.itemId) setQuantity(d.itemId, d.available ?? 0);
-      $("review-modal").close();
-      setNotice(`${d.name || "An item"}: only ${d.available ?? 0} left. Your cart was updated.`, { isError: true });
-      load();
-      break;
-    case "ITEM_UNAVAILABLE":
-    case "ITEM_NOT_FOUND":
-      $("review-modal").close();
-      setNotice(err.message, { isError: true });
-      load();
-      break;
-    case "INSUFFICIENT_FUNDS":
-      fail(d.required != null && d.available != null
-        ? `Not enough points. You need ${formatPoints(d.required)} and have ${formatPoints(d.available)}.`
-        : err.message);
-      break;
-    case "RETRY_LATER":
-      fail("The server is busy. Please press Place order again.");
-      break;
-    default:
-      fail(err.message || "Could not place the order.");
-  }
-}
-
-// Confirmation view: the code lives only in the DOM, never in storage.
-function showDone({ order, deliveryToken }) {
+function showDone(order) {
   $("cart-view").hidden = true;
   $("done-view").hidden = false;
-  $("done-code").textContent = deliveryToken;
-  $("done-total").textContent = formatPoints(order.totalPoints); // the authority, not the estimate
-  $("done-status").textContent = ORDER_LABEL[order.status] || order.status;
-  window.scrollTo(0, 0);
+  $("done-code").textContent = order.pickupCode ?? order.deliveryCode ?? order.code ?? "";
+  $("done-total").textContent = formatPoints(order.totalPoints);
+  $("done-status").textContent = ORDER_LABEL[order.status] ?? order.status;
 }
 
 async function copyCode() {
+  const code = $("done-code").textContent;
   try {
-    await navigator.clipboard.writeText($("done-code").textContent);
+    await navigator.clipboard.writeText(code);
     $("copy-msg").textContent = "Copied.";
   } catch {
-    $("copy-msg").textContent = "Could not copy. Tap the code to select it.";
+    $("copy-msg").textContent = "Long-press or select the code above to copy.";
   }
 }
 
-// 6. BIND
 function bind() {
-  $("clear-cart-btn").addEventListener("click", clearAllWithFeedback);
-  $("select-all-cb").addEventListener("change", onSelectAllChange);
   $("cart-lines").addEventListener("click", onLineClick);
-  $("cart-lines").addEventListener("change", onLineChange);
+  $("cart-lines").addEventListener("change", onLineClick);
+  $("select-all-cb")?.addEventListener("change", onSelectAllChange);
+  $("clear-cart-btn")?.addEventListener("click", onClearAll);
+  $("cart-notice")?.addEventListener("click", (e) => {
+    if (e.target.closest('button[data-action="undo"]')) undoRemove();
+  });
   $("checkout-btn").addEventListener("click", openReview);
   $("m-edit").addEventListener("click", () => $("review-modal").close());
   $("m-confirm").addEventListener("click", confirmOrder);
   $("copy-btn").addEventListener("click", copyCode);
-  $("review-modal").addEventListener("cancel", (e) => e.preventDefault());
+  $("review-modal").addEventListener("cancel", (e) => e.preventDefault()); // Esc must not close it
 }
 
 function init() {
   if (!requireRole("FARMER")) return;
   mountFarmerShell("shop");
   bind();
-  render(); // paint from sessionStorage immediately, then refine with stock + balance
+  render(); // paint from sessionStorage immediately, then refine with stock & balance
   load();
 }
 
