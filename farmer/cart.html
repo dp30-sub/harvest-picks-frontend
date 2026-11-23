@@ -25,17 +25,17 @@
             <h1>Cart</h1>
             <p>Select the items you want to place now.</p>
           </div>
-          <button id="clear-cart-btn" class="cart-clear-btn" type="button" hidden>Clear all</button>
+          <button id="clear-cart-btn" class="cart-clear-btn tap-pill" type="button" hidden>Clear all</button>
         </div>
 
         <div id="cart-notice" class="cart-notice" role="status" aria-live="polite"></div>
 
-        <div id="cart-empty" class="card cart-empty" hidden>
+        <div id="cart-empty" class="card cart-empty enter-fade" hidden>
           <p>Your cart is empty.</p>
-          <a class="btn btn--outline" href="shop.html">Browse the shop</a>
+          <a class="btn btn--outline tap-pill" href="shop.html">Browse the shop</a>
         </div>
 
-        <div id="cart-select-bar" class="card cart-select-bar" hidden>
+        <div id="cart-select-bar" class="card cart-select-bar enter-fade" hidden>
           <label class="cart-check">
             <input id="select-all-cb" class="cart-check__input" type="checkbox">
             <span class="cart-check__box" aria-hidden="true"></span>
@@ -46,7 +46,7 @@
 
         <div id="cart-lines" class="cart-lines"></div>
 
-        <div id="cart-footer" hidden>
+        <div id="cart-footer" class="enter-fade" hidden>
           <div class="card cart-summary">
             <h2 class="cart-summary__heading">Order summary</h2>
             <dl class="cart-summary__grid">
@@ -65,12 +65,12 @@
             <p id="cart-balance-warn" class="alert alert--error" role="alert" hidden></p>
           </div>
           <p class="cart-note">A pickup code is issued once you confirm. Final total is confirmed by the server.</p>
-          <button id="checkout-btn" class="btn btn--primary btn--block" type="button">Review order</button>
+          <button id="checkout-btn" class="btn btn--primary btn--block tap-pill" type="button">Review order</button>
         </div>
       </section>
 
       <!-- VIEW 2: confirmation, shown in memory after a successful order -->
-      <section id="done-view" class="cart-shell" hidden>
+      <section id="done-view" class="cart-shell enter-fade" hidden>
         <div class="page-head">
           <h1>Order placed</h1>
           <p>Show this code at pickup.</p>
@@ -79,7 +79,7 @@
         <div class="card cart-code">
           <p class="cart-code__label">Your pickup code</p>
           <p id="done-code" class="cart-code__value"></p>
-          <button id="copy-btn" class="btn btn--outline" type="button">Copy code</button>
+          <button id="copy-btn" class="btn btn--outline tap-pill" type="button">Copy code</button>
           <p id="copy-msg" class="cart-code__msg" role="status" aria-live="polite"></p>
         </div>
 
@@ -91,8 +91,8 @@
         </dl>
 
         <div class="cart-done-actions">
-          <a class="btn btn--primary" href="orders.html">View my orders</a>
-          <a class="btn btn--outline" href="shop.html">Continue shopping</a>
+          <a class="btn btn--primary tap-pill" href="orders.html">View my orders</a>
+          <a class="btn btn--outline tap-pill" href="shop.html">Continue shopping</a>
         </div>
       </section>
     </main>
@@ -113,8 +113,8 @@
     </div>
     <p class="sheet__warning">You will get a pickup code once. Save it before you leave the page.</p>
     <p id="m-error" class="alert alert--error" role="alert" hidden></p>
-    <button id="m-confirm" class="btn btn--primary btn--block" type="button">Place order</button>
-    <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back</button>
+    <button id="m-confirm" class="btn btn--primary btn--block tap-pill" type="button">Place order</button>
+    <button id="m-edit" class="btn btn--outline btn--block tap-pill" type="button">Go back</button>
   </dialog>
 
   <script type="module" src="js/cart-page.js"></script>

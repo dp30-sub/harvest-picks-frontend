@@ -31,6 +31,7 @@ const state = {
   key: null,      // Idempotency-Key, made when the sheet opens
   items: [],      // snapshot of the body sent. A retry must send the SAME body with the SAME key.
   submitting: false,
+  initialPainted: false,
 };
 
 function setNotice(text, { isError = false, undoLines = null } = {}) {
@@ -49,7 +50,7 @@ function setNotice(text, { isError = false, undoLines = null } = {}) {
     state.lastRemoved = undoLines;
     const undoBtn = document.createElement("button");
     undoBtn.type = "button";
-    undoBtn.className = "cart-notice__undo";
+    undoBtn.className = "cart-notice__undo tap-pill";
     undoBtn.dataset.action = "undo";
     undoBtn.textContent = "Undo";
     noticeEl.replaceChildren(msg, undoBtn);
@@ -84,7 +85,7 @@ function undoRemove() {
       ? `Restored ${snapshots[0].name}.`
       : `Restored ${snapshots.length} items.`,
   );
-  render();
+  render({ animate: true });
 }
 
 // 2. LOAD
@@ -164,15 +165,18 @@ function initialFor(name) {
   return ch || "•";
 }
 
-function lineCard(line) {
+function lineCard(line, index, animate = false) {
   const item = state.stock.get(line.itemId);
   const problem = problemOf(line);
   const atMax = item ? line.quantity >= Number(item.stockQuantity) : false;
   const isSelected = Boolean(line.selected) && !problem;
 
   const card = document.createElement("div");
-  card.className = `card cart-line${isSelected ? " cart-line--selected" : ""}`;
+  card.className = `card cart-line${isSelected ? " cart-line--selected" : ""}${animate ? " enter-fade" : ""}`;
   card.dataset.id = line.itemId;
+  if (animate) {
+    card.style.animationDelay = `${Math.min(index, 6) * 25}ms`;
+  }
 
   const checkWrap = document.createElement("div");
   checkWrap.className = "cart-line__check";
@@ -223,16 +227,16 @@ function lineCard(line) {
   const stepper = document.createElement("div");
   stepper.className = "stepper";
   stepper.append(
-    actionBtn("stepper__btn", "dec", line.itemId, `Decrease ${line.name}`, "−", Boolean(problem)),
+    actionBtn("stepper__btn tap-pill", "dec", line.itemId, `Decrease ${line.name}`, "−", Boolean(problem)),
     textEl("span", "stepper__qty", String(line.quantity)),
-    actionBtn("stepper__btn", "inc", line.itemId, `Increase ${line.name}`, "+", Boolean(problem) || atMax),
+    actionBtn("stepper__btn tap-pill", "inc", line.itemId, `Increase ${line.name}`, "+", Boolean(problem) || atMax),
   );
 
   const controls = document.createElement("div");
   controls.className = "cart-line__controls";
   controls.append(
     stepper,
-    actionBtn("cart-line__remove", "remove", line.itemId, `Remove ${line.name}`, "Remove"),
+    actionBtn("cart-line__remove tap-pill", "remove", line.itemId, `Remove ${line.name}`, "Remove"),
   );
   body.append(controls);
 
@@ -258,7 +262,10 @@ function syncSelectAll(lines) {
   }
 }
 
-function render() {
+function render({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  state.initialPainted = true;
+
   const lines = getCart();
   const hasLines = lines.length > 0;
   $("cart-empty").hidden = hasLines;
@@ -266,7 +273,7 @@ function render() {
   if ($("cart-select-bar")) $("cart-select-bar").hidden = !hasLines;
   if ($("clear-cart-btn")) $("clear-cart-btn").hidden = !hasLines;
 
-  $("cart-lines").replaceChildren(...lines.map(lineCard));
+  $("cart-lines").replaceChildren(...lines.map((l, i) => lineCard(l, i, shouldAnimate)));
   syncSelectAll(lines);
 
   if (!hasLines) return;
