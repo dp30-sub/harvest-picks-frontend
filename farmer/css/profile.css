@@ -154,6 +154,7 @@
   color: var(--color-primary-dark);
   font-size: var(--text-small);
   font-weight: var(--weight-label);
+  animation: hp-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .profile-notice:empty {
@@ -189,7 +190,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .profile-nav-card,
-  .profile-nav-card__chev {
+  .profile-nav-card__chev,
+  .profile-notice {
+    animation: none;
     transition: none;
   }
 }

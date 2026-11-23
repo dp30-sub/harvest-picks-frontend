@@ -24,7 +24,7 @@
 
       <div id="profile-state" class="profile-state" role="status" aria-live="polite"></div>
 
-      <div id="profile-content" class="profile-layout" hidden>
+      <div id="profile-content" class="profile-layout enter-fade" hidden>
         <section class="card profile-hero" aria-label="Account summary">
           <div id="profile-avatar" class="profile-hero__avatar" aria-hidden="true">?</div>
           <h2 id="profile-name" class="profile-hero__name">—</h2>
@@ -32,7 +32,7 @@
         </section>
 
         <nav class="profile-links" aria-label="My activity">
-          <a class="card profile-nav-card" href="deposit.html">
+          <a class="card profile-nav-card tap-card" href="deposit.html">
             <span class="profile-nav-card__body">
               <strong class="profile-nav-card__title">My deposits</strong>
               <span class="profile-nav-card__desc">Track verification status</span>
@@ -40,7 +40,7 @@
             <span class="profile-nav-card__chev" aria-hidden="true">›</span>
           </a>
 
-          <a class="card profile-nav-card" href="orders.html">
+          <a class="card profile-nav-card tap-card" href="orders.html">
             <span class="profile-nav-card__body">
               <strong class="profile-nav-card__title">My orders</strong>
               <span class="profile-nav-card__desc">Track purchases</span>
@@ -48,7 +48,7 @@
             <span class="profile-nav-card__chev" aria-hidden="true">›</span>
           </a>
 
-          <a class="card profile-nav-card" href="predictions.html">
+          <a class="card profile-nav-card tap-card" href="predictions.html">
             <span class="profile-nav-card__body">
               <strong class="profile-nav-card__title">My predictions</strong>
               <span class="profile-nav-card__desc">Active, won and lost</span>
@@ -76,7 +76,7 @@
             </div>
             <div class="field">
               <label class="field__label" for="phoneNumber">Phone (optional)</label>
-              <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" maxlength="20"autocomplete="tel" aria-describedby="phoneNumber-error" />
+              <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" maxlength="20" autocomplete="tel" aria-describedby="phoneNumber-error" />
               <p class="field__error" id="phoneNumber-error" hidden></p>
             </div>
             <div class="field">
@@ -84,11 +84,11 @@
               <input class="field__input" id="address" name="address" type="text" maxlength="200" autocomplete="street-address" aria-describedby="address-error" />
               <p class="field__error" id="address-error" hidden></p>
             </div>
-            <button class="btn btn--primary btn--block" id="submit" type="submit">Save changes</button>
+            <button class="btn btn--primary btn--block tap-pill" id="submit" type="submit">Save changes</button>
           </form>
         </section>
 
-        <button class="btn btn--outline btn--block profile-logout" id="logout" type="button">Log out</button>
+        <button class="btn btn--outline btn--block profile-logout tap-pill" id="logout" type="button">Log out</button>
       </div>
     </main>
 

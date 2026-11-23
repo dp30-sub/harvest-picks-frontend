@@ -117,28 +117,27 @@ function fill(me) {
   for (const k of KEYS) fields[k].input.value = loaded[k];
 }
 
-function renderLoadingSkeletons() {
-  stateEl.innerHTML = `
-    <div class="skeleton" style="width:100%;height:148px;border-radius:14px;"></div>
-    <div class="skeleton" style="width:100%;height:68px;border-radius:14px;"></div>
-    <div class="skeleton" style="width:100%;height:68px;border-radius:14px;"></div>
-  `;
+function showContent() {
+  content.hidden = false;
+  content.classList.remove("enter-fade");
+  void content.offsetWidth;
+  content.classList.add("enter-fade");
 }
 
 async function load() {
-  renderLoadingSkeletons();
+  stateEl.textContent = "Loading…";
   content.hidden = true;
   try {
     fill(await getMe());
     stateEl.replaceChildren();
-    content.hidden = false;
+    showContent();
   } catch (err) {
     stateEl.replaceChildren();
     const msg = document.createElement("p");
     msg.textContent = err.message;
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = "btn btn--outline";
+    retry.className = "btn btn--outline tap-pill";
     retry.textContent = "Try again";
     retry.addEventListener("click", load);
     stateEl.replaceChildren(msg, retry);
