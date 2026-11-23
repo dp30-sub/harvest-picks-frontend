@@ -229,7 +229,6 @@ textarea.input {
   font-weight: 700;
 }
 
-/* Full-row tappable queue rows with mobile & desktop press feedback */
 .queue-row {
   cursor: pointer;
   user-select: none;
