@@ -192,7 +192,7 @@
   font-size: var(--text-small);
   font-weight: var(--weight-label);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: transform 100ms ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .shop-cat:hover {
@@ -226,11 +226,6 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
-.shop-skeleton {
-  height: 220px;
-  border-radius: var(--radius-card);
-}
-
 /* Roomier card layout across mobile (2-col) and desktop (4-col) */
 .shop-grid {
   gap: var(--space-3);
@@ -249,7 +244,7 @@
   padding: var(--space-4);
   min-width: 0;
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
 }
 
 @media (min-width: 768px) {
@@ -262,6 +257,11 @@
   border-color: var(--color-primary);
   box-shadow: 0 6px 18px rgba(28, 74, 53, 0.08);
   transform: translateY(-1px);
+}
+
+.shop-card:active {
+  transform: scale(0.985);
+  background: var(--color-primary-pale);
 }
 
 .shop-card:focus-visible {
@@ -405,7 +405,22 @@
   vertical-align: -3px;
 }
 
-/* Product info modal sheet (also used by the quantity sheet) */
+/* Product info & quantity dialog sheet slide-up */
+dialog[open].sheet {
+  animation: hp-sheet-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes hp-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .shop-modal__media {
   display: flex;
   align-items: center;
@@ -481,7 +496,8 @@
   .shop-cart-count,
   .shop-notice,
   .shop-cat,
-  .shop-card {
+  .shop-card,
+  dialog[open].sheet {
     animation: none;
     transition: none;
   }

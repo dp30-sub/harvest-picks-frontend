@@ -23,7 +23,7 @@
           <p>Spend your AgriPoints on farm supplies.</p>
         </div>
         <div class="shop-actions">
-          <a class="btn btn--outline shop-cart-link" href="orders.html" aria-label="My orders">
+          <a class="btn btn--outline shop-cart-link tap-pill" href="orders.html" aria-label="My orders">
             <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
@@ -32,7 +32,7 @@
             </svg>
             Orders
           </a>
-          <a id="cart-link" class="btn btn--outline shop-cart-link" href="cart.html" aria-label="Cart, 0 items">
+          <a id="cart-link" class="btn btn--outline shop-cart-link tap-pill" href="cart.html" aria-label="Cart, 0 items">
             <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
@@ -63,7 +63,7 @@
           >
           <button
             id="shop-search-clear"
-            class="shop-search__clear"
+            class="shop-search__clear tap-pill"
             type="button"
             aria-label="Clear search"
             hidden
@@ -80,7 +80,7 @@
         <div id="shop-cats" class="shop-cats" role="group" aria-label="Filter shop items by category"></div>
       </div>
 
-      <div id="shop-state"></div>
+      <div id="shop-state" aria-live="polite"></div>
       <div id="shop-grid" class="shop-grid"></div>
     </main>
 
@@ -89,7 +89,7 @@
       <div class="sheet__view">
         <div class="tk-sheet-head">
           <h2 id="prod-modal-title" class="sheet__title">Product info</h2>
-          <button id="prod-modal-x" class="tk-close-x" type="button" aria-label="Close product info">✕</button>
+          <button id="prod-modal-x" class="tk-close-x tap-pill" type="button" aria-label="Close product info">✕</button>
         </div>
 
         <div class="shop-modal__media">
@@ -110,7 +110,7 @@
           <dd id="prod-modal-incart" hidden></dd>
         </dl>
 
-        <button id="prod-modal-add" class="btn btn--primary btn--block" type="button">Add to cart</button>
+        <button id="prod-modal-add" class="btn btn--primary btn--block tap-pill" type="button">Add to cart</button>
       </div>
     </dialog>
 
@@ -119,7 +119,7 @@
       <div class="sheet__view">
         <div class="tk-sheet-head">
           <h2 id="qty-modal-title" class="sheet__title">Add to cart</h2>
-          <button id="qty-modal-x" class="tk-close-x" type="button" aria-label="Close quantity">✕</button>
+          <button id="qty-modal-x" class="tk-close-x tap-pill" type="button" aria-label="Close quantity">✕</button>
         </div>
 
         <h3 id="qty-name" class="shop-modal__name"></h3>
@@ -127,17 +127,17 @@
 
         <div class="qty-row">
           <div class="stepper" role="group" aria-label="Quantity">
-            <button id="qty-dec" class="stepper__btn" type="button" aria-label="Decrease quantity">−</button>
+            <button id="qty-dec" class="stepper__btn tap-pill" type="button" aria-label="Decrease quantity">−</button>
             <span id="qty-value" class="stepper__qty" aria-live="polite">1</span>
-            <button id="qty-inc" class="stepper__btn" type="button" aria-label="Increase quantity">+</button>
+            <button id="qty-inc" class="stepper__btn tap-pill" type="button" aria-label="Increase quantity">+</button>
           </div>
           <span id="qty-total" class="qty-total"></span>
         </div>
         <p id="qty-hint" class="qty-hint" role="status"></p>
 
-        <button id="qty-confirm" class="btn btn--primary btn--block" type="button">Add to cart</button>
-        <button id="qty-remove" class="btn btn--outline btn--block qty-remove" type="button" hidden>Remove from cart</button>
-        <button id="qty-cancel" class="btn btn--outline btn--block" type="button">Cancel</button>
+        <button id="qty-confirm" class="btn btn--primary btn--block tap-pill" type="button">Add to cart</button>
+        <button id="qty-remove" class="btn btn--outline btn--block qty-remove tap-pill" type="button" hidden>Remove from cart</button>
+        <button id="qty-cancel" class="btn btn--outline btn--block tap-pill" type="button">Cancel</button>
       </div>
     </dialog>
 

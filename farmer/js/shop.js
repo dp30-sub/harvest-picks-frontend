@@ -250,7 +250,7 @@ function renderFilters() {
     const nodes = tabs.map((tab) => {
       const count = state.items.filter(tab.match).length;
       const isActive = state.activeCategory === tab.key;
-      const btn = el("button", `shop-cat${isActive ? " shop-cat--active" : ""}`);
+      const btn = el("button", `shop-cat tap-pill${isActive ? " shop-cat--active" : ""}`);
       btn.type = "button";
       btn.dataset.category = tab.key;
       btn.setAttribute("aria-pressed", String(isActive));
@@ -267,17 +267,18 @@ function renderFilters() {
 }
 
 // The card has no button: the whole card opens the product info modal.
-function renderCard(item) {
+function renderCard(item, index) {
   const { inCart, stockQty, outOfStock } = itemFlags(item);
 
   const card = el(
     "article",
-    `card shop-card${inCart > 0 ? " shop-card--in-cart" : ""}${outOfStock ? " shop-card--out" : ""}`,
+    `card shop-card tap-card enter-fade${inCart > 0 ? " shop-card--in-cart" : ""}${outOfStock ? " shop-card--out" : ""}`,
   );
   card.dataset.id = item.id;
   card.tabIndex = 0;
   card.setAttribute("role", "button");
   card.setAttribute("aria-label", `View details for ${item.name}`);
+  card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
 
   const media = el("div", "shop-card__media");
   media.append(el("span", "shop-card__initial", initialFor(item.name)));
@@ -450,12 +451,14 @@ function removeFromQtyModal() {
 
 function renderState(visibleCount = state.items.length) {
   els.stateBox.replaceChildren();
-  if (state.status === "empty") {
-    els.stateBox.append(el("p", "state", "The shop has no items right now."));
+  if (state.status === "loading") {
+    els.stateBox.append(el("p", "text-muted", "Loading…"));
+  } else if (state.status === "empty") {
+    els.stateBox.append(el("p", "state enter-fade", "The shop has no items right now."));
   } else if (state.status === "error") {
-    const box = el("div", "state");
+    const box = el("div", "state enter-fade");
     box.append(el("p", "", state.message));
-    const retry = el("button", "btn btn--outline", "Try again");
+    const retry = el("button", "btn btn--outline tap-pill", "Try again");
     retry.type = "button";
     retry.dataset.action = "retry";
     box.append(retry);
@@ -465,20 +468,16 @@ function renderState(visibleCount = state.items.length) {
     const msg = hasSearch
       ? `No items match "${state.searchQuery.trim()}".`
       : "No items in this category right now.";
-    const box = el("div", "state");
+    const box = el("div", "state enter-fade");
     box.append(el("p", "", msg));
     if (hasSearch || state.activeCategory !== "all") {
-      const reset = el("button", "btn btn--outline", "Reset filters");
+      const reset = el("button", "btn btn--outline tap-pill", "Reset filters");
       reset.type = "button";
       reset.dataset.action = "reset-filters";
       box.append(reset);
     }
     els.stateBox.append(box);
   }
-}
-
-function renderSkeletons() {
-  return Array.from({ length: 4 }, () => el("div", "skeleton shop-skeleton"));
 }
 
 function render() {
@@ -495,10 +494,7 @@ function render() {
       : [];
 
   renderState(filtered.length);
-  const nodes =
-    state.status === "ready" ? filtered.map(renderCard)
-    : state.status === "loading" ? renderSkeletons()
-    : [];
+  const nodes = state.status === "ready" ? filtered.map((item, i) => renderCard(item, i)) : [];
   els.grid.replaceChildren(...nodes);
   renderModal();
 }
