@@ -1,4 +1,4 @@
-/* moderator/css/event-details.css: Event Details layout (Slice 3). */
+/* moderator/css/event-details.css: Event Details layout  */
 .evd-top {
   display: grid;
   gap: 8px;
@@ -199,6 +199,7 @@
 .evd-danger-fill {
   background: #b42318;
   border-color: #b42318;
+  color: #ffffff;
 }
 
 .evd-note {
@@ -282,6 +283,76 @@
 .evd-more {
   display: flex;
   justify-content: center;
+}
+
+/* Confirmation modal (.evd-modal) */
+.evd-modal {
+  margin: auto;
+  padding: 0;
+  width: min(100% - 32px, 440px);
+  border: 1px solid var(--color-border, #e6ece2);
+  border-radius: 14px;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text, #1c2a21);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+}
+
+.evd-modal::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.evd-modal__box {
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.evd-modal__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.evd-modal__summary {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f6f8f5;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.evd-modal__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.evd-modal__row dt {
+  color: var(--color-muted, #5f6b5c);
+  flex-shrink: 0;
+}
+
+.evd-modal__row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.evd-modal__warning {
+  margin: 0;
+  font-size: 13px;
+}
+
+.evd-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 767px) {

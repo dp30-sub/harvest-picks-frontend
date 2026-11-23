@@ -25,8 +25,11 @@ const state = {
   betsLoading: false,
 };
 
+let pendingAction = null;
+
 function setBanner(type, msg) {
   const el = $("action-banner");
+  if (!el) return;
   if (!msg) {
     el.textContent = "";
     el.hidden = true;
@@ -50,6 +53,57 @@ function statusPill(e) {
   pill.className = `pill ${tone}`;
   pill.textContent = label;
   return pill;
+}
+
+function openConfirmModal({
+  title,
+  detailLabel = "",
+  detailValue = "",
+  warning,
+  confirmLabel,
+  danger = false,
+  onConfirm,
+}) {
+  const modal = $("confirm-modal");
+  if (!modal) {
+    if (typeof onConfirm === "function") onConfirm();
+    return;
+  }
+
+  $("confirm-modal-title").textContent = title;
+  $("confirm-modal-event").textContent = state.event?.question || "—";
+
+  const hasDetail = Boolean(detailLabel && detailValue);
+  const detailRow = $("confirm-modal-detail-row");
+  if (detailRow) detailRow.hidden = !hasDetail;
+  if (hasDetail) {
+    $("confirm-modal-detail-label").textContent = detailLabel;
+    $("confirm-modal-detail").textContent = detailValue;
+  }
+
+  $("confirm-modal-warning").textContent = warning;
+
+  const proceedBtn = $("confirm-modal-proceed");
+  proceedBtn.textContent = confirmLabel;
+  proceedBtn.className = danger ? "btn btn--primary evd-danger-fill" : "btn btn--primary";
+
+  pendingAction = onConfirm;
+  if (typeof modal.showModal === "function") {
+    modal.showModal();
+  } else {
+    modal.setAttribute("open", "");
+  }
+}
+
+function closeConfirmModal() {
+  pendingAction = null;
+  const modal = $("confirm-modal");
+  if (!modal) return;
+  if (typeof modal.close === "function" && modal.open) {
+    modal.close();
+  } else {
+    modal.removeAttribute("open");
+  }
 }
 
 function renderSummary() {
@@ -294,65 +348,78 @@ async function loadEvent() {
   }
 }
 
-async function handleCloseEvent() {
+function handleCloseEvent() {
   if (state.busy || !state.event || state.event.status !== "OPEN") return;
-  if (!window.confirm("Close betting for this event now? Farmers will no longer be able to place predictions.")) {
-    return;
-  }
 
-  state.busy = true;
-  setBanner(null, "");
-  renderManagement();
+  openConfirmModal({
+    title: "Close betting for this event?",
+    warning: "Farmers will no longer be able to place predictions once betting is closed.",
+    confirmLabel: "Close betting",
+    onConfirm: async () => {
+      state.busy = true;
+      setBanner(null, "");
+      renderManagement();
 
-  try {
-    const updated = await closeEvent(state.eventId);
-    state.event = updated?.id ? updated : await getEvent(state.eventId);
-    setBanner("success", "Betting closed. Tap a winning option card to resolve this event.");
-  } catch (err) {
-    setBanner("error", err?.code === "CONFLICT" ? "Event is already closed or resolved." : err?.message || "Could not close event.");
-  }
+      try {
+        const updated = await closeEvent(state.eventId);
+        state.event = updated?.id ? updated : await getEvent(state.eventId);
+        setBanner("success", "Betting closed. Tap a winning option card to resolve this event.");
+      } catch (err) {
+        setBanner(
+          "error",
+          err?.code === "CONFLICT"
+            ? "Event is already closed or resolved."
+            : err?.message || "Could not close event."
+        );
+      }
 
-  state.busy = false;
-  renderSummary();
-  renderOptions();
-  renderManagement();
+      state.busy = false;
+      renderSummary();
+      renderOptions();
+      renderManagement();
+    },
+  });
 }
 
-async function handleResolveEvent() {
+function handleResolveEvent() {
   if (state.busy || !state.event || state.event.status !== "CLOSED" || !state.selectedOptionId) return;
 
   const chosen = state.event.options.find((o) => o.id === state.selectedOptionId);
-  const ok = window.confirm(
-    `Resolve this event with winning outcome "${chosen?.label || state.selectedOptionId}"? Points will be distributed immediately and this cannot be undone.`
-  );
-  if (!ok) return;
+  openConfirmModal({
+    title: "Resolve event & distribute points?",
+    detailLabel: "Winning option",
+    detailValue: chosen?.label || state.selectedOptionId,
+    warning: "Points will be distributed immediately to winners. This action cannot be undone.",
+    confirmLabel: "Resolve event",
+    onConfirm: async () => {
+      state.busy = true;
+      setBanner(null, "");
+      renderManagement();
 
-  state.busy = true;
-  setBanner(null, "");
-  renderManagement();
+      try {
+        const res = await resolveEvent(state.eventId, state.selectedOptionId);
+        state.settlement = res?.settlement ?? null;
+        state.event = res?.event?.id ? res.event : await getEvent(state.eventId);
+        setBanner("success", "Event resolved and payouts settled.");
+        await loadBets(true);
+      } catch (err) {
+        const msg =
+          err?.code === "CONFLICT"
+            ? "This event is already resolved."
+            : err?.message || "Could not resolve event.";
+        setBanner("error", msg);
+      }
 
-  try {
-    const res = await resolveEvent(state.eventId, state.selectedOptionId);
-    state.settlement = res?.settlement ?? null;
-    state.event = res?.event?.id ? res.event : await getEvent(state.eventId);
-    setBanner("success", "Event resolved and payouts settled.");
-    await loadBets(true);
-  } catch (err) {
-    const msg =
-      err?.code === "CONFLICT"
-        ? "This event is already resolved."
-        : err?.message || "Could not resolve event.";
-    setBanner("error", msg);
-  }
-
-  state.busy = false;
-  renderSummary();
-  renderOptions();
-  renderSettlement();
-  renderManagement();
+      state.busy = false;
+      renderSummary();
+      renderOptions();
+      renderSettlement();
+      renderManagement();
+    },
+  });
 }
 
-async function handleCancelSubmit(e) {
+function handleCancelSubmit(e) {
   e.preventDefault();
   if (state.busy || !state.event) return;
 
@@ -366,70 +433,94 @@ async function handleCancelSubmit(e) {
   errEl.textContent = "";
   errEl.hidden = true;
 
-  if (!window.confirm("Cancel this event and refund every bet? This cannot be undone.")) {
-    return;
-  }
+  openConfirmModal({
+    title: "Cancel event & refund bets?",
+    detailLabel: "Reason",
+    detailValue: reason,
+    warning: "All active predictions on this event will be refunded. This action cannot be undone.",
+    confirmLabel: "Cancel event",
+    danger: true,
+    onConfirm: async () => {
+      state.busy = true;
+      setBanner(null, "");
+      renderManagement();
 
-  state.busy = true;
-  setBanner(null, "");
-  renderManagement();
+      try {
+        const res = await cancelEvent(state.eventId, reason);
+        state.event = res?.event?.id ? res.event : await getEvent(state.eventId);
+        $("cancel-form").hidden = true;
+        setBanner("success", "Event cancelled and all bets refunded.");
+        await loadBets(true);
+      } catch (err) {
+        const msg =
+          err?.code === "CONFLICT"
+            ? "This event is already resolved or cancelled."
+            : err?.message || "Could not cancel event.";
+        setBanner("error", msg);
+      }
 
-  try {
-    const res = await cancelEvent(state.eventId, reason);
-    state.event = res?.event?.id ? res.event : await getEvent(state.eventId);
-    $("cancel-form").hidden = true;
-    setBanner("success", "Event cancelled and all bets refunded.");
-    await loadBets(true);
-  } catch (err) {
-    const msg =
-      err?.code === "CONFLICT"
-        ? "This event is already resolved or cancelled."
-        : err?.message || "Could not cancel event.";
-    setBanner("error", msg);
-  }
-
-  state.busy = false;
-  renderSummary();
-  renderOptions();
-  renderManagement();
+      state.busy = false;
+      renderSummary();
+      renderOptions();
+      renderManagement();
+    },
+  });
 }
 
 function bind() {
-  $("page-retry").addEventListener("click", () => {
+  $("page-retry-btn")?.addEventListener("click", () => {
     loadEvent();
     loadBets(true);
   });
 
-  $("close-btn").addEventListener("click", handleCloseEvent);
+  $("close-btn")?.addEventListener("click", handleCloseEvent);
 
-  $("choose-btn").addEventListener("click", () => {
+  $("choose-btn")?.addEventListener("click", () => {
     if (!state.event || state.event.status !== "CLOSED") return;
     state.choosingWinner = true;
-    $("pool-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("pool-card")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const firstRadio = document.querySelector(".evd-opt-radio");
     if (firstRadio) firstRadio.focus();
   });
 
-  $("resolve-btn").addEventListener("click", handleResolveEvent);
+  $("resolve-btn")?.addEventListener("click", handleResolveEvent);
 
-  $("cancel-toggle-btn").addEventListener("click", () => {
-    $("cancel-form").hidden = !$("cancel-form").hidden;
-    if (!$("cancel-form").hidden) $("cancel-reason-input").focus();
+  $("cancel-toggle-btn")?.addEventListener("click", () => {
+    const form = $("cancel-form");
+    if (!form) return;
+    form.hidden = !form.hidden;
+    if (!form.hidden) $("cancel-reason-input")?.focus();
   });
 
-  $("cancel-abort-btn").addEventListener("click", () => {
-    $("cancel-form").hidden = true;
-    $("err-cancel-reason").hidden = true;
+  $("cancel-abort-btn")?.addEventListener("click", () => {
+    const form = $("cancel-form");
+    if (form) form.hidden = true;
+    const errEl = $("err-cancel-reason");
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.hidden = true;
+    }
   });
 
-  $("cancel-form").addEventListener("submit", handleCancelSubmit);
+  $("cancel-form")?.addEventListener("submit", handleCancelSubmit);
 
-  $("bets-status-filter").addEventListener("change", (e) => {
+  $("confirm-modal-proceed")?.addEventListener("click", async () => {
+    const fn = pendingAction;
+    closeConfirmModal();
+    if (typeof fn === "function") await fn();
+  });
+
+  $("confirm-modal-cancel")?.addEventListener("click", closeConfirmModal);
+  $("confirm-modal")?.addEventListener("click", (e) => {
+    if (e.target === $("confirm-modal")) closeConfirmModal();
+  });
+
+  $("bets-status-filter")?.addEventListener("change", (e) => {
     state.betsStatus = e.target.value;
     loadBets(true);
   });
 
-  $("bets-more-btn").addEventListener("click", () => loadBets(false));
+  $("bets-more-btn")?.addEventListener("click", () => loadBets(false));
 }
 
 function init() {
