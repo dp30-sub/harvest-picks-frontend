@@ -1,31 +1,43 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { formatDate } from "../../shared/js/format.js";
+import { formatDate, formatPoints } from "../../shared/js/format.js";
 import { orderPill } from "../../shared/js/status.js";
 import { listMyOrders } from "../../api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { orders: [], nextCursor: null, loadingMore: false };
+const state = { orders: [], nextCursor: null, loadingMore: false, initialPainted: false };
 
 function orderSummary(o) {
-  return o.items.map((i) => `${i.name} x${i.quantity}`).join(", ");
+  return o.items.map((i) => `${i.name} × ${i.quantity}`).join(", ");
 }
 
-function orderCard(o) {
+function orderCard(o, index, animate = false) {
   const card = document.createElement("div");
-  card.className = "card status-card";
+  card.className = `card status-card tap-card${animate ? " enter-fade" : ""}`;
+  if (animate) {
+    card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
+  }
+
   const title = document.createElement("span");
   title.className = "status-card__title";
   title.textContent = orderSummary(o);
+
   const meta = document.createElement("span");
   meta.className = "status-card__meta text-muted";
-  meta.textContent = `${o.totalPoints} AP · ${formatDate(o.createdAt)}`;
+  meta.textContent = `${formatPoints(o.totalPoints)} · ${formatDate(o.createdAt)}`;
+
   card.append(title, orderPill(o.status), meta); // the pill always carries text
   return card;
 }
 
-function renderOrders() {
-  $("order-list").replaceChildren(...state.orders.map(orderCard));
+function renderOrders({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  if (state.orders.length > 0) {
+    state.initialPainted = true;
+  }
+  $("order-list").replaceChildren(
+    ...state.orders.map((o, i) => orderCard(o, i, shouldAnimate)),
+  );
   $("more-wrap").hidden = !state.nextCursor;
 }
 
@@ -50,7 +62,7 @@ async function loadOrders(reset = true) {
     $("retry-btn").hidden = false;
   }
   state.loadingMore = false;
-  renderOrders();
+  renderOrders({ animate: reset });
 }
 
 function bind() {
@@ -60,7 +72,7 @@ function bind() {
 
 function init() {
   if (!requireRole("FARMER")) return;
-  mountFarmerShell("shop"); // TODO: confirm the active tab key (see note below)
+  mountFarmerShell("shop");
   bind();
   loadOrders(true);
 }
