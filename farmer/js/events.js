@@ -12,9 +12,6 @@ const EMPTY = { OPEN: "No open events right now.", CLOSED: "No closed events.", 
 const state = { status: "OPEN", events: [], nextCursor: null, loading: false };
 let seq = 0; // ignores stale answers when the farmer switches filters quickly
 
-// Pill: label from bettingOpen (not status): an OPEN event past its closing time is already closed to bets.
-
-
 // Display only: a countdown label, no money math.
 function closesIn(e) {
   const ms = new Date(e.closesAt) - Date.now();
@@ -34,7 +31,12 @@ async function loadEvents(reset = true) {
   $("retry-btn").hidden = true;
   $("empty-state").hidden = true;
   $("list-state").textContent = "Loading…";
-  if (reset) { state.events = []; state.nextCursor = null; renderEvents(); }
+  if (reset) {
+    state.events = [];
+    state.nextCursor = null;
+    $("more-wrap").hidden = true;
+    renderEvents();
+  }
   try {
     const res = await listEvents({ limit: 10, status: state.status, cursor: reset ? undefined : state.nextCursor });
     if (mine !== seq) return; // stale answer
@@ -54,10 +56,11 @@ async function loadEvents(reset = true) {
 }
 
 // 3. RENDER (user text only through textContent)
-function eventCard(e) {
+function eventCard(e, index) {
   const card = document.createElement("a");
-  card.className = "card status-card event-card";
+  card.className = "card status-card event-card tap-card enter-fade";
   card.href = `event-detail.html?id=${encodeURIComponent(e.id)}`;
+  card.style.animationDelay = `${Math.min(index, 5) * 30}ms`;
   const title = document.createElement("span");
   title.className = "status-card__title";
   title.textContent = e.question;
@@ -69,10 +72,12 @@ function eventCard(e) {
 }
 
 function renderEvents() {
-  $("event-list").replaceChildren(...state.events.map(eventCard));
+  $("event-list").replaceChildren(...state.events.map((e, i) => eventCard(e, i)));
   $("more-wrap").hidden = !state.nextCursor;
-  document.querySelectorAll(".seg__btn").forEach((b) =>
-    b.setAttribute("aria-pressed", String(b.dataset.status === state.status)));
+  document.querySelectorAll(".seg__btn").forEach((b) => {
+    b.classList.add("tap-pill");
+    b.setAttribute("aria-pressed", String(b.dataset.status === state.status));
+  });
 }
 
 // 4. BIND (one delegated listener for the filter)

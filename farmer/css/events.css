@@ -4,6 +4,25 @@
   text-decoration: none;
 }
 
+.tap-card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 110ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.tap-card:hover {
+  border-color: var(--color-primary);
+}
+
+.tap-card:active {
+  transform: scale(0.985);
+  background: var(--color-primary-pale);
+}
+
+.enter-fade {
+  animation: hp-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 .event-card:focus-visible,
 .seg__btn:focus-visible {
   outline: 2px solid var(--color-primary);
@@ -22,7 +41,8 @@
   margin: 0 0 var(--space-4);
 }
 
-.seg__btn {
+.seg__btn,
+.tap-pill {
   flex: 1;
   min-height: 40px;
   border-radius: var(--radius-pill);
@@ -33,10 +53,39 @@
   background: var(--color-surface);
   color: var(--color-muted);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 100ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.tap-pill:active,
+.seg__btn:active {
+  transform: scale(0.96);
 }
 
 .seg__btn[aria-pressed="true"] {
   background: var(--color-primary-pale);
   color: var(--color-primary);
   border-color: var(--color-primary);
+}
+
+@keyframes hp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-fade {
+    animation: none;
+  }
+  .tap-card,
+  .tap-pill,
+  .seg__btn {
+    transition: none;
+  }
 }

@@ -46,7 +46,8 @@ async function loadMyEventPrediction() {
 }
 
 async function load() {
-  state.loading = true; state.error = "";
+  state.loading = true;
+  state.error = "";
   renderPage();
   try {
     state.event = await getEvent(eventId);
@@ -150,6 +151,7 @@ function renderPage() {
   const e = state.event;
   $("event-body").hidden = !e;
   if (!e) return;
+  $("event-body").classList.add("enter-fade");
   $("q-pill").replaceChildren(eventPill(e));
   $("q-closes").textContent = `${e.bettingOpen ? "Closes" : "Closed"} ${formatDateTime(e.closesAt)}`;
   $("q-text").textContent = e.question;
@@ -176,7 +178,7 @@ function renderPage() {
 function optionRow(o) {
   const e = state.event;
   const row = document.createElement("label");
-  row.className = `opt${o.id === state.optionId ? " opt--selected" : ""}${e.bettingOpen ? "" : " opt--locked"}`;
+  row.className = `opt${e.bettingOpen ? " tap-card" : " opt--locked"}${o.id === state.optionId ? " opt--selected" : ""}`;
   const input = document.createElement("input");
   input.type = "radio"; input.name = "option"; input.value = o.id;
   input.className = "opt__radio";
