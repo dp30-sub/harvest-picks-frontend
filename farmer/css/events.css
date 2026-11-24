@@ -16,33 +16,36 @@
 
 .seg {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  max-width: 420px;
   margin: 0 0 var(--space-4);
 }
 
 .seg__btn {
-  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 40px;
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-primary);
   font: inherit;
   font-size: var(--text-small);
   font-weight: var(--weight-label);
-  border: var(--border);
-  background: var(--color-surface);
-  color: var(--color-muted);
   cursor: pointer;
 }
 
 .seg__btn:hover {
   border-color: var(--color-primary);
-  background: #f7fbf8;
+  background: var(--color-primary-pale);
 }
 
 .seg__btn[aria-pressed="true"] {
   background: var(--color-primary-pale);
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   border-color: var(--color-primary);
 }
 

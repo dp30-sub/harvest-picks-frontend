@@ -272,6 +272,7 @@ function renderFilters() {
 }
 
 // The card has no button: the whole card opens the product info modal.
+// The card has no button: the whole card opens the product info modal.
 function renderCard(item, index) {
   const { inCart, stockQty, outOfStock } = itemFlags(item);
 
@@ -311,7 +312,6 @@ function renderCard(item, index) {
   } else if (stockQty <= LOW_STOCK) {
     foot.append(el("p", "shop-card__stock shop-card__stock--low", `Only ${stockQty} left`));
   }
-  if (inCart > 0) foot.append(el("p", "shop-card__incart", `In cart: ${inCart}`));
 
   card.append(foot);
   return card;
