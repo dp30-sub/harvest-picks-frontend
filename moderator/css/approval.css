@@ -597,3 +597,34 @@ textarea.input {
   font-weight: 700;
   color: var(--color-text, #1c2a21);
 }
+
+.panel__head--wrap {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.panel__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.input--sm {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+.table-scroll {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.table-scroll .table thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 var(--color-border, #e1e7dd);
+}

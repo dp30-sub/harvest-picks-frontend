@@ -18,12 +18,34 @@ const state = {
   entries: [],
   nextCursor: null,
   direction: "ALL",
+  dateRange: "ALL",
   historyLoading: false,
   topups: [],
   topupStatus: "ALL",
   topupsLoading: false,
   busyTopupIds: new Set(),
 };
+function matchesDateRange(isoDate, range) {
+  if (range === "ALL") return true;
+  const ts = new Date(isoDate).getTime();
+  if (!Number.isFinite(ts)) return true;
+
+  const now = new Date();
+  if (range === "TODAY") {
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return ts >= startOfDay;
+  }
+  const days = range === "7D" ? 7 : 30;
+  const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000;
+  return ts >= cutoff;
+}
+
+function matchesEntry(entry) {
+  const dirOk = state.direction === "ALL" || entry.direction === state.direction;
+  const dateOk = matchesDateRange(entry.date, state.dateRange);
+  return dirOk && dateOk;
+}
+
 
 function showBanner(kind, text) {
   const el = $("action-banner");
@@ -68,10 +90,8 @@ function renderHistory() {
   $("kpi-in").textContent = `+${formatPoints(totalIn)}`;
   $("kpi-out").textContent = `−${formatPoints(totalOut)}`;
 
-  const visible =
-    state.direction === "ALL"
-      ? state.entries
-      : state.entries.filter((e) => e.direction === state.direction);
+  const hasFilter = state.direction !== "ALL" || state.dateRange !== "ALL";
+  const visible = hasFilter ? state.entries.filter(matchesEntry) : state.entries;
 
   $("history-rows").replaceChildren(
     ...visible.map((e) => {
@@ -99,12 +119,15 @@ function renderHistory() {
   const loadedCount = state.entries.length;
   if (!loadedCount) {
     $("history-state").textContent = "No ledger entries recorded yet.";
-  } else if (state.direction === "ALL") {
+  } else if (!hasFilter) {
     $("history-state").textContent =
       `Showing ${loadedCount} entr${loadedCount === 1 ? "y" : "ies"}${state.nextCursor ? " (more available)" : ""}`;
+  } else if (visible.length === 0) {
+    $("history-state").textContent =
+      `0 matches in ${loadedCount} loaded entr${loadedCount === 1 ? "y" : "ies"}${state.nextCursor ? " — click Load more to check older entries" : ""}`;
   } else {
     $("history-state").textContent =
-      `Showing ${visible.length} of ${loadedCount} loaded entr${loadedCount === 1 ? "y" : "ies"}${state.nextCursor ? " (load more to search older entries)" : ""}`;
+      `Showing ${visible.length} of ${loadedCount} loaded entr${loadedCount === 1 ? "y" : "ies"}${state.nextCursor ? " (load more for older entries)" : ""}`;
   }
 
   $("history-more").hidden = !state.nextCursor;
@@ -277,8 +300,8 @@ async function handleTopupAction(topup, action) {
 
 function bind() {
   $("refresh-btn").addEventListener("click", loadAll);
-  $("direction-filter").addEventListener("change", (e) => {
-    state.direction = e.target.value;
+  $("date-filter")?.addEventListener("change", (e) => {
+    state.dateRange = e.target.value;
     renderHistory();
   });
   $("topup-status-filter").addEventListener("change", (e) => {
@@ -286,6 +309,7 @@ function bind() {
     loadTopups();
   });
   $("history-more").addEventListener("click", () => loadHistory(false));
+  
 }
 
 function init() {

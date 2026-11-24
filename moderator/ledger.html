@@ -55,35 +55,44 @@
           <span class="stat__sub">Auto-shortfall pending</span>
         </div>
       </section>
-
-      <section class="panel" aria-labelledby="history-title">
-        <div class="panel__head">
+<section class="panel" aria-labelledby="history-title">
+        <div class="panel__head panel__head--wrap">
           <div>
             <h2 id="history-title" class="card__title">Fund ledger entries</h2>
             <span id="history-state" class="muted" aria-live="polite"></span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px">
+          <div class="panel__filters">
+            <label for="date-filter" class="muted">Period</label>
+            <select id="date-filter" class="input input--sm" style="width:auto">
+              <option value="ALL">All dates</option>
+              <option value="TODAY">Today</option>
+              <option value="7D">Last 7 days</option>
+              <option value="30D">Last 30 days</option>
+            </select>
+
             <label for="direction-filter" class="muted">Direction</label>
-            <select id="direction-filter" class="input" style="width:auto">
+            <select id="direction-filter" class="input input--sm" style="width:auto">
               <option value="ALL">All (IN &amp; OUT)</option>
               <option value="IN">Inflows only (IN)</option>
               <option value="OUT">Outflows only (OUT)</option>
             </select>
           </div>
         </div>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Description</th>
-              <th>Amount</th>
-              <th>Balance after</th>
-              <th>By</th>
-            </tr>
-          </thead>
-          <tbody id="history-rows"></tbody>
-        </table>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Balance after</th>
+                <th>By</th>
+              </tr>
+            </thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
         <div class="panel__foot">
           <button id="history-more" class="btn btn--ghost btn--sm" type="button" hidden>Load more</button>
         </div>
