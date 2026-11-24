@@ -1,26 +1,7 @@
-/* Reuses .card, .status-card, .pill from shared CSS. Only events-specific rules live here. */
+/* Reuses .card, .status-card, .pill, .tap-card, .tap-pill, .enter-fade from farmer.css. */
 .event-card {
   color: inherit;
   text-decoration: none;
-}
-
-.tap-card {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: transform 110ms ease, border-color 150ms ease, background-color 150ms ease;
-}
-
-.tap-card:hover {
-  border-color: var(--color-primary);
-}
-
-.tap-card:active {
-  transform: scale(0.985);
-  background: var(--color-primary-pale);
-}
-
-.enter-fade {
-  animation: hp-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .event-card:focus-visible,
@@ -41,8 +22,7 @@
   margin: 0 0 var(--space-4);
 }
 
-.seg__btn,
-.tap-pill {
+.seg__btn {
   flex: 1;
   min-height: 40px;
   border-radius: var(--radius-pill);
@@ -53,13 +33,11 @@
   background: var(--color-surface);
   color: var(--color-muted);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 100ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.tap-pill:active,
-.seg__btn:active {
-  transform: scale(0.96);
+.seg__btn:hover {
+  border-color: var(--color-primary);
+  background: #f7fbf8;
 }
 
 .seg__btn[aria-pressed="true"] {
@@ -68,31 +46,17 @@
   border-color: var(--color-primary);
 }
 
-
 #list-state {
   text-align: center;
   padding: var(--space-3) 0;
 }
 
-@keyframes hp-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+#retry-btn {
+  align-self: center;
+  width: auto;
+  min-width: 120px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .enter-fade {
-    animation: none;
-  }
-  .tap-card,
-  .tap-pill,
-  .seg__btn {
-    transition: none;
-  }
+#retry-btn[hidden] {
+  display: none;
 }
-
