@@ -817,7 +817,7 @@ textarea.input {
 
 .amt--out {
   font-weight: 700;
-  color: var(--color-text, #16241c);
+  color: var(--color-error, #b23a3a);
 }
 
 .panel__head--wrap {
