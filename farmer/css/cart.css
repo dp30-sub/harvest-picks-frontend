@@ -1,5 +1,4 @@
-/* cart.css: cart page, item selection, stepper, order summary, review modal & confirmation code. Tokens only. */
-
+/* cart.css: cart page, item selection, order summary, review modal & confirmation code. */
 .cart-shell {
   display: flex;
   flex-direction: column;
@@ -110,7 +109,6 @@
   display: none;
 }
 
-/* Select-all toolbar */
 .cart-select-bar {
   display: flex;
   align-items: center;
@@ -129,7 +127,6 @@
   color: var(--color-muted);
 }
 
-/* Custom Harvest Picks checkbox */
 .cart-check {
   display: inline-flex;
   align-items: center;
@@ -204,7 +201,6 @@
   gap: var(--space-3);
 }
 
-/* One line: checkbox on left, initial thumbnail, compact item body + controls on right */
 .cart-line {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -326,37 +322,6 @@
   transform: scale(0.97);
 }
 
-/* Stepper: [-] 2 [+] */
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  border: var(--border);
-  border-radius: var(--radius-control);
-}
-
-.stepper__btn {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  background: none;
-  font-size: var(--text-body);
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.stepper__btn:disabled {
-  color: var(--color-muted);
-  cursor: not-allowed;
-}
-
-.stepper__qty {
-  min-width: 36px;
-  text-align: center;
-  font-weight: var(--weight-label);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ORDER SUMMARY card */
 .cart-summary {
   display: flex;
   flex-direction: column;
@@ -418,23 +383,6 @@
   color: var(--color-muted);
 }
 
-/* Review dialog slide-up */
-dialog[open].sheet {
-  animation: hp-sheet-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes hp-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Review sheet unified card: item list + totals + Balance after separator */
 .sheet__summary {
   display: flex;
   flex-direction: column;
@@ -507,7 +455,6 @@ dialog[open].sheet {
   color: var(--color-error);
 }
 
-/* One-time delivery code */
 .cart-code {
   display: flex;
   flex-direction: column;
@@ -552,8 +499,7 @@ dialog[open].sheet {
   .cart-notice,
   .cart-check__box,
   .cart-line,
-  .cart-line__remove,
-  dialog[open].sheet {
+  .cart-line__remove {
     animation: none;
     transition: none;
   }
