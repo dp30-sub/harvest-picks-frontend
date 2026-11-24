@@ -10,29 +10,30 @@ const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
 
 // Frontend category definitions (kept client-side until backend maps categories to IDs).
 // Crops, vegetables, and fruits are grouped together under "crops-produce".
+
+// Frontend category definitions (kept client-side until backend maps categories to IDs).
 const CATEGORIES = [
   {
-    key: "dairy-product",
-    label: "Dairy product",
-    pattern: /\b(dairy|milk|cheese|yogurt|butter|cream|gatas|keso|egg|eggs|itlog)\b/i,
+    key: "grains",
+    label: "Grains",
+    pattern: /\b(grain|grains|rice|palay|bigas|corn|mais|wheat|oat|oats|barley|sorghum|millet|cereal)\b/i,
   },
   {
-    key: "meat",
-    label: "Meat",
-    pattern: /\b(meat|pork|beef|chicken|poultry|fish|tilapia|bangus|hog|pig|karne|baboy|manok|isda)\b/i,
+    key: "vegetables",
+    label: "Vegetables",
+    pattern: /\b(vegetable|vegetables|gulay|tomato|kamatis|eggplant|talong|okra|sitaw|squash|kalabasa|cabbage|repolyo|pechay|kangkong|ampalaya|carrot|onion|sibuyas|garlic|bawang|potato|patatas|pepper|sili|lettuce|spinach|radish|labanos)\b/i,
   },
   {
-    key: "crops-produce",
-    label: "Crops, vegetables & fruits",
-    pattern: /\b(crop|crops|vegetable|vegetables|fruit|fruits|seed|seeds|rice|corn|grain|tomato|eggplant|talong|okra|sitaw|kalabasa|kamatis|gulay|mango|banana|saging|papaya|citrus|calamansi|prutas)\b/i,
+    key: "fruits",
+    label: "Fruits",
+    pattern: /\b(fruit|fruits|prutas|mango|mangga|banana|saging|papaya|citrus|calamansi|pineapple|pinya|watermelon|pakwan|melon|guava|bayabas|avocado|pomelo|suha|coconut|niyog|orange|apple|grape|grapes)\b/i,
   },
   {
-    key: "farming-equipment",
-    label: "Farming equipment",
-    pattern: /\b(fertilizer|compost|urea|trowel|shovel|sprayer|hose|rake|boots|gloves|tool|tools|equipment|sack|pack)\b/i,
+    key: "seeds",
+    label: "Seeds",
+    pattern: /\b(seed|seeds|binhi|seedling|seedlings|punla|hybrid|germination|kernel|kernels)\b/i,
   },
 ];
-
 function loadCategoryMap() {
   try {
     const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
@@ -48,10 +49,14 @@ function inferCategoryKey(item) {
   return hit ? hit.key : "";
 }
 
+const VALID_CATEGORY_KEYS = new Set(CATEGORIES.map((c) => c.key));
+
 function resolveCategoryKey(item, map) {
-  if (item?.id && map[item.id]) return map[item.id];
+  const saved = item?.id ? map[item.id] : "";
+  if (saved && VALID_CATEGORY_KEYS.has(saved)) return saved;
   return inferCategoryKey(item) || "other";
 }
+
 
 const state = {
   status: "loading",
