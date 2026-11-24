@@ -26,6 +26,7 @@ const state = {
   submitting: false,
   estimateTimer: null,
   estimateSeq: 0,
+  initialPainted: false,
 };
 
 function renderCrops() {
@@ -160,9 +161,12 @@ function scheduleEstimate() {
   }, ESTIMATE_DEBOUNCE_MS);
 }
 
-function depositItemCard(d) {
+function depositItemCard(d, index, animate = false) {
   const card = document.createElement("div");
-  card.className = "card status-card";
+  card.className = `card status-card${animate ? " enter-fade" : ""}`;
+  if (animate) {
+    card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
+  }
 
   const title = document.createElement("span");
   title.className = "status-card__title";
@@ -183,9 +187,17 @@ function depositItemCard(d) {
   return card;
 }
 
-function renderDeposits() {
+function renderDeposits({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  if (state.deposits.length > 0) {
+    state.initialPainted = true;
+  }
   const list = $("deposit-list");
-  if (list) list.replaceChildren(...state.deposits.map(depositItemCard));
+  if (list) {
+    list.replaceChildren(
+      ...state.deposits.map((d, i) => depositItemCard(d, i, shouldAnimate)),
+    );
+  }
   const moreWrap = $("more-wrap");
   if (moreWrap) moreWrap.hidden = !state.nextCursor;
 }
@@ -234,7 +246,7 @@ async function loadDeposits(reset = true) {
     setText("list-state", err.message || "Could not load your deposits.");
   } finally {
     state.loadingMore = false;
-    renderDeposits();
+    renderDeposits({ animate: reset });
   }
 }
 
@@ -283,7 +295,7 @@ async function handleConfirmSubmit() {
     if (created) {
       state.deposits = [created, ...state.deposits.filter((d) => d.id !== created.id)];
       setText("list-state", "");
-      renderDeposits();
+      renderDeposits({ animate: true });
     } else {
       await loadDeposits(true);
     }

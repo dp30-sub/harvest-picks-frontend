@@ -6,7 +6,7 @@ import { betPill } from "../../shared/js/status.js";
 import { listMyBets } from "../../api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { predictions: [], nextCursor: null, loadingMore: false };
+const state = { predictions: [], nextCursor: null, loadingMore: false, initialPainted: false };
 
 function textEl(tag, className, text) {
   const n = document.createElement(tag);
@@ -76,10 +76,13 @@ function closeTicketModal() {
   else modal.removeAttribute("open");
 }
 
-function predictionCard(p) {
+function predictionCard(p, index, animate = false) {
   const card = document.createElement("button");
   card.type = "button";
-  card.className = "card status-card card--interactive";
+  card.className = `card status-card card--interactive tap-card${animate ? " enter-fade" : ""}`;
+  if (animate) {
+    card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
+  }
   card.style.width = "100%";
   card.style.textAlign = "left";
   card.style.font = "inherit";
@@ -96,8 +99,14 @@ function predictionCard(p) {
   return card;
 }
 
-function renderPredictions() {
-  $("prediction-list").replaceChildren(...state.predictions.map(predictionCard));
+function renderPredictions({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  if (state.predictions.length > 0) {
+    state.initialPainted = true;
+  }
+  $("prediction-list").replaceChildren(
+    ...state.predictions.map((p, i) => predictionCard(p, i, shouldAnimate)),
+  );
   $("more-wrap").hidden = !state.nextCursor;
 }
 
@@ -121,7 +130,7 @@ async function loadPredictions(reset = true) {
     $("retry-btn").hidden = false;
   }
   state.loadingMore = false;
-  renderPredictions();
+  renderPredictions({ animate: reset });
 }
 
 function bind() {

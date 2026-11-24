@@ -24,16 +24,16 @@
           <p class="text-muted">Predictions you have placed with AgriPoints.</p>
         </div>
 
-        <section class="section" aria-labelledby="list-label">
+        <section class="section enter-fade" aria-labelledby="list-label">
           <h2 class="label" id="list-label">Predictions</h2>
           <div id="prediction-list" class="stack"></div>
-          <p id="list-state" class="text-muted" aria-live="polite"></p>
-          <p id="empty-state" class="text-muted" hidden>
+          <p id="list-state" class="text-muted predictions-state" aria-live="polite"></p>
+          <p id="empty-state" class="text-muted predictions-state enter-fade" hidden>
             No predictions yet. <a href="events.html">Browse events</a>
           </p>
-          <button id="retry-btn" class="btn btn--outline" type="button" hidden>Try again</button>
+          <button id="retry-btn" class="btn btn--outline tap-pill" type="button" hidden>Try again</button>
           <div class="load-more" id="more-wrap" hidden>
-            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+            <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>
           </div>
         </section>
       </main>
@@ -42,7 +42,7 @@
         <div class="sheet__view">
           <div class="tk-sheet-head">
             <h2 id="ticket-title" class="sheet__title">Prediction ticket</h2>
-            <button id="ticket-x" class="tk-close-x" type="button" aria-label="Close receipt">✕</button>
+            <button id="ticket-x" class="tk-close-x tap-pill" type="button" aria-label="Close receipt">✕</button>
           </div>
 
           <div id="ticket-outcome" class="alert" role="status" hidden></div>
@@ -60,7 +60,7 @@
             <dt>Date</dt><dd id="tk-date"></dd>
           </dl>
 
-          <button id="ticket-close" class="btn btn--primary btn--block" type="button">Close</button>
+          <button id="ticket-close" class="btn btn--primary btn--block tap-pill" type="button">Close</button>
         </div>
       </dialog>
 

@@ -21,14 +21,18 @@ const formatShortDate = (iso) => {
   }
 };
 
-const skeletonLines = () =>
-  [1, 2, 3].map((n) => el("div", `skeleton ai-brief__line ai-brief__line--${n}`));
+function triggerEnterFade(node) {
+  if (!node) return;
+  node.classList.remove("enter-fade");
+  void node.offsetWidth;
+  node.classList.add("enter-fade");
+}
 
 export async function mountAiBrief(eventId, question) {
   const root = document.getElementById("ai-brief-root");
   if (!root) return;
 
-  const section = el("section", "card ai-brief");
+  const section = el("section", "card ai-brief enter-fade");
   section.setAttribute("aria-labelledby", "ai-title");
 
   const head = el("div", "ai-brief__head");
@@ -46,7 +50,7 @@ export async function mountAiBrief(eventId, question) {
   status.setAttribute("aria-live", "polite");
 
   const disclaimer = el("p", "ai-brief__disclaimer", "AI analysis is informational, not a guarantee.");
-  const btn = el("button", "btn btn--primary ai-brief__btn", "Generate brief");
+  const btn = el("button", "btn btn--primary ai-brief__btn tap-pill", "Generate brief");
   btn.type = "button";
 
   section.append(head, status, body, disclaimer, btn);
@@ -110,6 +114,7 @@ export async function mountAiBrief(eventId, question) {
     riskRow.append(el("span", "ai-brief__section-label", "RISK LEVEL"), riskPill);
 
     body.replaceChildren(devLabel, ul, sentRow, bar, riskRow);
+    triggerEnterFade(body);
   }
 
   function show(state, data) {
@@ -129,15 +134,17 @@ export async function mountAiBrief(eventId, question) {
         el("p", "errbox__sub", "Press Generate brief to create a summary from today's events.")
       );
       body.replaceChildren(empty);
-      btn.className = "btn btn--primary ai-brief__btn";
+      btn.className = "btn btn--primary ai-brief__btn tap-pill";
       btn.textContent = "Generate brief";
     } else if (state === "generating") {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Generating…";
-      statusPill.className = "pill ai-brief__pill";
-      status.textContent = "Analyzing market signals…";
-      body.replaceChildren(...skeletonLines());
+      statusPill.className = "pill ai-brief__pill ai-brief__pill--generating";
+      status.textContent = "";
+      const loading = el("p", "text-muted ai-brief__loading", "Loading…");
+      body.replaceChildren(loading);
       body.setAttribute("aria-busy", "true");
+      triggerEnterFade(body);
       btn.textContent = "Generating…";
     } else if (state === "failed") {
       clearTimeout(cooldownTimer);
@@ -154,14 +161,15 @@ export async function mountAiBrief(eventId, question) {
           el("p", "errbox__sub", data?.message || "Your request didn't go through.")
         );
         body.replaceChildren(err);
+        triggerEnterFade(body);
       }
-      btn.className = "btn btn--outline ai-brief__btn";
+      btn.className = "btn btn--outline ai-brief__btn tap-pill";
       btn.textContent = "Try again";
     } else {
       currentBrief = data;
       statusPill.textContent = "Generated";
       statusPill.className = "pill ai-brief__pill ai-brief__pill--generated";
-      btn.className = "btn btn--outline ai-brief__btn";
+      btn.className = "btn btn--outline ai-brief__btn tap-pill";
       renderGenerated(data);
       syncCooldown(data.generatedAt);
     }

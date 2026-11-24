@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="../shared/css/tokens.css" />
     <link rel="stylesheet" href="../shared/css/base.css" />
     <link rel="stylesheet" href="../shared/css/components.css" />
-    <!-- FIX I: the filename must match `ls shared/css` (layouts.css or layout.css) -->
     <link rel="stylesheet" href="../shared/css/layouts.css" />
     <link rel="stylesheet" href="css/farmer.css" />
     <link rel="stylesheet" href="css/deposit.css" />
@@ -25,7 +24,7 @@
           <p class="text-muted">Submit a crop for moderator verification.</p>
         </div>
 
-        <section class="deposit-form" aria-label="New deposit">
+        <section class="deposit-form enter-fade" aria-label="New deposit">
           <div class="field">
             <label class="field__label" for="crop">Crop type</label>
             <select id="crop" class="field__input" disabled>
@@ -35,7 +34,7 @@
 
           <div class="field">
             <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
-            <input id="qty" class="field__input" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="e.g. 25" aria-describedby="qty-error"  />
+            <input id="qty" class="field__input" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="e.g. 25" aria-describedby="qty-error" />
             <p id="qty-error" class="field__error" role="alert" hidden></p>
           </div>
 
@@ -49,21 +48,19 @@
           <p id="estimate-msg" class="text-muted" hidden></p>
           <p class="text-muted">Points are credited only after verification.</p>
 
-          <button id="review-btn" class="btn btn--primary btn--block" type="button" disabled>Review deposit</button>
+          <button id="review-btn" class="btn btn--primary btn--block tap-pill" type="button" disabled>Review deposit</button>
         </section>
 
-        <section class="section" aria-labelledby="list-label">
+        <section class="section enter-fade" aria-labelledby="list-label">
           <h2 class="label" id="list-label">My deposits</h2>
           <div id="deposit-list" class="stack"></div>
-          <!-- FIX J: announced by screen readers -->
-          <p id="list-state" class="text-muted" aria-live="polite"></p>
+          <p id="list-state" class="text-muted deposit-state" aria-live="polite"></p>
           <div class="load-more" id="more-wrap" hidden>
-            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+            <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>
           </div>
         </section>
       </main>
 
-      <!-- FIX K: labelled landmark -->
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
     </div>
 
@@ -77,8 +74,8 @@
       </dl>
       <p class="sheet__warning">Once submitted, a deposit can't be cancelled. Points are credited after a moderator verifies it.</p>
       <p id="m-error" class="alert alert--error" role="alert" hidden></p>
-      <button id="m-confirm" class="btn btn--primary btn--block" type="button">Confirm deposit</button>
-      <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back and edit</button>
+      <button id="m-confirm" class="btn btn--primary btn--block tap-pill" type="button">Confirm deposit</button>
+      <button id="m-edit" class="btn btn--outline btn--block tap-pill" type="button">Go back and edit</button>
     </dialog>
   </body>
 </html>

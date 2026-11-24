@@ -14,6 +14,12 @@
 .shop-notice:empty,
 #shop-state:empty {
   display: none;
+  
+}
+
+#shop-state {
+  text-align: center;
+  padding: var(--space-4) 0;
 }
 
 .sr-only {

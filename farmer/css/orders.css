@@ -7,3 +7,13 @@
   font-weight: 700;
   text-decoration: underline;
 }
+
+#list-state {
+  margin: 0;
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+#list-state:empty {
+  display: none;
+}

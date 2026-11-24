@@ -68,6 +68,12 @@
   border-color: var(--color-primary);
 }
 
+
+#list-state {
+  text-align: center;
+  padding: var(--space-3) 0;
+}
+
 @keyframes hp-enter {
   from {
     opacity: 0;
@@ -89,3 +95,4 @@
     transition: none;
   }
 }
+
