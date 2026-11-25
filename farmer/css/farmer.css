@@ -953,6 +953,12 @@ html:has(body.landing-page) {
 }
 
 /* ---------- dashboard and passbook ---------- */
+.passbook-loading {
+  margin: 0;
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+
 .page-head {
   display: flex;
   flex-direction: column;

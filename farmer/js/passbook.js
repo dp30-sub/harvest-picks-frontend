@@ -86,7 +86,7 @@ async function load(reset = true) {
 // 3. RENDER
 function ledgerList() {
   const ul = document.createElement("ul");
-  ul.className = "card ledger";
+  ul.className = "card ledger enter-fade";
   for (const e of state.entries) {
     const isIn = e.direction === "IN";
     const li = document.createElement("li");
@@ -111,7 +111,7 @@ function ledgerList() {
 
 function messageBox(text, { isError = false } = {}) {
   const box = document.createElement("div");
-  box.className = `card state${isError ? " state--error" : ""}`;
+  box.className = `card state enter-fade${isError ? " state--error" : ""}`;
   const p = document.createElement("p");
   p.textContent = text;
   box.append(p);
@@ -123,16 +123,15 @@ function render() {
   const slot = $("tx-slot");
 
   if (state.status === "loading") {
-    slot.replaceChildren(...[1, 2, 3].map(() => {
-      const sk = document.createElement("div");
-      sk.className = "skeleton skeleton--block";
-      return sk;
-    }));
+    const loading = document.createElement("p");
+    loading.className = "passbook-loading text-muted";
+    loading.textContent = "Loading…";
+    slot.replaceChildren(loading);
   } else if (state.status === "error") {
     const box = messageBox(state.message || "Could not load your passbook.", { isError: true });
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = "btn btn--outline";
+    retry.className = "btn btn--outline tap-pill";
     retry.textContent = "Try again";
     retry.addEventListener("click", () => load(true));
     box.append(retry);
@@ -140,7 +139,7 @@ function render() {
   } else if (state.status === "empty") {
     const box = messageBox("No transactions yet. Deposit crops to earn your first points.");
     const link = document.createElement("a");
-    link.className = "btn btn--outline";
+    link.className = "btn btn--outline tap-pill";
     link.href = "deposit.html";
     link.textContent = "Deposit crops";
     box.append(link);
