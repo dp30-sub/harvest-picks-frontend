@@ -199,7 +199,18 @@ function lineCard(line, index, animate = false) {
   const thumb = document.createElement("div");
   thumb.className = "cart-line__thumb";
   thumb.setAttribute("aria-hidden", "true");
-  thumb.textContent = initialFor(line.name);
+  const img = document.createElement("img");
+  img.className = "cart-line__img";
+  img.src = resolveItemImage({ id: line.itemId, name: line.name });
+  img.alt = "";
+  img.addEventListener("error", () => {
+    if (!img.src.endsWith("fallback.svg")) {
+      img.src = FALLBACK_ASSET;
+    } else {
+      thumb.replaceChildren(initialFor(line.name));
+    }
+  });
+  thumb.append(img);
 
   const body = document.createElement("div");
   body.className = "cart-line__body";

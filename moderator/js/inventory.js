@@ -5,6 +5,14 @@ import { formatPoints, formatDateTime } from "../../shared/js/format.js";
 import { orderPill } from "../../shared/js/status.js";
 import { listOrders, lookupOrderByToken, deliverOrder } from "../../api/barter.api.js";
 import { listItems, createItem, updateItem, restockItem } from "../../api/products.api.js";
+import {
+  SHOP_IMAGE_PRESETS,
+  FALLBACK_ASSET,
+  loadImageMap,
+  saveImageMap,
+  resolveItemImage,
+  fileToCompactDataUrl,
+} from "../../shared/js/item-media.js";
 
 const $ = (id) => document.getElementById(id);
 const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
@@ -69,6 +77,11 @@ function getItemCategoryLabel(item, map = loadCategoryMap()) {
   return CATEGORIES.find((c) => c.key === key)?.label || "Uncategorized";
 }
 
+function applyThumbSource(img, src) {
+  img.classList.toggle("is-photo", typeof src === "string" && src.startsWith("data:"));
+  img.src = src;
+}
+
 const state = {
   lookupToken: "",
   lookedUpOrder: null,
@@ -82,6 +95,7 @@ const state = {
   itemsLoading: false,
   addingItem: false,
   categoryMap: loadCategoryMap(),
+  imageMap: loadImageMap(),
 };
 
 function setBanner(type, msg) {
@@ -320,9 +334,54 @@ async function handleDeliverWithoutCode(order) {
 
 function renderItems() {
   state.categoryMap = loadCategoryMap();
+  state.imageMap = loadImageMap();
   const tbody = $("items-tbody");
   const rows = state.items.map((it) => {
     const tr = document.createElement("tr");
+    const catKey = getItemCategoryKey(it, state.categoryMap);
+
+    // Image preview + preset selector (client-side localStorage map)
+    const imgTd = document.createElement("td");
+    const thumbWrap = document.createElement("div");
+    thumbWrap.className = "inv-item-media";
+
+    const thumb = document.createElement("img");
+    thumb.className = "inv-item-thumb";
+    thumb.alt = "";
+    applyThumbSource(thumb, resolveItemImage(it, catKey, state.imageMap));
+    thumb.addEventListener("error", () => {
+      applyThumbSource(thumb, FALLBACK_ASSET);
+    });
+
+    const imgSelect = document.createElement("select");
+    imgSelect.className = "input inv-filter";
+    imgSelect.setAttribute("aria-label", `Image for ${it.name}`);
+    for (const p of SHOP_IMAGE_PRESETS) {
+      const opt = document.createElement("option");
+      opt.value = p.key;
+      opt.textContent = p.label;
+      imgSelect.append(opt);
+    }
+    const savedImg = state.imageMap[it.id] || "";
+    if (savedImg.startsWith("data:")) {
+      const customOpt = document.createElement("option");
+      customOpt.value = savedImg;
+      customOpt.textContent = "Custom upload";
+      imgSelect.append(customOpt);
+    }
+    imgSelect.value = savedImg;
+    imgSelect.addEventListener("change", () => {
+      if (imgSelect.value) {
+        state.imageMap[it.id] = imgSelect.value;
+      } else {
+        delete state.imageMap[it.id];
+      }
+      saveImageMap(state.imageMap);
+      applyThumbSource(thumb, resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap));
+    });
+
+    thumbWrap.append(thumb, imgSelect);
+    imgTd.append(thumbWrap);
 
     // Name + description
     const nameTd = document.createElement("td");
@@ -363,6 +422,9 @@ function renderItems() {
         delete state.categoryMap[it.id];
       }
       saveCategoryMap(state.categoryMap);
+      if (!state.imageMap[it.id]) {
+        applyThumbSource(thumb, resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap));
+      }
     });
     catTd.append(catSelect);
 
@@ -442,7 +504,7 @@ function renderItems() {
     form.append(qtyInput, restockBtn, visBtn);
     actTd.append(form);
 
-    tr.append(nameTd, catTd, priceTd, stockTd, visTd, actTd);
+    tr.append(imgTd, nameTd, catTd, priceTd, stockTd, visTd, actTd);
     return tr;
   });
 
@@ -478,6 +540,8 @@ async function handleAddItemSubmit(e) {
 
   const name = $("item-name").value.trim();
   const selectedCategory = $("item-category")?.value || "";
+  const presetImage = $("item-image-preset")?.value || "";
+  const imageFile = $("item-image-file")?.files?.[0] || null;
   const description = $("item-desc").value.trim();
   const priceRaw = $("item-price").value.trim();
   const stockRaw = $("item-stock").value.trim();
@@ -493,6 +557,15 @@ async function handleAddItemSubmit(e) {
   }
   if (!/^\d+$/.test(stockRaw) || !Number.isInteger(stockQuantity) || stockQuantity < 0) {
     return showError("Initial stock must be a whole number of 0 or more.");
+  }
+
+  let chosenImage = presetImage;
+  if (imageFile) {
+    try {
+      chosenImage = await fileToCompactDataUrl(imageFile);
+    } catch (imgErr) {
+      return showError(imgErr.message);
+    }
   }
 
   state.addingItem = true;
@@ -511,9 +584,17 @@ async function handleAddItemSubmit(e) {
         delete state.categoryMap[created.id];
       }
       saveCategoryMap(state.categoryMap);
+
+      if (chosenImage) {
+        state.imageMap[created.id] = chosenImage;
+      } else {
+        delete state.imageMap[created.id];
+      }
+      saveImageMap(state.imageMap);
     }
     $("add-item-form").reset();
     $("item-visible").checked = true;
+    updateFilePickerLabel();
     $("add-item-form").hidden = true;
     setBanner("success", `Added "${name}" to shop inventory.`);
     await loadItems();
@@ -527,6 +608,28 @@ async function handleAddItemSubmit(e) {
 }
 
 /* ---------- Wiring ---------- */
+
+function populateImagePresets() {
+  const presetSel = $("item-image-preset");
+  if (!presetSel) return;
+  presetSel.replaceChildren(
+    ...SHOP_IMAGE_PRESETS.map((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.key;
+      opt.textContent = p.label;
+      return opt;
+    }),
+  );
+}
+
+function updateFilePickerLabel() {
+  const fileInput = $("item-image-file");
+  const nameEl = $("item-image-file-name");
+  if (!fileInput || !nameEl) return;
+  const file = fileInput.files?.[0];
+  nameEl.textContent = file ? file.name : "No file chosen";
+  nameEl.classList.toggle("has-file", Boolean(file));
+}
 
 function bind() {
   $("lookup-form").addEventListener("submit", handleLookupSubmit);
@@ -543,7 +646,12 @@ function bind() {
     if (!$("add-item-form").hidden) $("item-name").focus();
   });
 
+  $("item-image-file")?.addEventListener("change", updateFilePickerLabel);
+
   $("cancel-add-item-btn").addEventListener("click", () => {
+    $("add-item-form").reset();
+    $("item-visible").checked = true;
+    updateFilePickerLabel();
     $("add-item-form").hidden = true;
     $("err-add-item").hidden = true;
   });
@@ -555,6 +663,8 @@ function bind() {
 function init() {
   if (!requireRole("MODERATOR")) return;
   mountModShell("inventory");
+  populateImagePresets();
+  updateFilePickerLabel();
   bind();
   loadOrders(true);
   loadItems();

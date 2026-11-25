@@ -504,3 +504,16 @@
     transition: none;
   }
 }
+
+
+.cart-line__thumb {
+  overflow: hidden;
+}
+
+.cart-line__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  display: block;
+}
