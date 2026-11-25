@@ -101,6 +101,13 @@ export function removeSelectedLines() {
   else write(remaining);
 }
 
+export function removeLinesById(ids) {
+  const sent = new Set(ids);
+  const remaining = read().filter((l) => !sent.has(l.itemId));
+  if (remaining.length === 0) clearCart();
+  else write(remaining);
+}
+
 export function clearCart() {
   try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
 }

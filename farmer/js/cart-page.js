@@ -14,7 +14,7 @@ import {
   setAllSelected,
   setQuantity,
   removeLine,
-  removeSelectedLines,
+  removeLinesById,
   clearCart,
   estimateTotal,
   toRequestItems,
@@ -447,6 +447,26 @@ function openReview() {
   $("review-modal").showModal();
 }
 
+// Turns a server error { code, message, details } into text the farmer can act on.
+function orderErrorMessage(err) {
+  const d = err.details ?? {};
+  switch (err.code) {
+    case "OUT_OF_STOCK":
+      return `${d.name ?? "An item"}: only ${d.available ?? 0} left (you asked for ${d.requested}). Go back and lower the quantity.`;
+    case "INSUFFICIENT_FUNDS":
+      return d.available !== undefined
+        ? `Not enough AgriPoints. You need ${formatPoints(d.required)} and have ${formatPoints(d.available)}.`
+        : err.message;
+    case "ITEM_UNAVAILABLE":
+    case "ITEM_NOT_FOUND":
+      return "An item in your cart is no longer available. Go back and remove it.";
+    case "CONFLICT":
+      return "This order was already sent with different contents. Close this sheet and review again.";
+    default:
+      return err.message || "Could not place the order.";
+  }
+}
+
 async function confirmOrder() {
   if (state.submitting) return;
   state.submitting = true;
@@ -455,12 +475,13 @@ async function confirmOrder() {
   $("m-error").hidden = true;
 
   try {
-    const order = await checkout({ items: state.items, idempotencyKey: state.key });
-    removeSelectedLines();
+    // checkout(items, key): two positional arguments. Response: { order, deliveryToken, replayed }
+    const res = await checkout(state.items, state.key);
+    removeLinesById(state.items.map((i) => i.itemId)); // only what was actually sent
     $("review-modal").close();
-    showDone(order);
+    showDone(res.order ?? res, res.deliveryToken);
   } catch (err) {
-    $("m-error").textContent = err.message || "Could not place the order.";
+    $("m-error").textContent = orderErrorMessage(err);
     $("m-error").hidden = false;
     $("m-confirm").disabled = false;
     $("m-edit").disabled = false;
@@ -469,10 +490,11 @@ async function confirmOrder() {
   }
 }
 
-function showDone(order) {
+// The delivery code comes only from the checkout response (deliveryToken). It is never stored.
+function showDone(order, token) {
   $("cart-view").hidden = true;
   $("done-view").hidden = false;
-  $("done-code").textContent = order.pickupCode ?? order.deliveryCode ?? order.code ?? "";
+  $("done-code").textContent = token ?? order.pickupCode ?? order.deliveryCode ?? order.code ?? "";
   $("done-total").textContent = formatPoints(order.totalPoints);
   $("done-status").textContent = ORDER_LABEL[order.status] ?? order.status;
 }
