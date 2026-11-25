@@ -265,7 +265,7 @@ function renderRecentActivity() {
 
     const isIn = entry.direction === "IN";
     const amt = document.createElement("span");
-    amt.className = `ledger__amount${isIn ? " ledger__amount--in" : ""}`;
+    amt.className = `ledger__amount ${isIn ? "ledger__amount--in" : "ledger__amount--out"}`;
     amt.textContent = `${isIn ? "+" : "−"}${formatPoints(entry.amount)}`;
 
     const meta = document.createElement("span");

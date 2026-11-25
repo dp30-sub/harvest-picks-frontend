@@ -97,7 +97,7 @@ function ledgerList() {
     btn.className = "ledger__btn";
     btn.append(
       span("ledger__desc", e.description),
-      span(`ledger__amount${isIn ? " ledger__amount--in" : ""}`, `${isIn ? "+" : "−"}${formatPoints(e.amount)}`),
+      span(`ledger__amount ${isIn ? "ledger__amount--in" : "ledger__amount--out"}`, `${isIn ? "+" : "−"}${formatPoints(e.amount)}`),
       span("ledger__meta", formatDate(e.date)),
       span("ledger__after", `Bal ${formatPoints(e.balanceAfter)}`),
     );

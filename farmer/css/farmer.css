@@ -1123,6 +1123,15 @@ a.balance-card:focus-visible .balance-card__link {
   cursor: pointer;
 }
 
+.ledger__btn:hover,
+.ledger__btn:focus-visible {
+  position: relative;
+  z-index: 1;
+  border-color: var(--color-primary);
+  background: #f7fbf8;
+  box-shadow: 0 4px 12px rgba(28, 74, 53, 0.06);
+}
+
 .ledger__desc,
 .ledger__amount {
   font-weight: var(--weight-label);
@@ -1138,6 +1147,10 @@ a.balance-card:focus-visible .balance-card__link {
   color: var(--color-primary);
 }
 
+
+.ledger__amount--out {
+  color: var(--color-error);
+}
 .ledger__meta,
 .ledger__after {
   font-size: var(--text-small);
@@ -1325,14 +1338,7 @@ a.balance-card:focus-visible .balance-card__link {
   box-shadow: 0 4px 12px rgba(28, 74, 53, 0.06);
 }
 
-.ledger__btn:hover,
-.ledger__btn:focus-visible {
-  position: relative;
-  z-index: 1;
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 4px 12px rgba(28, 74, 53, 0.06);
-}
+
 
 .tap-card:active,
 .card--interactive:active,
