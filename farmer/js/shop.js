@@ -327,7 +327,7 @@ function renderCard(item) {
   const priceRow = el("div", "shop-card__price-row");
   priceRow.append(
     el("span", "shop-card__price", `${Number(item.pricePoints || 0).toLocaleString()} AP`),
-    el("span", "shop-card__unit", "per unit"),
+    el("span", "shop-card__unit", "per kg"),
   );
   foot.append(priceRow);
 
@@ -369,8 +369,15 @@ function renderModal() {
   const atCap = !soldOut && inCart >= cap;
 
   if (els.modalMedia) {
-    els.modalMedia.replaceChildren(buildItemMedia(item, "shop-modal__img", "shop-modal__initial"));
+    const mediaEl = buildItemMedia(item, "shop-modal__img", "shop-modal__initial");
+    const isPhoto = mediaEl.classList.contains("is-photo");
+    els.modalMedia.classList.toggle("has-photo", isPhoto);
+    if (isPhoto) {
+      mediaEl.addEventListener("error", () => els.modalMedia.classList.remove("has-photo"), { once: true });
+    }
+    els.modalMedia.replaceChildren(mediaEl);
   }
+
   els.modalName.textContent = item.name;
   els.modalDesc.textContent = item.description || "";
   els.modalDesc.hidden = !item.description;

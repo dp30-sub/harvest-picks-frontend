@@ -287,11 +287,13 @@
   opacity: 0.78;
 }
 
+/* Uniform 16:10 frame so every card in a row stays consistent */
 .shop-card__media {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 92px;
+  width: 100%;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
@@ -301,7 +303,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: var(--space-2);
+  padding: var(--space-3);
   display: block;
 }
 
@@ -444,14 +446,24 @@ dialog[open].sheet {
   }
 }
 
+/* Default 2:1 frame for SVG icons & letter fallback */
 .shop-modal__media {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 104px;
+  width: 100%;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
+}
+
+/* Adaptable ratio for uploaded photos so nothing is cropped */
+.shop-modal__media.has-photo {
+  aspect-ratio: auto;
+  min-height: 140px;
+  max-height: 260px;
+  padding: var(--space-2);
 }
 
 .shop-modal__img {
@@ -463,8 +475,13 @@ dialog[open].sheet {
 }
 
 .shop-modal__img.is-photo {
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 244px;
+  object-fit: contain;
   padding: 0;
+  border-radius: calc(var(--radius-control) - 4px);
 }
 
 .shop-modal__initial {
