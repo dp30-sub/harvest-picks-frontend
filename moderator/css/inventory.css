@@ -278,3 +278,12 @@
   object-fit: contain;
   padding: 4px;
 }
+
+.inv-remove-btn {
+  color: var(--color-error, #b91c1c);
+}
+
+.inv-remove-btn:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.08);
+  color: var(--color-error, #b91c1c);
+}

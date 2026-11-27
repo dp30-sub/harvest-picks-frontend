@@ -15,6 +15,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
+const REMOVED_ITEMS_STORAGE_KEY = "hp_mod_removed_items_v1";
 
 // Frontend categories kept client-side until backend maps categories to IDs.
 const CATEGORIES = [
@@ -59,6 +60,24 @@ function saveCategoryMap(map) {
   }
 }
 
+function loadRemovedItemIds() {
+  try {
+    const raw = localStorage.getItem(REMOVED_ITEMS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveRemovedItemIds(idSet) {
+  try {
+    localStorage.setItem(REMOVED_ITEMS_STORAGE_KEY, JSON.stringify([...idSet]));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
 function inferCategoryKey(item) {
   const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`;
   const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
@@ -90,6 +109,7 @@ const state = {
   addingItem: false,
   categoryMap: loadCategoryMap(),
   imageMap: loadImageMap(),
+  removedIds: loadRemovedItemIds(),
 };
 
 function setBanner(type, msg) {
@@ -326,11 +346,46 @@ async function handleDeliverWithoutCode(order) {
 
 /* ---------- Shop catalog ---------- */
 
+function renderItemsState(visibleCount, removedCount) {
+  const stateEl = $("items-state");
+  stateEl.replaceChildren();
+
+  if (visibleCount === 0 && removedCount === 0) {
+    stateEl.textContent = "No shop items yet.";
+    return;
+  }
+
+  if (visibleCount === 0 && removedCount > 0) {
+    stateEl.append(`All ${removedCount} catalog item${removedCount === 1 ? " is" : "s are"} removed. `);
+  } else if (removedCount > 0) {
+    stateEl.append(`${removedCount} removed item${removedCount === 1 ? "" : "s"} hidden from catalog. `);
+  }
+
+  if (removedCount > 0) {
+    const restoreBtn = document.createElement("button");
+    restoreBtn.type = "button";
+    restoreBtn.className = "btn btn--ghost btn--sm";
+    restoreBtn.textContent = "Restore removed";
+    restoreBtn.addEventListener("click", () => {
+      state.removedIds.clear();
+      saveRemovedItemIds(state.removedIds);
+      setBanner("success", "Restored removed items to the shop catalog (still hidden from farmers until shown).");
+      renderItems();
+    });
+    stateEl.append(restoreBtn);
+  }
+}
+
 function renderItems() {
   state.categoryMap = loadCategoryMap();
   state.imageMap = loadImageMap();
+  state.removedIds = loadRemovedItemIds();
+
+  const activeItems = state.items.filter((it) => !state.removedIds.has(it.id));
+  const removedCount = state.items.length - activeItems.length;
+
   const tbody = $("items-tbody");
-  const rows = state.items.map((it) => {
+  const rows = activeItems.map((it) => {
     const tr = document.createElement("tr");
     const catKey = getItemCategoryKey(it, state.categoryMap);
 
@@ -435,7 +490,7 @@ function renderItems() {
     visPill.textContent = it.isVisible ? "Visible" : "Hidden from farmers";
     visTd.append(visPill);
 
-    // Restock (adds to stock) + show/hide
+    // Restock (adds to stock) + show/hide + remove
     const actTd = document.createElement("td");
     const form = document.createElement("div");
     form.className = "inv-stock-form";
@@ -489,7 +544,43 @@ function renderItems() {
       }
     });
 
-    form.append(qtyInput, restockBtn, visBtn);
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn--ghost btn--sm inv-remove-btn";
+    removeBtn.textContent = "Remove";
+    removeBtn.setAttribute("aria-label", `Remove ${it.name} from shop catalog`);
+    removeBtn.addEventListener("click", async () => {
+      if (removeBtn.disabled) return;
+      const ok = window.confirm(
+        `Remove "${it.name}" from the shop catalog?\n\nThis will hide it from farmers and remove it from your catalog list.`
+      );
+      if (!ok) return;
+
+      removeBtn.disabled = true;
+      setBanner(null, "");
+      try {
+        if (it.isVisible) {
+          await updateItem(it.id, { isVisible: false });
+          it.isVisible = false;
+        }
+        state.removedIds.add(it.id);
+        saveRemovedItemIds(state.removedIds);
+
+        delete state.categoryMap[it.id];
+        saveCategoryMap(state.categoryMap);
+
+        delete state.imageMap[it.id];
+        saveImageMap(state.imageMap);
+
+        setBanner("success", `Removed "${it.name}" from the shop catalog.`);
+        renderItems();
+      } catch (err) {
+        setBanner("error", err?.message || `Could not remove "${it.name}".`);
+        removeBtn.disabled = false;
+      }
+    });
+
+    form.append(qtyInput, restockBtn, visBtn, removeBtn);
     actTd.append(form);
 
     tr.append(imgTd, nameTd, catTd, priceTd, stockTd, visTd, actTd);
@@ -497,7 +588,10 @@ function renderItems() {
   });
 
   tbody.replaceChildren(...rows);
-  $("items-table-wrap").hidden = state.items.length === 0;
+  $("items-table-wrap").hidden = activeItems.length === 0;
+  if (!state.itemsLoading) {
+    renderItemsState(activeItems.length, removedCount);
+  }
 }
 
 async function loadItems() {
@@ -508,9 +602,10 @@ async function loadItems() {
   try {
     const res = await listItems();
     state.items = res.items || [];
-    $("items-state").textContent = state.items.length ? "" : "No shop items yet.";
   } catch (err) {
     $("items-state").textContent = err?.message || "Could not load shop items.";
+    state.itemsLoading = false;
+    return;
   }
 
   state.itemsLoading = false;
@@ -556,6 +651,11 @@ async function handleAddItemSubmit(e) {
     const res = await createItem({ name, description, pricePoints, stockQuantity, isVisible });
     const created = res?.item ?? res;
     if (created?.id) {
+      if (state.removedIds.has(created.id)) {
+        state.removedIds.delete(created.id);
+        saveRemovedItemIds(state.removedIds);
+      }
+
       if (selectedCategory) {
         state.categoryMap[created.id] = selectedCategory;
       } else {
@@ -635,4 +735,3 @@ function init() {
 }
 
 init();
-
