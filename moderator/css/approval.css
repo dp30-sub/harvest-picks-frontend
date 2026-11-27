@@ -862,3 +862,133 @@ textarea.input {
     transition: none;
   }
 }
+/* ---------- accepted crops & rate editor on deposits page ---------- */
+.crops-panel {
+  margin-bottom: 24px;
+}
+
+.crops-panel__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.toolbar--flush {
+  margin-bottom: 0;
+}
+
+.crop-add-form,
+.rate-editor {
+  padding: 16px;
+  background: var(--color-bg, #f2f8f3);
+  border-bottom: 1px solid var(--color-border, #d5e2d6);
+  display: grid;
+  gap: 12px;
+}
+
+.crop-add-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.crop-add-grid .field,
+.rate-form__field {
+  display: grid;
+  gap: 6px;
+}
+
+.crop-add-grid .input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.crop-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.crop-name-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crop-cat-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-bg, #f2f8f3);
+  border: 1px solid var(--color-border, #d5e2d6);
+  color: var(--color-muted, #5b6b61);
+}
+
+.crop-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.crop-row--inactive td:first-child {
+  color: var(--color-muted, #5b6b61);
+}
+
+.crop-row--editing {
+  background: var(--color-primary-pale, #e1f1e6);
+}
+
+.pill--muted {
+  background: #edf1ee;
+  color: var(--color-muted, #5b6b61);
+}
+
+.rate-editor__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rate-editor__warn {
+  margin-bottom: 0;
+}
+
+.rate-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.rate-form__field {
+  min-width: 220px;
+}
+
+.rate-history {
+  display: grid;
+  gap: 6px;
+}
+
+.rate-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.rate-history__item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #d5e2d6);
+  font-size: 13px;
+}

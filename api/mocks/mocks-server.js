@@ -1,10 +1,9 @@
 // mocks-server.js: a fake fetch for USE_MOCKS = true. Shapes follow docs/api-contracts.md.
 // Math here imitates the backend. Real pages must never do it.
 // NOTE: http.js imports this file as ../../api/mocks/mocks-server.js, so keep this exact name.
-// FIX H: the unused ApiError import is removed.
 
-import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js"; // 
-import { PREDICTION_ROUTES,betLedgerEvents } from "./prediction.mock.js";
+import { SHOP_ROUTES, shopLedgerEvents } from "./shop.mock.js";
+import { PREDICTION_ROUTES, betLedgerEvents } from "./prediction.mock.js";
 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const reply = (status, data) =>
@@ -27,7 +26,7 @@ const loadUsers = () => {
 };
 const saveUsers = (list) => localStorage.setItem(UKEY, JSON.stringify(list));
 const nameTaken = (list, name, exceptId) =>
-  list.some((u) => u.id !== exceptId && u.name.toLowerCase() === name.toLowerCase()); // capitals ignored, like the real API
+  list.some((u) => u.id !== exceptId && u.name.toLowerCase() === name.toLowerCase());
 const meBody = (u) => ({
   id: u.id, name: u.name, role: u.role, status: "ACTIVE",
   createdAt: u.createdAt ?? "2026-11-01T00:00:00Z",
@@ -35,12 +34,42 @@ const meBody = (u) => ({
   profile: u.profile ?? {},
 });
 
-
-const CROPS = [
+const SEED_CROPS = [
   { id: "c-rice", name: "Rice", unit: "kg", category: null, isActive: true, pointsPerUnit: "20" },
   { id: "c-corn", name: "Corn", unit: "kg", category: null, isActive: true, pointsPerUnit: "12.5" },
   { id: "c-banana", name: "Banana", unit: "kg", category: null, isActive: true, pointsPerUnit: "8" },
-].map((c) => ({ ...c, rateEffectiveFrom: "2026-11-01T00:00:00Z", createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z" }));
+].map((c) => ({
+  ...c,
+  rateEffectiveFrom: "2026-11-01T00:00:00Z",
+  createdAt: "2026-11-01T00:00:00Z",
+  updatedAt: "2026-11-01T00:00:00Z",
+}));
+
+const CKEY = "hp_mock_crops";
+const RKEY = "hp_mock_crop_rates";
+
+const loadCrops = () => {
+  try {
+    const raw = localStorage.getItem(CKEY);
+    if (raw === null) {
+      localStorage.setItem(CKEY, JSON.stringify(SEED_CROPS));
+      return SEED_CROPS.map((c) => ({ ...c }));
+    }
+    const saved = JSON.parse(raw);
+    if (Array.isArray(saved)) return saved;
+  } catch { /* fall through */ }
+  return SEED_CROPS.map((c) => ({ ...c }));
+};
+const saveCrops = (list) => localStorage.setItem(CKEY, JSON.stringify(list));
+
+const loadRatesMap = () => {
+  try {
+    return JSON.parse(localStorage.getItem(RKEY)) || {};
+  } catch {
+    return {};
+  }
+};
+const saveRatesMap = (map) => localStorage.setItem(RKEY, JSON.stringify(map));
 
 // Deposits survive page loads (farmer submits, moderator reviews on another page).
 const DKEY = "hp_mock_deposits";
@@ -51,7 +80,7 @@ const saveDeposits = (list) => localStorage.setItem(DKEY, JSON.stringify(list));
 const FKEY = "hp_mock_fund"; // moderator fund balance; starts at 5000 AP
 const getFund = () => Number(localStorage.getItem(FKEY) ?? 5000);
 const setFund = (n) => localStorage.setItem(FKEY, String(n));
-const keysSeen = new Map(); // Idempotency-Key -> { sig, deposit } (resets on reload, fine for mocks)
+const keysSeen = new Map(); // Idempotency-Key -> { sig, deposit }
 
 // Add ?simulate=401 (or 409, 422, 503) to the page URL to force that error on every call.
 const SIMULATED = {
@@ -121,8 +150,8 @@ const ROUTES = [
       if (!user) return fail(401, "UNAUTHORIZED", "Wrong name or password.");
       return reply(200, { user: publicUser(user), token: `mock-${user.id}` });
     },
-  },  
-    {
+  },
+  {
     method: "POST",
     path: "/api/users/register",
     handle: ({ body }) => {
@@ -174,7 +203,7 @@ const ROUTES = [
       for (const k of ["email", "phoneNumber", "address"]) {
         if (!(k in body)) continue;
         const v = body[k] == null ? "" : String(body[k]).trim();
-        if (v) me.profile[k] = v; else delete me.profile[k]; // null or "" clears
+        if (v) me.profile[k] = v; else delete me.profile[k];
       }
       saveUsers(users);
       return reply(200, meBody(me));
@@ -185,7 +214,126 @@ const ROUTES = [
     path: "/api/products/crops",
     handle: ({ user }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
-      return reply(200, { crops: CROPS });
+      const all = loadCrops();
+      const crops = user.role === "FARMER" ? all.filter((c) => c.isActive) : all;
+      return reply(200, { crops });
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/products/crops",
+    handle: ({ user, body }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const name = String(body?.name ?? "").trim();
+      const unit = String(body?.unit ?? "").trim();
+      const category = body?.category ? String(body.category).trim() : null;
+      const rate = Number(body?.pointsPerUnit);
+      if (!name || name.length > 60 || !unit || unit.length > 20 || !Number.isFinite(rate) || rate <= 0) {
+        return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.");
+      }
+      const list = loadCrops();
+      if (list.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+        return fail(409, "CONFLICT", "That crop already exists.");
+      }
+      const now = new Date().toISOString();
+      const crop = {
+        id: `c-${Date.now()}`,
+        name,
+        unit,
+        category,
+        isActive: true,
+        pointsPerUnit: String(rate),
+        rateEffectiveFrom: now,
+        createdAt: now,
+        updatedAt: now,
+      };
+      saveCrops([...list, crop]);
+      return reply(201, crop);
+    },
+  },
+  {
+    method: "PATCH",
+    path: "/api/products/crops/:id",
+    handle: ({ user, params, body }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const list = loadCrops();
+      const crop = list.find((c) => c.id === params.id);
+      if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
+      if (typeof body?.isActive === "boolean") crop.isActive = body.isActive;
+      if (typeof body?.name === "string" && body.name.trim()) crop.name = body.name.trim();
+      if (body?.category !== undefined) crop.category = body.category ? String(body.category).trim() : null;
+      crop.updatedAt = new Date().toISOString();
+      saveCrops(list);
+      return reply(200, crop);
+    },
+  },
+  {
+    method: "GET",
+    path: "/api/products/crops/:id/rates",
+    handle: ({ user, params, query }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const crop = loadCrops().find((c) => c.id === params.id);
+      if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
+      const limit = Math.min(200, Math.max(1, Number(query.get("limit")) || 50));
+      const map = loadRatesMap();
+      const rates = map[crop.id] || [
+        {
+          id: `cr-init-${crop.id}`,
+          pointsPerUnit: String(crop.pointsPerUnit),
+          effectiveFrom: crop.rateEffectiveFrom || crop.createdAt,
+          effectiveTo: null,
+          createdByUserId: "u-mod-1",
+        },
+      ];
+      return reply(200, { rates: rates.slice(0, limit) });
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/products/crops/:id/rates",
+    handle: ({ user, params, body }) => {
+      if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
+      if (user.role !== "MODERATOR") return fail(403, "FORBIDDEN", "Moderators only.");
+      const list = loadCrops();
+      const crop = list.find((c) => c.id === params.id);
+      if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
+      const nextRate = Number(body?.pointsPerUnit);
+      if (!Number.isFinite(nextRate) || nextRate <= 0) {
+        return fail(400, "VALIDATION_ERROR", "Price must be greater than 0.");
+      }
+      if (Number(crop.pointsPerUnit) === nextRate) {
+        return fail(409, "CONFLICT", "That is already the current price.");
+      }
+      const now = new Date().toISOString();
+      const map = loadRatesMap();
+      const history = map[crop.id] || [
+        {
+          id: `cr-init-${crop.id}`,
+          pointsPerUnit: String(crop.pointsPerUnit),
+          effectiveFrom: crop.rateEffectiveFrom || crop.createdAt,
+          effectiveTo: null,
+          createdByUserId: "u-mod-1",
+        },
+      ];
+      if (history[0] && !history[0].effectiveTo) history[0].effectiveTo = now;
+      history.unshift({
+        id: `cr-${Date.now()}`,
+        pointsPerUnit: String(nextRate),
+        effectiveFrom: now,
+        effectiveTo: null,
+        createdByUserId: user.id,
+      });
+      map[crop.id] = history;
+      saveRatesMap(map);
+
+      crop.pointsPerUnit = String(nextRate);
+      crop.rateEffectiveFrom = now;
+      crop.updatedAt = now;
+      saveCrops(list);
+      return reply(201, crop);
     },
   },
   {
@@ -194,13 +342,13 @@ const ROUTES = [
     handle: ({ user, query }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
       if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
-      const crop = CROPS.find((c) => c.id === query.get("cropId"));
+      const crop = loadCrops().find((c) => c.id === query.get("cropId"));
       if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
       const qty = Number(query.get("quantity"));
       if (!(qty > 0)) {
         return fail(400, "VALIDATION_ERROR", "Check the highlighted fields.", [{ path: "quantity", message: "Quantity must be above 0" }]);
       }
-      const estimatedPoints = Math.floor(qty * Number(crop.pointsPerUnit)); // rounding assumed: TODO confirm
+      const estimatedPoints = Math.floor(qty * Number(crop.pointsPerUnit));
       return reply(200, {
         cropId: crop.id, cropName: crop.name, unit: crop.unit, quantity: String(qty),
         pointsPerUnit: crop.pointsPerUnit, estimatedPoints, meetsMinimum: estimatedPoints >= 1,
@@ -210,7 +358,6 @@ const ROUTES = [
   {
     method: "GET",
     path: "/api/ledger/passbook",
-    //  deposits (IN) and shop purchases (OUT) merged, with a running balance
     handle: ({ user, query }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
       if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
@@ -235,7 +382,6 @@ const ROUTES = [
   {
     method: "POST",
     path: "/api/barter/deposits",
-    // FIX E + F: validates quantity, refuses switched-off crops, 409 when a key is reused with another body
     handle: ({ user, body, headers }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
       if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
@@ -248,7 +394,7 @@ const ROUTES = [
           ? reply(200, { deposit: prev.deposit, replayed: true })
           : fail(409, "CONFLICT", "This key was already used for a different request.");
       }
-      const crop = CROPS.find((c) => c.id === body?.cropId);
+      const crop = loadCrops().find((c) => c.id === body?.cropId);
       if (!crop) return fail(404, "NOT_FOUND", "Crop not found.");
       if (!crop.isActive) return fail(422, "CROP_NOT_ACCEPTED", "This crop is not accepted right now.");
       const qty = Number(body.quantity);
@@ -272,16 +418,16 @@ const ROUTES = [
     path: "/api/barter/deposits/mine",
     handle: ({ user, query }) => {
       if (!user) return fail(401, "UNAUTHORIZED", "Please log in.");
-      if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only."); // FIX G
+      if (user.role !== "FARMER") return fail(403, "FORBIDDEN", "Farmers only.");
       const status = query.get("status") ?? "ALL";
       const limit = Number(query.get("limit")) || 20;
-      const start = Number(query.get("before")) || 0; // mock cursor = offset; real ones are opaque
+      const start = Number(query.get("before")) || 0;
       const all = loadDeposits().filter((d) => d.farmerUserId === user.id && (status === "ALL" || d.status === status));
       const next = start + limit < all.length ? String(start + limit) : null;
       return reply(200, { deposits: all.slice(start, start + limit), nextCursor: next });
     },
   },
-  // ----  additions (moderator) ----
+  // ---- additions (moderator) ----
   {
     method: "GET",
     path: "/api/barter/deposits",
@@ -292,7 +438,7 @@ const ROUTES = [
       const limit = Number(query.get("limit")) || 20;
       const start = Number(query.get("before")) || 0;
       let all = loadDeposits().filter((d) => status === "ALL" || d.status === status);
-      if (status === "PENDING") all = [...all].reverse(); // pending queue: oldest first
+      if (status === "PENDING") all = [...all].reverse();
       const next = start + limit < all.length ? String(start + limit) : null;
       return reply(200, { deposits: all.slice(start, start + limit), nextCursor: next });
     },
@@ -346,7 +492,7 @@ const ROUTES = [
       return reply(200, d);
     },
   },
-// ---- Moderator Fund & Top-Ups ----
+  // ---- Moderator Fund & Top-Ups ----
   {
     method: "GET",
     path: "/api/ledger/fund",
@@ -519,8 +665,8 @@ const ROUTES = [
   },
 ];
 
-ROUTES.push(...SHOP_ROUTES); //  shop routes live in shop.mock.js
-ROUTES.push(...PREDICTION_ROUTES); // prediction routes live in prediction.mock.js
+ROUTES.push(...SHOP_ROUTES);
+ROUTES.push(...PREDICTION_ROUTES);
 
 // "/api/x/:id/y" -> params object, or null when the path does not match.
 function matchPath(pattern, pathname) {
