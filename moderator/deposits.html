@@ -15,17 +15,112 @@
   <div class="mod__content">
     <header id="topbar" class="mod__top"></header>
     <main class="mod__main">
-      <h1 class="mod__title">Deposit verification queue</h1>
-      <p class="mod__lead">Review farmer crop deposits before points are credited.</p>
+      <h1 class="mod__title">Crop deposits</h1>
+      <p class="mod__lead">Manage accepted crops, update AP rates, and verify submitted deposits.</p>
 
-      <div class="toolbar">
-        <label for="status" class="label">Status</label>
-        <select id="status" class="input">
-          <option value="PENDING">Pending</option>
-          <option value="APPROVED">Approved</option>
-          <option value="REJECTED">Rejected</option>
-          <option value="ALL">All statuses</option>
-        </select>
+      <div id="page-banner" class="banner" role="status" hidden></div>
+
+      <!-- Accepted crops & price/rate management -->
+      <section class="panel crops-panel" aria-labelledby="crops-heading">
+        <div class="panel__head panel__head--wrap">
+          <div>
+            <h2 id="crops-heading" class="card__title">Accepted crops &amp; rates</h2>
+            <p class="muted crops-panel__sub">Only active crops appear in the farmer deposit dropdown. Existing deposits keep the rate from when they were submitted.</p>
+          </div>
+          <button id="toggle-add-crop-btn" class="btn btn--primary btn--sm" type="button">+ Add crop</button>
+        </div>
+
+        <form id="add-crop-form" class="crop-add-form" novalidate hidden>
+          <div class="crop-add-grid">
+            <div class="field">
+              <label for="crop-preset" class="label">Select from crop list</label>
+              <select id="crop-preset" class="input">
+                <option value="">Manual entry (type below)…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="crop-name" class="label">Crop name *</label>
+              <input id="crop-name" class="input" type="text" maxlength="60" placeholder="Select above or type manually" required>
+            </div>
+            <div class="field">
+              <label for="crop-unit" class="label">Unit * <span class="muted">(cannot be edited later)</span></label>
+              <input id="crop-unit" class="input" type="text" maxlength="20" placeholder="e.g., kg" required>
+            </div>
+            <div class="field">
+              <label for="crop-category" class="label">Category (optional)</label>
+              <input id="crop-category" class="input" type="text" maxlength="50" list="crop-category-list" placeholder="e.g., Grains">
+              <datalist id="crop-category-list"></datalist>
+            </div>
+            <div class="field">
+              <label for="crop-rate" class="label">Price (AP per unit) *</label>
+              <input id="crop-rate" class="input" type="number" min="0.0001" step="0.0001" placeholder="e.g., 15" required>
+            </div>
+          </div>
+          <p id="err-add-crop" class="field-error" role="alert" hidden></p>
+          <div class="crop-add-actions">
+            <button id="cancel-add-crop-btn" class="btn btn--ghost btn--sm" type="button">Cancel</button>
+            <button id="submit-add-crop-btn" class="btn btn--primary btn--sm" type="submit">Save crop</button>
+          </div>
+        </form>
+
+        <!-- Update crop rate & view rate history -->
+        <div id="rate-editor" class="rate-editor" hidden>
+          <div class="rate-editor__head">
+            <div>
+              <h3 id="rate-editor-title" class="card__title">Update crop price</h3>
+              <p id="rate-editor-current" class="muted crops-panel__sub"></p>
+            </div>
+            <button id="close-rate-editor-btn" class="btn btn--ghost btn--sm" type="button">Close</button>
+          </div>
+
+          <p class="banner banner--warning rate-editor__warn">
+            Already-submitted deposits keep their original rate. Only new deposits submitted after saving will use the updated price.
+          </p>
+
+          <form id="rate-form" class="rate-form" novalidate>
+            <div class="field rate-form__field">
+              <label for="new-crop-rate" class="label">New price (AP per <span id="rate-unit-label">unit</span>) *</label>
+              <input id="new-crop-rate" class="input input--sm" type="number" min="0.0001" step="0.0001" placeholder="e.g., 25" required>
+            </div>
+            <button id="save-rate-btn" class="btn btn--primary btn--sm" type="submit">Update price</button>
+          </form>
+          <p id="err-rate" class="field-error" role="alert" hidden></p>
+
+          <div class="rate-history">
+            <p class="label">Rate history</p>
+            <ul id="rate-history-list" class="rate-history__list"></ul>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Crop</th>
+                <th>Unit</th>
+                <th>Current price</th>
+                <th>Farmer dropdown</th>
+                <th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="crop-rows"></tbody>
+          </table>
+        </div>
+        <p id="crops-state" class="panel__foot"></p>
+      </section>
+
+      <!-- Deposit verification queue -->
+      <div class="mod__head">
+        <h2 class="card__title">Deposit verification queue</h2>
+        <div class="toolbar toolbar--flush">
+          <label for="status" class="label">Status</label>
+          <select id="status" class="input input--sm">
+            <option value="PENDING">Pending</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="ALL">All statuses</option>
+          </select>
+        </div>
       </div>
 
       <div class="panel">

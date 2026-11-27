@@ -319,7 +319,7 @@ function renderCard(item, index) {
   const priceRow = el("div", "shop-card__price-row");
   priceRow.append(
     el("span", "shop-card__price", formatPoints(item.pricePoints)),
-    el("span", "shop-card__unit", "each"),
+    el("span", "shop-card__unit", "kg"),
   );
   foot.append(priceRow);
 
