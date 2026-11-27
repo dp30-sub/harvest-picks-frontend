@@ -14,7 +14,7 @@
     <script type="module" src="js/login.js"></script>
   </head>
   <body class="landing-page">
-    <header class="lp-header">
+    <header class="lp-header lp-header--straight">
       <div class="lp-wrap lp-nav">
         <a class="lp-brand" href="#top">
           <span class="lp-logo" aria-hidden="true">
@@ -417,198 +417,213 @@
       </div>
     </dialog>
 
-    <script>
-      (function () {
-        // Mobile barter shop preview carousel
-        const track = document.getElementById("lp-prods-track");
-        const prevBtn = document.getElementById("lp-carousel-prev");
-        const nextBtn = document.getElementById("lp-carousel-next");
-        const statusEl = document.getElementById("lp-carousel-status");
+    <script type="module">
+      import { register } from "../api/users.api.js";
+      import { saveSession, redirectHome } from "../shared/js/auth.js";
+      import { toFieldErrors } from "../shared/js/http.js";
 
-        if (track && prevBtn && nextBtn && statusEl) {
-          const cards = Array.from(track.querySelectorAll(".lp-prod"));
-          if (cards.length) {
-            const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Mobile barter shop preview carousel
+      const track = document.getElementById("lp-prods-track");
+      const prevBtn = document.getElementById("lp-carousel-prev");
+      const nextBtn = document.getElementById("lp-carousel-next");
+      const statusEl = document.getElementById("lp-carousel-status");
 
-            function currentIndex() {
-              const left = track.scrollLeft;
-              let bestIdx = 0;
-              let bestDist = Infinity;
-              cards.forEach((card, idx) => {
-                const dist = Math.abs(card.offsetLeft - track.offsetLeft - left);
-                if (dist < bestDist) {
-                  bestDist = dist;
-                  bestIdx = idx;
-                }
-              });
-              return bestIdx;
-            }
+      if (track && prevBtn && nextBtn && statusEl) {
+        const cards = Array.from(track.querySelectorAll(".lp-prod"));
+        if (cards.length) {
+          const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-            function sync() {
-              const idx = currentIndex();
-              statusEl.textContent = `${idx + 1} / ${cards.length}`;
-              prevBtn.disabled = idx === 0;
-              nextBtn.disabled = idx === cards.length - 1;
-            }
-
-            function goTo(idx) {
-              const clamped = Math.max(0, Math.min(cards.length - 1, idx));
-              const targetLeft = cards[clamped].offsetLeft - track.offsetLeft;
-              track.scrollTo({
-                left: targetLeft,
-                behavior: prefersReduced ? "auto" : "smooth",
-              });
-            }
-
-            prevBtn.addEventListener("click", () => goTo(currentIndex() - 1));
-            nextBtn.addEventListener("click", () => goTo(currentIndex() + 1));
-            track.addEventListener("scroll", sync, { passive: true });
-            window.addEventListener("resize", sync, { passive: true });
-            sync();
-          }
-        }
-
-        // In-modal Log in / Create account toggle with subtle transition
-        const sheet = document.getElementById("login-sheet");
-        const tabLogin = document.getElementById("tab-login");
-        const tabRegister = document.getElementById("tab-register");
-        const panelLogin = document.getElementById("panel-login");
-        const panelRegister = document.getElementById("panel-register");
-        const authDesc = document.getElementById("auth-desc");
-        const openRegTriggers = document.querySelectorAll("[data-open-register]");
-        const regForm = document.getElementById("register-form");
-        const regName = document.getElementById("reg-name");
-        const regPass = document.getElementById("reg-password");
-        const regConfirm = document.getElementById("reg-confirm");
-        const regNameErr = document.getElementById("reg-name-error");
-        const regPassErr = document.getElementById("reg-password-error");
-        const regConfirmErr = document.getElementById("reg-confirm-error");
-        const regError = document.getElementById("reg-error");
-        const toggleRegPw = document.getElementById("toggle-reg-pw");
-
-        function setAuthMode(mode, focusInput) {
-          const isRegister = mode === "register";
-
-          tabLogin.classList.toggle("lp-tabs__btn--active", !isRegister);
-          tabRegister.classList.toggle("lp-tabs__btn--active", isRegister);
-          tabLogin.setAttribute("aria-selected", String(!isRegister));
-          tabRegister.setAttribute("aria-selected", String(isRegister));
-
-          if (authDesc) {
-            authDesc.textContent = isRegister
-              ? "Create a farmer account to deposit crops, shop supplies, and join predictions."
-              : "Sign in to deposit crops, shop supplies, and join predictions.";
-          }
-
-          const incoming = isRegister ? panelRegister : panelLogin;
-          const outgoing = isRegister ? panelLogin : panelRegister;
-
-          if (outgoing && !outgoing.hidden) {
-            outgoing.classList.remove("lp-auth-panel--active");
-            outgoing.hidden = true;
-          }
-
-          if (incoming) {
-            incoming.hidden = false;
-            incoming.classList.remove("lp-auth-panel--active");
-            void incoming.offsetWidth;
-            incoming.classList.add("lp-auth-panel--active");
-          }
-
-          if (focusInput) {
-            const target = isRegister
-              ? document.getElementById("reg-name")
-              : document.getElementById("name");
-            if (target) requestAnimationFrame(() => target.focus());
-          }
-        }
-
-        tabLogin?.addEventListener("click", () => setAuthMode("login", true));
-        tabRegister?.addEventListener("click", () => setAuthMode("register", true));
-
-        openRegTriggers.forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.preventDefault();
-            setAuthMode("register", false);
-            if (sheet && typeof sheet.showModal === "function" && !sheet.open) {
-              sheet.showModal();
-            }
-            requestAnimationFrame(() => regName?.focus());
-          });
-        });
-
-        toggleRegPw?.addEventListener("click", () => {
-          if (!regPass) return;
-          const showing = regPass.type === "text";
-          regPass.type = showing ? "password" : "text";
-          toggleRegPw.textContent = showing ? "Show" : "Hide";
-          toggleRegPw.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-        });
-
-        function showFieldError(input, errEl, msg) {
-          if (!input || !errEl) return;
-          input.classList.add("field__input--error");
-          errEl.textContent = msg;
-          errEl.hidden = false;
-        }
-
-        function clearFieldError(input, errEl) {
-          if (!input || !errEl) return;
-          input.classList.remove("field__input--error");
-          errEl.textContent = "";
-          errEl.hidden = true;
-        }
-
-        regForm?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          clearFieldError(regName, regNameErr);
-          clearFieldError(regPass, regPassErr);
-          clearFieldError(regConfirm, regConfirmErr);
-          if (regError) {
-            regError.textContent = "";
-            regError.hidden = true;
-          }
-
-          const username = regName?.value.trim() || "";
-          const password = regPass?.value || "";
-          const confirm = regConfirm?.value || "";
-          let valid = true;
-
-          if (!username) {
-            showFieldError(regName, regNameErr, "Please enter a username.");
-            valid = false;
-          }
-          if (password.length < 6) {
-            showFieldError(regPass, regPassErr, "Password must be at least 6 characters.");
-            valid = false;
-          }
-          if (confirm !== password) {
-            showFieldError(regConfirm, regConfirmErr, "Passwords do not match.");
-            valid = false;
-          }
-
-          if (!valid) return;
-
-          try {
-            const res = await fetch("/api/auth/register", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name: username, password }),
+          function currentIndex() {
+            const left = track.scrollLeft;
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            cards.forEach((card, idx) => {
+              const dist = Math.abs(card.offsetLeft - track.offsetLeft - left);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestIdx = idx;
+              }
             });
-            if (res.ok) {
-              window.location.href = "dashboard.html";
-              return;
-            }
-            const data = await res.json().catch(() => ({}));
-            if (regError) {
-              regError.textContent = data.message || data.error || "Could not create account.";
-              regError.hidden = false;
-            }
-          } catch {
-            window.location.href = `register.html?name=${encodeURIComponent(username)}`;
+            return bestIdx;
           }
+
+          function sync() {
+            const idx = currentIndex();
+            statusEl.textContent = `${idx + 1} / ${cards.length}`;
+            prevBtn.disabled = idx === 0;
+            nextBtn.disabled = idx === cards.length - 1;
+          }
+
+          function goTo(idx) {
+            const clamped = Math.max(0, Math.min(cards.length - 1, idx));
+            const targetLeft = cards[clamped].offsetLeft - track.offsetLeft;
+            track.scrollTo({
+              left: targetLeft,
+              behavior: prefersReduced ? "auto" : "smooth",
+            });
+          }
+
+          prevBtn.addEventListener("click", () => goTo(currentIndex() - 1));
+          nextBtn.addEventListener("click", () => goTo(currentIndex() + 1));
+          track.addEventListener("scroll", sync, { passive: true });
+          window.addEventListener("resize", sync, { passive: true });
+          sync();
+        }
+      }
+
+      // In-modal Log in / Create account toggle with subtle transition
+      const sheet = document.getElementById("login-sheet");
+      const tabLogin = document.getElementById("tab-login");
+      const tabRegister = document.getElementById("tab-register");
+      const panelLogin = document.getElementById("panel-login");
+      const panelRegister = document.getElementById("panel-register");
+      const authDesc = document.getElementById("auth-desc");
+      const openRegTriggers = document.querySelectorAll("[data-open-register]");
+      const regForm = document.getElementById("register-form");
+      const regName = document.getElementById("reg-name");
+      const regPass = document.getElementById("reg-password");
+      const regConfirm = document.getElementById("reg-confirm");
+      const regNameErr = document.getElementById("reg-name-error");
+      const regPassErr = document.getElementById("reg-password-error");
+      const regConfirmErr = document.getElementById("reg-confirm-error");
+      const regError = document.getElementById("reg-error");
+      const regSubmit = document.getElementById("reg-submit");
+      const toggleRegPw = document.getElementById("toggle-reg-pw");
+
+      function setAuthMode(mode, focusInput) {
+        const isRegister = mode === "register";
+
+        tabLogin?.classList.toggle("lp-tabs__btn--active", !isRegister);
+        tabRegister?.classList.toggle("lp-tabs__btn--active", isRegister);
+        tabLogin?.setAttribute("aria-selected", String(!isRegister));
+        tabRegister?.setAttribute("aria-selected", String(isRegister));
+
+        if (authDesc) {
+          authDesc.textContent = isRegister
+            ? "Create a farmer account to deposit crops, shop supplies, and join predictions."
+            : "Sign in to deposit crops, shop supplies, and join predictions.";
+        }
+
+        const incoming = isRegister ? panelRegister : panelLogin;
+        const outgoing = isRegister ? panelLogin : panelRegister;
+
+        if (outgoing && !outgoing.hidden) {
+          outgoing.classList.remove("lp-auth-panel--active");
+          outgoing.hidden = true;
+        }
+
+        if (incoming) {
+          incoming.hidden = false;
+          incoming.classList.remove("lp-auth-panel--active");
+          void incoming.offsetWidth;
+          incoming.classList.add("lp-auth-panel--active");
+        }
+
+        if (focusInput) {
+          const target = isRegister ? regName : document.getElementById("name");
+          if (target) requestAnimationFrame(() => target.focus());
+        }
+      }
+
+      tabLogin?.addEventListener("click", () => setAuthMode("login", true));
+      tabRegister?.addEventListener("click", () => setAuthMode("register", true));
+
+      openRegTriggers.forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          setAuthMode("register", false);
+          if (sheet && typeof sheet.showModal === "function" && !sheet.open) {
+            sheet.showModal();
+          }
+          requestAnimationFrame(() => regName?.focus());
         });
-      })();
+      });
+
+      toggleRegPw?.addEventListener("click", () => {
+        if (!regPass) return;
+        const showing = regPass.type === "text";
+        regPass.type = showing ? "password" : "text";
+        toggleRegPw.textContent = showing ? "Show" : "Hide";
+        toggleRegPw.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      });
+
+      function showFieldError(input, errEl, msg) {
+        if (!input || !errEl) return false;
+        input.classList.add("field__input--error");
+        input.setAttribute("aria-invalid", "true");
+        errEl.textContent = msg;
+        errEl.hidden = false;
+        return true;
+      }
+
+      function clearFieldError(input, errEl) {
+        if (!input || !errEl) return;
+        input.classList.remove("field__input--error");
+        input.removeAttribute("aria-invalid");
+        errEl.textContent = "";
+        errEl.hidden = true;
+      }
+
+      function setRegLoading(isLoading) {
+        if (!regSubmit) return;
+        regSubmit.disabled = isLoading;
+        regSubmit.textContent = isLoading ? "Creating account…" : "Create account";
+      }
+
+      regForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearFieldError(regName, regNameErr);
+        clearFieldError(regPass, regPassErr);
+        clearFieldError(regConfirm, regConfirmErr);
+        if (regError) {
+          regError.textContent = "";
+          regError.hidden = true;
+        }
+
+        const username = regName?.value.trim() || "";
+        const password = regPass?.value || "";
+        const confirm = regConfirm?.value || "";
+        let valid = true;
+
+        if (username.length < 2 || username.length > 50) {
+          showFieldError(regName, regNameErr, "Use 2 to 50 characters.");
+          valid = false;
+        }
+        if (password.length < 8 || password.length > 72) {
+          showFieldError(regPass, regPassErr, "Use 8 to 72 characters.");
+          valid = false;
+        } else if (confirm !== password) {
+          showFieldError(regConfirm, regConfirmErr, "Passwords do not match.");
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        setRegLoading(true);
+        try {
+          // Only name and password. Never send role: the server rejects extra fields with 400.
+          const session = await register(username, password);
+          saveSession(session);
+          redirectHome("FARMER");
+        } catch (err) {
+          if (err.code === "VALIDATION_ERROR") {
+            const details = toFieldErrors(err.details);
+            const shownName = details.name ? showFieldError(regName, regNameErr, details.name) : false;
+            const shownPass = details.password ? showFieldError(regPass, regPassErr, details.password) : false;
+            if (shownName || shownPass) return;
+          }
+          if (err.code === "CONFLICT") {
+            showFieldError(regName, regNameErr, "That username is already taken. Try another.");
+            return;
+          }
+          if (regError) {
+            regError.textContent = err.message || "Could not create account.";
+            regError.hidden = false;
+          }
+        } finally {
+          setRegLoading(false);
+        }
+      });
     </script>
   </body>
 </html>
