@@ -2,6 +2,7 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatPoints } from "../../shared/js/format.js";
+import { resolveItemImage, FALLBACK_ASSET } from "../../shared/js/item-media.js";
 import { listItems } from "../../api/products.api.js";
 import { getPassbook } from "../../api/ledger.api.js";
 import { newIdempotencyKey } from "../../shared/js/http.js";
@@ -165,6 +166,32 @@ function initialFor(name) {
   return ch || "•";
 }
 
+function buildLineThumb(line, stockItem) {
+  const thumb = document.createElement("div");
+  thumb.className = "cart-line__thumb";
+  thumb.setAttribute("aria-hidden", "true");
+
+  const src = resolveItemImage(stockItem || { id: line.itemId, name: line.name });
+  const isUploadedPhoto = typeof src === "string" && src.startsWith("data:");
+  if (isUploadedPhoto) thumb.classList.add("cart-line__thumb--photo");
+
+  const img = document.createElement("img");
+  img.className = "cart-line__img";
+  img.src = src || FALLBACK_ASSET;
+  img.alt = "";
+  img.addEventListener("error", () => {
+    thumb.classList.remove("cart-line__thumb--photo");
+    if (!img.src.endsWith("fallback.svg")) {
+      img.src = FALLBACK_ASSET;
+    } else {
+      thumb.replaceChildren(initialFor(line.name));
+    }
+  });
+
+  thumb.append(img);
+  return thumb;
+}
+
 function lineCard(line, index, animate = false) {
   const item = state.stock.get(line.itemId);
   const problem = problemOf(line);
@@ -196,21 +223,7 @@ function lineCard(line, index, animate = false) {
   checkLabel.append(cb, box);
   checkWrap.append(checkLabel);
 
-  const thumb = document.createElement("div");
-  thumb.className = "cart-line__thumb";
-  thumb.setAttribute("aria-hidden", "true");
-  const img = document.createElement("img");
-  img.className = "cart-line__img";
-  img.src = resolveItemImage({ id: line.itemId, name: line.name });
-  img.alt = "";
-  img.addEventListener("error", () => {
-    if (!img.src.endsWith("fallback.svg")) {
-      img.src = FALLBACK_ASSET;
-    } else {
-      thumb.replaceChildren(initialFor(line.name));
-    }
-  });
-  thumb.append(img);
+  const thumb = buildLineThumb(line, item);
 
   const body = document.createElement("div");
   body.className = "cart-line__body";
@@ -533,6 +546,8 @@ function bind() {
   $("m-confirm").addEventListener("click", confirmOrder);
   $("copy-btn").addEventListener("click", copyCode);
   $("review-modal").addEventListener("cancel", (e) => e.preventDefault()); // Esc must not close it
+  window.addEventListener("pageshow", () => render());
+  window.addEventListener("storage", () => render());
 }
 
 function init() {

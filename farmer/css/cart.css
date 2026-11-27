@@ -517,3 +517,8 @@
   padding: 6px;
   display: block;
 }
+
+.cart-line__thumb--photo .cart-line__img {
+  object-fit: cover;
+  padding: 0;
+}
