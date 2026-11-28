@@ -4,9 +4,20 @@ import * as mock from "./mocks/ai-brief.mock.js";
 const STORAGE_KEY = "harvest_picks_ai_briefs";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const WIKI_URL = "https://en.wikipedia.org/w/api.php";
+const WIKI_TL_URL = "https://tl.wikipedia.org/w/api.php";
+const WIKINEWS_URL = "https://en.wikinews.org/w/api.php";
 const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
+const REDDIT_SEARCH_URL = "https://www.reddit.com/search.json";
+const HN_URL = "https://hn.algolia.com/api/v1/search_by_date";
+const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
+const WORLD_BANK_PH_URL = "https://api.worldbank.org/v2/country/PHL/indicator";
+const COINGECKO_SEARCH_URL = "https://api.coingecko.com/api/v3/search";
+const COINGECKO_MARKETS_URL = "https://api.coingecko.com/api/v3/coins/markets";
+
 const VALID_RISKS = ["Very Low", "Low", "Moderate", "High", "Very High"];
 const MAX_ATTEMPTS = 3;
+
+const DEFAULT_COORDS = { lat: 13.7565, lon: 121.0583, place: "Batangas / PH" };
 
 const STOP_WORDS = new Set([
   "when", "what", "where", "who", "why", "how", "which", "will", "would", "could",
@@ -14,7 +25,7 @@ const STOP_WORDS = new Set([
   "from", "that", "this", "these", "those", "into", "about", "over", "under", "before",
   "after", "during", "between", "next", "year", "month", "week", "today", "his", "her",
   "their", "its", "have", "has", "had", "not", "yes", "reach", "exceed", "hit", "reveal",
-  "happen", "become", "stay", "released", "release", "get", "make",
+  "happen", "become", "stay", "released", "release", "get", "make", "price", "prices",
 ]);
 
 const loadStore = () => {
@@ -42,6 +53,20 @@ const isForcedFail = () => {
     return false;
   }
 };
+
+async function fetchJsonWithTimeout(url, timeoutMs = 3000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function describeEvent(ctx, eventId) {
   if (!ctx) return `Forecast event: ${eventId}`;
@@ -73,9 +98,15 @@ function extractKeywords(ctx) {
     .split(/\s+/)
     .filter((w) => {
       if (!w) return false;
-      if (/^\d+$/.test(w)) return true; // keep numbers like "6" in "GTA 6"
+      if (/^\d+$/.test(w)) return true;
       return w.length > 2 && !STOP_WORDS.has(w.toLowerCase());
     });
+}
+
+function isPhilippinesTopic(text) {
+  return /\b(philippines|philippine|pinoy|filipino|manila|cebu|davao|batangas|nasugbu|luzon|visayas|mindanao|bsp|peso|php|pogo|nfa|da|pbb|big brother|kapamilya|kapuso|showtime|eat bulaga|binibining|pba|uaap|pvl)\b/i.test(
+    text
+  );
 }
 
 function formatGdeltDate(seen) {
@@ -83,84 +114,208 @@ function formatGdeltDate(seen) {
   return `${seen.slice(0, 4)}-${seen.slice(4, 6)}-${seen.slice(6, 8)}`;
 }
 
-async function fetchWikiContext(keywords) {
-  const query = keywords.slice(0, 5).join(" ");
+async function fetchMediaWikiSummary(baseUrl, query, limit = 2, chars = 1500) {
   if (!query) return "";
+  const url =
+    `${baseUrl}?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}` +
+    `&gsrlimit=${limit}&prop=extracts&explaintext=1&exchars=${chars}&format=json&origin=*`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
+  const data = await fetchJsonWithTimeout(url, 3200);
+  const pages = Object.values(data?.query?.pages || {})
+    .filter((p) => p?.extract)
+    .sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
 
-  try {
-    const url =
-      `${WIKI_URL}?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}` +
-      `&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=750&format=json&origin=*`;
-
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return "";
-
-    const data = await res.json();
-    const pages = Object.values(data?.query?.pages || {})
-      .filter((p) => p?.extract)
-      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
-
-    if (!pages.length) return "";
-    return pages
-      .slice(0, 2)
-      .map((p) => `- ${p.title}: ${p.extract.replace(/\s+/g, " ").trim()}`)
-      .join("\n");
-  } catch {
-    return "";
-  } finally {
-    clearTimeout(timer);
-  }
+  if (!pages.length) return "";
+  return pages
+    .slice(0, limit)
+    .map((p) => `- ${p.title}: ${p.extract.replace(/\s+/g, " ").trim()}`)
+    .join("\n");
 }
 
-async function fetchGdeltHeadlines(keywords) {
-  const queryTerms = keywords.filter((w) => w.length > 2).slice(0, 4);
+async function fetchGdeltHeadlines(keywords, phTopic = false) {
+  const queryTerms = keywords.filter((w) => w.length > 2).slice(0, 3);
   if (!queryTerms.length) return "";
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const phBoost = phTopic ? " (Philippines OR Pinoy OR Manila)" : "";
+  const query = `(${queryTerms.join(" ")})${phBoost} sourcelang:english`;
+  const url =
+    `${GDELT_URL}?query=${encodeURIComponent(query)}` +
+    `&mode=ArtList&maxrecords=6&timespan=14d&sort=DateDesc&format=json`;
 
-  try {
-    const query = `(${queryTerms.join(" ")}) sourcelang:english`;
-    const url =
-      `${GDELT_URL}?query=${encodeURIComponent(query)}` +
-      `&mode=ArtList&maxrecords=5&timespan=60d&sort=HybridRel&format=json`;
+  const data = await fetchJsonWithTimeout(url, 3000);
+  const articles = Array.isArray(data?.articles) ? data.articles : [];
+  if (!articles.length) return "";
 
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) return "";
+  return articles
+    .slice(0, 6)
+    .map((a) => `- [${formatGdeltDate(a.seendate)}] ${a.title} (${a.domain || "news"})`)
+    .join("\n");
+}
 
-    const data = await res.json();
-    const articles = Array.isArray(data?.articles) ? data.articles : [];
-    if (!articles.length) return "";
+async function fetchRedditDiscussions(keywords) {
+  const query = keywords.slice(0, 4).join(" ");
+  if (!query) return "";
 
-    return articles
-      .slice(0, 5)
-      .map((a) => `- [${formatGdeltDate(a.seendate)}] ${a.title} (${a.domain || "news"})`)
-      .join("\n");
-  } catch {
+  const url = `${REDDIT_SEARCH_URL}?q=${encodeURIComponent(query)}&sort=new&t=month&limit=5`;
+  const data = await fetchJsonWithTimeout(url, 2800);
+  const posts = Array.isArray(data?.data?.children) ? data.data.children : [];
+  if (!posts.length) return "";
+
+  return posts
+    .map((item) => item?.data)
+    .filter((p) => p?.title && !p.over_18)
+    .slice(0, 5)
+    .map((p) => {
+      const date = p.created_utc
+        ? new Date(p.created_utc * 1000).toISOString().slice(0, 10)
+        : "recent";
+      return `- [${date}] r/${p.subreddit}: ${p.title} (${p.score ?? 0} pts)`;
+    })
+    .join("\n");
+}
+
+async function fetchHackerNews(keywords) {
+  const query = keywords.slice(0, 4).join(" ");
+  if (!query) return "";
+
+  const url = `${HN_URL}?query=${encodeURIComponent(query)}&tags=story&hitsPerPage=6`;
+  const data = await fetchJsonWithTimeout(url, 2500);
+  const hits = Array.isArray(data?.hits) ? data.hits : [];
+  if (!hits.length) return "";
+
+  return hits
+    .filter((h) => h?.title)
+    .slice(0, 6)
+    .map((h) => {
+      const date = h.created_at ? h.created_at.slice(0, 10) : "recent";
+      return `- [${date}] ${h.title} (${h.points ?? 0} pts)`;
+    })
+    .join("\n");
+}
+
+async function fetchWeatherContext(text) {
+  if (!/\b(weather|rain|rainfall|typhoon|bagyo|storm|flood|drought|crop|crops|harvest|climate|heat)\b/i.test(text)) {
     return "";
-  } finally {
-    clearTimeout(timer);
   }
+
+  const url =
+    `${OPEN_METEO_URL}?latitude=${DEFAULT_COORDS.lat}&longitude=${DEFAULT_COORDS.lon}` +
+    `&current=temperature_2m,precipitation,rain,wind_speed_10m` +
+    `&daily=precipitation_sum,temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=auto`;
+
+  const data = await fetchJsonWithTimeout(url, 2500);
+  const cur = data?.current;
+  const daily = data?.daily;
+  if (!cur && !daily) return "";
+
+  const lines = [];
+  if (cur) {
+    lines.push(
+      `- Current (${DEFAULT_COORDS.place}): ${cur.temperature_2m}°C, rain ${cur.rain ?? 0} mm, wind ${cur.wind_speed_10m} km/h`
+    );
+  }
+  if (Array.isArray(daily?.precipitation_sum)) {
+    const rain7d = daily.precipitation_sum
+      .reduce((sum, v) => sum + (Number(v) || 0), 0)
+      .toFixed(1);
+    lines.push(`- Next 7-day forecast precipitation sum: ${rain7d} mm`);
+  }
+  return lines.join("\n");
+}
+
+async function fetchWorldBankPhContext(text) {
+  if (!/\b(economy|economic|gdp|inflation|cpi|trade|export|import|growth|agriculture|agric|philippines|ph)\b/i.test(text)) {
+    return "";
+  }
+
+  const indicators = [
+    { code: "NY.GDP.MKTP.KD.ZG", label: "PH GDP growth (%)" },
+    { code: "FP.CPI.TOTL.ZG", label: "PH inflation CPI (%)" },
+  ];
+
+  const results = await Promise.all(
+    indicators.map(async ({ code, label }) => {
+      const url = `${WORLD_BANK_PH_URL}/${code}?format=json&per_page=3`;
+      const data = await fetchJsonWithTimeout(url, 2500);
+      const rows = Array.isArray(data?.[1]) ? data[1] : [];
+      const latest = rows.find((r) => r?.value !== null && r?.value !== undefined);
+      if (!latest) return "";
+      return `- ${label} (${latest.date}): ${Number(latest.value).toFixed(2)}%`;
+    })
+  );
+
+  return results.filter(Boolean).join("\n");
+}
+
+async function fetchCryptoContext(keywords, text) {
+  if (!/\b(crypto|bitcoin|btc|ethereum|eth|solana|sol|token|coin|market cap)\b/i.test(text)) {
+    return "";
+  }
+
+  const candidate = keywords.find(
+    (w) => !/^(price|coin|crypto|token|market|cap)$/i.test(w)
+  ) || "bitcoin";
+
+  const searchData = await fetchJsonWithTimeout(
+    `${COINGECKO_SEARCH_URL}?query=${encodeURIComponent(candidate)}`,
+    2500
+  );
+  const coinId = searchData?.coins?.[0]?.id || "bitcoin";
+
+  const marketData = await fetchJsonWithTimeout(
+    `${COINGECKO_MARKETS_URL}?vs_currency=usd&ids=${encodeURIComponent(coinId)}&price_change_percentage=24h,7d`,
+    2500
+  );
+  const coin = Array.isArray(marketData) ? marketData[0] : null;
+  if (!coin) return "";
+
+  const chg24h = Number.isFinite(coin.price_change_percentage_24h)
+    ? `${coin.price_change_percentage_24h.toFixed(2)}%`
+    : "n/a";
+  const chg7d = Number.isFinite(coin.price_change_percentage_7d_in_currency)
+    ? `${coin.price_change_percentage_7d_in_currency.toFixed(2)}%`
+    : "n/a";
+
+  return `- ${coin.name} (${String(coin.symbol || "").toUpperCase()}): $${coin.current_price} USD (24h: ${chg24h}, 7d: ${chg7d})`;
 }
 
 async function fetchLiveContext(ctx) {
   const keywords = extractKeywords(ctx);
   if (!keywords.length) return "";
 
-  const [wiki, news] = await Promise.all([
-    fetchWikiContext(keywords),
-    fetchGdeltHeadlines(keywords),
-  ]);
+  const fullText = typeof ctx === "string"
+    ? ctx
+    : [ctx?.question, ctx?.description].filter(Boolean).join(" ");
+  const phTopic = isPhilippinesTopic(fullText);
+  const query = keywords.slice(0, 5).join(" ");
 
-  const blocks = [];
-  if (wiki) blocks.push(`UP-TO-DATE REFERENCE SUMMARIES:\n${wiki}`);
-  if (news) blocks.push(`RECENT NEWS HEADLINES:\n${news}`);
+  const [wiki, wikiTl, wikinews, gdelt, reddit, hn, weather, worldBankPh, crypto] =
+    await Promise.all([
+      fetchMediaWikiSummary(WIKI_URL, query, 2, 1500),
+      phTopic ? fetchMediaWikiSummary(WIKI_TL_URL, query, 2, 1000) : Promise.resolve(""),
+      fetchMediaWikiSummary(WIKINEWS_URL, query, 2, 1000),
+      fetchGdeltHeadlines(keywords, phTopic),
+      fetchRedditDiscussions(keywords),
+      fetchHackerNews(keywords),
+      fetchWeatherContext(fullText),
+      fetchWorldBankPhContext(fullText),
+      fetchCryptoContext(keywords, fullText),
+    ]);
 
-  const combined = blocks.join("\n\n");
-  console.info("[ai-brief] Live grounding:", combined ? "loaded" : "none", { keywords });
+  const sections = [
+    gdelt ? `GDELT RECENT HEADLINES (${phTopic ? "PH-boosted, " : ""}last 14d, newest first):\n${gdelt}` : "",
+    reddit ? `REDDIT DISCUSSIONS (recent threads):\n${reddit}` : "",
+    hn ? `HACKER NEWS (recent stories):\n${hn}` : "",
+    wikinews ? `WIKINEWS:\n${wikinews}` : "",
+    wiki ? `WIKIPEDIA (EN):\n${wiki}` : "",
+    wikiTl ? `WIKIPEDIA (TL):\n${wikiTl}` : "",
+    weather ? `OPEN-METEO WEATHER:\n${weather}` : "",
+    worldBankPh ? `WORLD BANK PHILIPPINES INDICATORS:\n${worldBankPh}` : "",
+    crypto ? `COINGECKO MARKET DATA:\n${crypto}` : "",
+  ].filter(Boolean);
+
+  const combined = sections.join("\n\n");
+  console.info("[ai-brief] Live grounding sources:", sections.length, { keywords, phTopic });
   return combined;
 }
 
@@ -208,8 +363,8 @@ async function callOpenRouterOnce(model, eventContext, liveContext) {
   });
 
   const groundingBlock = liveContext
-    ? `\n\nLIVE GROUNDING DATA (retrieved ${today} — trust this over your training memory):\n${liveContext}`
-    : `\n\nNo live articles were retrieved; rely strictly on general structural factors valid after ${today} and NEVER cite ${currentYear - 1} or earlier as upcoming.`;
+    ? `\n\nLIVE GROUNDING DATA (retrieved ${today} — prioritize newest items over older memory):\n${liveContext}`
+    : `\n\nNo live items were retrieved; rely strictly on general structural factors valid after ${today} and NEVER cite ${currentYear - 1} or earlier as upcoming.`;
 
   const res = await fetch(OPENROUTER_URL, {
     method: "POST",
@@ -228,10 +383,10 @@ async function callOpenRouterOnce(model, eventContext, liveContext) {
         {
           role: "system",
           content:
-            `You are a concise, objective forecast analyst covering agriculture, politics, gaming, tech, social trends, and economics. Today's date is ${today}. ` +
+            `You are a concise, objective forecast analyst covering agriculture, politics, entertainment, reality TV, gaming, tech, crypto, economics, and current affairs (both Philippine and global). Today's date is ${today}. ` +
             'Respond ONLY with a valid raw JSON object (no markdown, no explanation): {"brief": ["point 1", "point 2", "point 3"], "riskLevel": "Very Low" | "Low" | "Moderate" | "High" | "Very High"}. ' +
             "Rules for the 3 brief points: " +
-            `1) Trust the LIVE GROUNDING DATA over your own memory. Extract exact current dates, delays, or statuses from it when present. ` +
+            "1) Lead with the freshest developments from LIVE GROUNDING DATA (newest headlines/posts first) rather than stale background facts. " +
             `2) Today is ${today}. Any date before ${today} (including ${currentYear - 1} or earlier) is ALREADY IN THE PAST—NEVER describe past years or passed months as upcoming, future, or "unconfirmed". ` +
             "3) Write in present tense as timely, actionable factors under 20 words each, directly helping weigh the listed answer choices. " +
             "4) Never invent fake dates, prices, poll numbers, or percentages. " +
