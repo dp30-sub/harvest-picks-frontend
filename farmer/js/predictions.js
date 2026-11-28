@@ -1,7 +1,7 @@
 // predictions.js: "My predictions" (wireframe 12 row). Same pattern as orders.js.
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { formatDate, formatPoints } from "../../shared/js/format.js";
+import { formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { betPill } from "../../shared/js/status.js";
 import { listMyBets } from "../../api/prediction.api.js";
 
@@ -41,7 +41,7 @@ function openTicketModal(prediction) {
 
   $("tk-payout-label").textContent = isWon ? "Payout" : isRefunded ? "Refunded" : "Potential payout";
   $("tk-payout").textContent = formatPoints(payoutVal);
-  $("tk-date").textContent = prediction.createdAt ? formatDate(prediction.createdAt) : "—";
+  $("tk-date").textContent = prediction.createdAt ? formatDateTime(prediction.createdAt) : "—";
 
   const banner = $("ticket-outcome");
   if (isWon) {
@@ -93,7 +93,7 @@ function predictionCard(p, index, animate = false) {
     textEl("span", "status-card__meta text-muted", `${p.optionLabel} · Stake ${formatPoints(p.stakePoints)}`),
     // LOCKED values from the prediction itself. Never the event's current odds.
     textEl("span", "status-card__meta text-muted", `Locked odds ${p.lockedMultiplier}x · Potential ${formatPoints(p.potentialPayoutPoints)}`),
-    textEl("span", "status-card__meta text-muted", formatDate(p.createdAt))
+    textEl("span", "status-card__meta text-muted", formatDateTime(p.createdAt))
   );
   card.addEventListener("click", () => openTicketModal(p));
   return card;

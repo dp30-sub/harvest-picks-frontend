@@ -77,5 +77,26 @@
       <button id="m-confirm" class="btn btn--primary btn--block tap-pill" type="button">Confirm deposit</button>
       <button id="m-edit" class="btn btn--outline btn--block tap-pill" type="button">Go back and edit</button>
     </dialog>
+
+    <!-- Deposit receipt sheet: populated strictly from contracted Deposit fields -->
+    <dialog id="receipt-modal" class="sheet" aria-labelledby="receipt-title">
+      <div class="receipt-head">
+        <h2 id="receipt-title" class="sheet__title">Deposit receipt</h2>
+        <span id="r-status"></span>
+      </div>
+      <p id="r-banner" class="receipt-banner" hidden></p>
+      <dl class="card sheet__summary">
+        <dt>Reference</dt><dd id="r-id" class="receipt-mono"></dd>
+        <dt>Crop</dt><dd id="r-crop"></dd>
+        <dt>Quantity</dt><dd id="r-qty"></dd>
+        <dt id="r-rate-label">Locked rate</dt><dd id="r-rate"></dd>
+        <dt id="r-points-label">Estimated</dt><dd id="r-points" class="sheet__points"></dd>
+        <dt>Submitted</dt><dd id="r-submitted"></dd>
+        <dt id="r-reviewed-label" hidden>Reviewed</dt><dd id="r-reviewed" hidden></dd>
+        <dt id="r-reason-label" hidden>Rejection reason</dt><dd id="r-reason" hidden></dd>
+      </dl>
+      <p id="r-note" class="sheet__warning"></p>
+      <button id="r-close" class="btn btn--primary btn--block tap-pill" type="button">Done</button>
+    </dialog>
   </body>
 </html>

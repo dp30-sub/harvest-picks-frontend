@@ -1,8 +1,8 @@
 // farmer/js/deposit.js
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
-import { depositPill } from "../../shared/js/status.js";
+import { formatPoints, formatQuantity, formatRate, formatDate, formatDateTime } from "../../shared/js/format.js";
+import { depositPill, shortId } from "../../shared/js/status.js";
 import { newIdempotencyKey } from "../../shared/js/http.js";
 import { listCrops } from "../../api/products.api.js";
 import { estimateDeposit, submitDeposit, listMyDeposits } from "../../api/barter.api.js";
@@ -161,9 +161,70 @@ function scheduleEstimate() {
   }, ESTIMATE_DEBOUNCE_MS);
 }
 
+function openReceiptModal(d, { justSubmitted = false } = {}) {
+  const modal = $("receipt-modal");
+  if (!d || !modal) return;
+
+  const statusSlot = $("r-status");
+  if (statusSlot) statusSlot.replaceChildren(depositPill(d.status));
+
+  const banner = $("r-banner");
+  if (banner) {
+    banner.textContent = justSubmitted ? "Deposit submitted for moderator review." : "";
+    banner.hidden = !justSubmitted;
+  }
+
+  const idEl = $("r-id");
+  if (idEl) {
+    idEl.textContent = shortId(d.id);
+    idEl.title = d.id;
+  }
+
+  setText("r-crop", d.cropName);
+  setText("r-qty", formatQuantity(d.quantity, d.unit));
+
+  const hasRate = d.pointsPerUnit != null;
+  if ($("r-rate-label")) $("r-rate-label").hidden = !hasRate;
+  if ($("r-rate")) {
+    $("r-rate").hidden = !hasRate;
+    $("r-rate").textContent = hasRate ? formatRate(d.pointsPerUnit, d.unit) : "";
+  }
+
+  setText("r-points-label", d.status === "APPROVED" ? "Credited" : "Estimated");
+  setText("r-points", formatPoints(d.estimatedPoints ?? 0));
+  setText("r-submitted", d.createdAt ? formatDateTime(d.createdAt) : "—");
+
+  const hasReviewed = Boolean(d.reviewedAt);
+  if ($("r-reviewed-label")) $("r-reviewed-label").hidden = !hasReviewed;
+  if ($("r-reviewed")) {
+    $("r-reviewed").hidden = !hasReviewed;
+    $("r-reviewed").textContent = hasReviewed ? formatDateTime(d.reviewedAt) : "";
+  }
+
+  const hasReason = d.status === "REJECTED" && Boolean(d.rejectionReason);
+  if ($("r-reason-label")) $("r-reason-label").hidden = !hasReason;
+  if ($("r-reason")) {
+    $("r-reason").hidden = !hasReason;
+    $("r-reason").textContent = hasReason ? d.rejectionReason : "";
+  }
+
+  const note =
+    d.status === "APPROVED"
+      ? "Verified by a moderator. AgriPoints have been credited to your passbook."
+      : d.status === "REJECTED"
+        ? "This deposit was rejected. No AgriPoints were credited."
+        : "Keep this receipt for your reference. AgriPoints are credited after moderator verification.";
+  setText("r-note", note);
+
+  modal.showModal();
+}
+
 function depositItemCard(d, index, animate = false) {
   const card = document.createElement("div");
-  card.className = `card status-card${animate ? " enter-fade" : ""}`;
+  card.className = `card status-card status-card--clickable${animate ? " enter-fade" : ""}`;
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `View receipt for ${d.cropName} deposit`);
   if (animate) {
     card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
   }
@@ -174,7 +235,7 @@ function depositItemCard(d, index, animate = false) {
 
   const meta = document.createElement("span");
   meta.className = "status-card__meta text-muted";
-  meta.textContent = `Submitted ${formatDate(d.createdAt)}`;
+  meta.textContent = `Submitted ${formatDate(d.createdAt)} · View receipt`;
 
   card.append(title, depositPill(d.status), meta);
 
@@ -184,6 +245,15 @@ function depositItemCard(d, index, animate = false) {
     why.textContent = `Reason: ${d.rejectionReason}`;
     card.append(why);
   }
+
+  card.addEventListener("click", () => openReceiptModal(d));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openReceiptModal(d);
+    }
+  });
+
   return card;
 }
 
@@ -306,6 +376,10 @@ async function handleConfirmSubmit() {
     setQtyError("");
     scheduleEstimate();
     $("review-modal")?.close();
+
+    if (created) {
+      openReceiptModal(created, { justSubmitted: true });
+    }
   } catch (err) {
     const errEl = $("m-error");
     if (errEl) {
@@ -338,6 +412,10 @@ function bind() {
   $("review-btn")?.addEventListener("click", openReviewModal);
   $("m-edit")?.addEventListener("click", () => $("review-modal")?.close());
   $("m-confirm")?.addEventListener("click", handleConfirmSubmit);
+  $("r-close")?.addEventListener("click", () => $("receipt-modal")?.close());
+  $("receipt-modal")?.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close();
+  });
   $("more-btn")?.addEventListener("click", () => loadDeposits(false));
   $("review-modal")?.addEventListener("cancel", (e) => {
     if (state.submitting) e.preventDefault();

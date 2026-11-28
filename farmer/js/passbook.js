@@ -2,7 +2,7 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { getPassbook } from "../../api/ledger.api.js";
-import { formatPoints, formatDate } from "../../shared/js/format.js";
+import { formatPoints, formatDateTime } from "../../shared/js/format.js";
 
 const $ = (id) => document.getElementById(id);
 const span = (cls, text) => {
@@ -43,7 +43,7 @@ function openReceiptModal(entry) {
   $("rc-account").textContent = formatAccountHandle(state.user);
   $("rc-ref").textContent = entry.id ?? "—";
   $("rc-type").textContent = entry.description || entry.type || "—";
-  $("rc-date").textContent = entry.date ? formatDate(entry.date) : "—";
+  $("rc-date").textContent = entry.date ? formatDateTime(entry.date) : "—";
   $("rc-after").textContent = entry.balanceAfter != null ? formatPoints(entry.balanceAfter) : "—";
 
   if (typeof modal.showModal === "function") {
@@ -98,7 +98,7 @@ function ledgerList() {
     btn.append(
       span("ledger__desc", e.description),
       span(`ledger__amount ${isIn ? "ledger__amount--in" : "ledger__amount--out"}`, `${isIn ? "+" : "−"}${formatPoints(e.amount)}`),
-      span("ledger__meta", formatDate(e.date)),
+      span("ledger__meta", formatDateTime(e.date)),
       span("ledger__after", `Bal ${formatPoints(e.balanceAfter)}`),
     );
     btn.addEventListener("click", () => openReceiptModal(e));
@@ -180,4 +180,4 @@ function init() {
   load(true);
 }
 
-init();
+init(); 

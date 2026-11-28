@@ -40,7 +40,51 @@
   display: none;
 }
 
-/* Review dialog slide-up */
+/* Clickable deposit cards to open receipt */
+#deposit-list .status-card--clickable {
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+#deposit-list .status-card--clickable:hover,
+#deposit-list .status-card--clickable:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+#deposit-list .status-card--clickable:active {
+  transform: scale(0.99);
+}
+
+/* Receipt sheet header & rows */
+.receipt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.receipt-head .sheet__title {
+  margin: 0;
+}
+
+.receipt-banner {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-pale, #e1f1e6);
+  color: var(--color-primary-dark, #1c4a35);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label, 600);
+}
+
+.receipt-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-small);
+}
+
+/* Review & receipt dialog slide-up */
 dialog[open].sheet {
   animation: hp-sheet-in 190ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -59,5 +103,8 @@ dialog[open].sheet {
 @media (prefers-reduced-motion: reduce) {
   dialog[open].sheet {
     animation: none;
+  }
+  #deposit-list .status-card--clickable {
+    transition: none;
   }
 }
