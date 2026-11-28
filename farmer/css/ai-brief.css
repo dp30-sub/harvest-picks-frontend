@@ -68,7 +68,7 @@
   margin: 0;
   padding: var(--space-2) 0;
   font-size: 0.92rem;
-  text-align:center;
+  text-align: center;
 }
 
 .ai-brief__section-label {
@@ -100,43 +100,126 @@
   margin: 0;
 }
 
-.ai-brief__metric-value {
-  font-size: 0.9rem;
-  color: #111827;
+/* ── Risk Level Meter Card ── */
+.ai-brief__risk-box {
+  --risk-color: #b45309;
+  --risk-bg: #fffbeb;
+  --risk-border: #fde68a;
+  --risk-pill-bg: #fef3c7;
+
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--risk-bg);
+  border: 1px solid var(--risk-border);
+  display: grid;
+  gap: 10px;
 }
 
-/* Gradient sentiment bar + marker */
-.ai-brief__sentiment-bar {
-  position: relative;
+.ai-brief__risk-box[data-risk="very-low"] {
+  --risk-color: #15803d;
+  --risk-bg: #ecfdf5;
+  --risk-border: #a7f3d0;
+  --risk-pill-bg: #d1fae5;
+}
+
+.ai-brief__risk-box[data-risk="low"] {
+  --risk-color: #4d7c0f;
+  --risk-bg: #f7fee7;
+  --risk-border: #d9f99d;
+  --risk-pill-bg: #ecfccb;
+}
+
+.ai-brief__risk-box[data-risk="moderate"] {
+  --risk-color: #b45309;
+  --risk-bg: #fffbeb;
+  --risk-border: #fde68a;
+  --risk-pill-bg: #fef3c7;
+}
+
+.ai-brief__risk-box[data-risk="high"] {
+  --risk-color: #c2410c;
+  --risk-bg: #fff7ed;
+  --risk-border: #fed7aa;
+  --risk-pill-bg: #ffedd5;
+}
+
+.ai-brief__risk-box[data-risk="very-high"] {
+  --risk-color: #b91c1c;
+  --risk-bg: #fef2f2;
+  --risk-border: #fecaca;
+  --risk-pill-bg: #fee2e2;
+}
+
+.ai-brief__risk-box .ai-brief__risk-row {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-brief__risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--risk-color);
+  background: var(--risk-pill-bg);
+  border: 1px solid var(--risk-border);
+}
+
+.ai-brief__risk-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--risk-color);
+}
+
+.ai-brief__risk-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.ai-brief__risk-seg {
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1e6b3a 0%, #d4941a 50%, #b83a2d 100%);
-  margin: 10px 0 18px;
+  background: rgba(15, 23, 42, 0.1);
+  transition: background-color 0.25s ease;
 }
 
-.ai-brief__sentiment-marker {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 3px solid #111827;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-  transform: translate(-50%, -50%);
-  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+.ai-brief__risk-seg.is-active {
+  background: var(--risk-color);
 }
 
-.ai-brief__sentiment-bar[data-sentiment="positive"] .ai-brief__sentiment-marker {
-  left: 15%;
-  border-color: #1e6b3a;
+.ai-brief__risk-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ai-brief__risk-hint {
+  color: #475569;
+}
+
+.ai-brief__risk-step {
+  font-weight: 700;
+  color: var(--risk-color);
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ai-brief__pill,
   .ai-brief__status,
-  .ai-brief__sentiment-marker {
+  .ai-brief__risk-seg {
     transition: none;
   }
 }

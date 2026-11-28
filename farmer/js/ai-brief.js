@@ -2,6 +2,34 @@ import { getBrief, generateBrief } from "../../api/ai-brief.api.js";
 
 const COOLDOWN_MS = 30 * 60 * 1000;
 
+const RISK_META = {
+  "very-low": {
+    level: 1,
+    label: "Very Low",
+    hint: "Strong evidence and steady conditions.",
+  },
+  low: {
+    level: 2,
+    label: "Low",
+    hint: "Favorable signals with mild uncertainty.",
+  },
+  moderate: {
+    level: 3,
+    label: "Moderate",
+    hint: "Mixed drivers — weigh both sides carefully.",
+  },
+  high: {
+    level: 4,
+    label: "High",
+    hint: "Weak support or sharp swings expected.",
+  },
+  "very-high": {
+    level: 5,
+    label: "Very High",
+    hint: "Highly speculative or volatile — stake cautiously.",
+  },
+};
+
 function el(tag, className, text) {
   const n = document.createElement(tag);
   if (className) n.className = className;
@@ -62,9 +90,14 @@ export async function mountAiBrief(eventId, question) {
 
   function syncCooldown(generatedAt) {
     clearTimeout(cooldownTimer);
-    if (!generatedAt) return;
+    const ts = generatedAt ? new Date(generatedAt).getTime() : NaN;
+    if (!Number.isFinite(ts)) {
+      btn.disabled = false;
+      btn.textContent = "Refresh brief";
+      return;
+    }
 
-    const remaining = COOLDOWN_MS - (Date.now() - new Date(generatedAt).getTime());
+    const remaining = COOLDOWN_MS - (Date.now() - ts);
     if (remaining > 0) {
       const totalSecs = Math.ceil(remaining / 1000);
       const mins = String(Math.floor(totalSecs / 60)).padStart(2, "0");
@@ -79,8 +112,10 @@ export async function mountAiBrief(eventId, question) {
   }
 
   function renderGenerated(data) {
-    const sentiment = data.sentiment || "Mixed";
-    const riskLevel = data.riskLevel || "Moderate";
+    const rawRisk = (data.riskLevel || "Moderate").trim();
+    const riskSlug = rawRisk.toLowerCase().replace(/\s+/g, "-");
+    const risk = RISK_META[riskSlug] || RISK_META.moderate;
+    const normalizedSlug = RISK_META[riskSlug] ? riskSlug : "moderate";
 
     status.textContent = `Last generated ${formatShortDate(data.generatedAt)}`;
 
@@ -88,32 +123,44 @@ export async function mountAiBrief(eventId, question) {
     const ul = el("ul", "ai-brief__list");
     data.brief.forEach((point) => ul.append(el("li", "", point)));
 
-    const sentRow = el("div", "ai-brief__metric-row");
-    sentRow.append(
-      el("span", "ai-brief__section-label", "MARKET SENTIMENT"),
-      el("strong", "ai-brief__metric-value", sentiment)
-    );
-
-    const bar = el("div", "ai-brief__sentiment-bar");
-    bar.dataset.sentiment = sentiment.toLowerCase();
-    const marker = el("span", "ai-brief__sentiment-marker");
-
-    const fallbackScore = sentiment === "Positive" ? 80 : sentiment === "Negative" ? 20 : 50;
-    const score = Number.isFinite(data.sentimentScore) ? data.sentimentScore : fallbackScore;
-    marker.style.left = `${95 - (score / 100) * 90}%`;
-
-    bar.append(marker);
+    // Risk level visual box
+    const riskBox = el("div", "ai-brief__risk-box");
+    riskBox.dataset.risk = normalizedSlug;
 
     const riskRow = el("div", "ai-brief__metric-row ai-brief__risk-row");
-    const riskSlug = riskLevel.toLowerCase().replace(/\s+/g, "-");
     const riskPill = el(
       "span",
-      `pill ai-brief__risk-pill ai-brief__risk-pill--${riskSlug}`,
-      riskLevel
+      `pill ai-brief__risk-pill ai-brief__risk-pill--${normalizedSlug}`,
+      risk.label
     );
     riskRow.append(el("span", "ai-brief__section-label", "RISK LEVEL"), riskPill);
 
-    body.replaceChildren(devLabel, ul, sentRow, bar, riskRow);
+    // 5-segment severity meter
+    const meter = el("div", "ai-brief__risk-meter");
+    meter.setAttribute("role", "meter");
+    meter.setAttribute("aria-label", `Risk level: ${risk.label}`);
+    meter.setAttribute("aria-valuemin", "1");
+    meter.setAttribute("aria-valuemax", "5");
+    meter.setAttribute("aria-valuenow", String(risk.level));
+    meter.setAttribute("aria-valuetext", risk.label);
+
+    for (let i = 1; i <= 5; i++) {
+      const seg = el(
+        "span",
+        i <= risk.level ? "ai-brief__risk-seg is-active" : "ai-brief__risk-seg"
+      );
+      meter.append(seg);
+    }
+
+    const riskFoot = el("div", "ai-brief__risk-foot");
+    riskFoot.append(
+      el("span", "ai-brief__risk-hint", risk.hint),
+      el("span", "ai-brief__risk-step", `${risk.level}/5`)
+    );
+
+    riskBox.append(riskRow, meter, riskFoot);
+
+    body.replaceChildren(devLabel, ul, riskBox);
     triggerEnterFade(body);
   }
 
@@ -189,5 +236,15 @@ export async function mountAiBrief(eventId, question) {
   }
 
   btn.addEventListener("click", generate);
-  show("idle");
+
+  try {
+    const saved = await getBrief(eventId);
+    if (saved?.status === "GENERATED" && Array.isArray(saved.brief) && saved.brief.length) {
+      show("generated", saved);
+    } else {
+      show("idle");
+    }
+  } catch {
+    show("idle");
+  }
 }
