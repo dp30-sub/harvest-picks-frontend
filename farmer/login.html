@@ -170,7 +170,7 @@
           </div>
 
           <div class="lp-prods lp-prods--4" id="lp-prods-track" role="region" aria-roledescription="carousel" aria-label="Sample barter shop items">
-            <article class="lp-prod">
+            <article class="lp-prod tap-card" role="button" tabindex="0" data-open-login aria-label="Yellow corn grain, 25 kg — 200 AP. Sign in to redeem">
               <div class="lp-prod__img lp-prod__img--art">
                 <svg viewBox="0 0 300 150" role="img" aria-label="Sack of yellow corn grain">
                   <rect width="300" height="150" fill="#f1e7d3" />
@@ -192,12 +192,19 @@
                   </g>
                 </svg>
               </div>
-              <span class="pill pill--approved">Grains</span>
+              <span class="lp-prod__badge">Grains</span>
               <h3>Yellow corn grain, 25 kg</h3>
               <p>Dried and cleaned corn grain</p>
-              <div class="lp-prod__price">200 AP</div>
+              <div class="lp-prod__foot">
+                <span class="lp-prod__price-row">
+                  <span class="lp-prod__price">200 AP</span>
+                  <span class="lp-prod__unit">/ kg</span>
+                </span>
+                <span class="lp-prod__stock">In stock</span>
+              </div>
             </article>
-            <article class="lp-prod">
+
+            <article class="lp-prod tap-card" role="button" tabindex="0" data-open-login aria-label="Native tomatoes, 1 kg — 38 AP. Sign in to redeem">
               <div class="lp-prod__img lp-prod__img--art">
                 <svg viewBox="0 0 300 150" role="img" aria-label="Fresh tomatoes">
                   <rect width="300" height="150" fill="#fde9e2" />
@@ -212,12 +219,19 @@
                   <path d="M184 70L190 76L198 73L193 81L184 79L175 81L170 73L178 76Z" fill="#3f8f68" />
                 </svg>
               </div>
-              <span class="pill pill--approved">Vegetables</span>
+              <span class="lp-prod__badge">Vegetables</span>
               <h3>Native tomatoes, 1 kg</h3>
               <p>Firm, ripe tomatoes for cooking</p>
-              <div class="lp-prod__price">38 AP</div>
+              <div class="lp-prod__foot">
+                <span class="lp-prod__price-row">
+                  <span class="lp-prod__price">38 AP</span>
+                  <span class="lp-prod__unit">/ kg</span>
+                </span>
+                <span class="lp-prod__stock">In stock</span>
+              </div>
             </article>
-            <article class="lp-prod">
+
+            <article class="lp-prod tap-card" role="button" tabindex="0" data-open-login aria-label="Lakatan bananas, 1 kg — 42 AP. Sign in to redeem">
               <div class="lp-prod__img lp-prod__img--art">
                 <svg viewBox="0 0 300 150" role="img" aria-label="Bunch of lakatan bananas">
                   <rect width="300" height="150" fill="#fff4cf" />
@@ -233,12 +247,19 @@
                   </g>
                 </svg>
               </div>
-              <span class="pill pill--approved">Fruits</span>
+              <span class="lp-prod__badge">Fruits</span>
               <h3>Lakatan bananas, 1 kg</h3>
               <p>Sweet bananas, ripened on the farm</p>
-              <div class="lp-prod__price">42 AP</div>
+              <div class="lp-prod__foot">
+                <span class="lp-prod__price-row">
+                  <span class="lp-prod__price">42 AP</span>
+                  <span class="lp-prod__unit">/ kg</span>
+                </span>
+                <span class="lp-prod__stock">In stock</span>
+              </div>
             </article>
-            <article class="lp-prod">
+
+            <article class="lp-prod tap-card" role="button" tabindex="0" data-open-login aria-label="Sweet corn seeds, 1 kg — 45 AP. Sign in to redeem">
               <div class="lp-prod__img lp-prod__img--art">
                 <svg viewBox="0 0 300 150" role="img" aria-label="Sweet corn seed packet">
                   <rect width="300" height="150" fill="#fdf1c9" />
@@ -262,10 +283,16 @@
                   </g>
                 </svg>
               </div>
-              <span class="pill pill--approved">Seeds</span>
+              <span class="lp-prod__badge">Seeds</span>
               <h3>Sweet corn seeds, 1 kg</h3>
               <p>High-germination yellow corn seed pack</p>
-              <div class="lp-prod__price">45 AP</div>
+              <div class="lp-prod__foot">
+                <span class="lp-prod__price-row">
+                  <span class="lp-prod__price">45 AP</span>
+                  <span class="lp-prod__unit">/ kg</span>
+                </span>
+                <span class="lp-prod__stock">In stock</span>
+              </div>
             </article>
           </div>
         </div>
@@ -323,7 +350,10 @@
     </main>
 
     <footer class="lp-footer">
-      <div class="lp-wrap">© 2026 Harvest Picks · <span>Farmer portal</span></div>
+      <div class="lp-wrap">
+        © 2026 Harvest Picks · <span>Farmer portal</span> ·
+        <a href="../moderator/login.html">Moderator login</a>
+      </div>
     </footer>
 
     <!-- Floating "Back to top" action button (mobile & desktop) -->
@@ -470,6 +500,16 @@
           sync();
         }
       }
+
+      // Keyboard activation for clickable barter preview cards
+      document.querySelectorAll(".lp-prod[data-open-login]").forEach((card) => {
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            card.click();
+          }
+        });
+      });
 
       // In-modal Log in / Create account toggle with subtle transition
       const sheet = document.getElementById("login-sheet");

@@ -978,6 +978,7 @@ html:has(body.landing-page) {
   font-weight: var(--weight-label);
   text-decoration: none;
 }
+
 .balance-card {
   position: relative;
   display: flex;
@@ -992,7 +993,8 @@ html:has(body.landing-page) {
   box-shadow: 0 12px 28px -12px rgba(28, 74, 53, 0.45);
 }
 
-a.balance-card {
+a.balance-card,
+.balance-card:has(.balance-card__link) {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -1003,21 +1005,33 @@ a.balance-card {
     filter 150ms ease;
 }
 
+.balance-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
 a.balance-card:hover,
-a.balance-card:focus-visible {
+a.balance-card:focus-visible,
+.balance-card:has(.balance-card__link):hover,
+.balance-card:has(.balance-card__link):focus-within {
   border-color: var(--color-primary-mint);
   filter: brightness(1.05);
   box-shadow: 0 14px 30px -10px rgba(28, 74, 53, 0.55);
 }
 
-a.balance-card:active {
+a.balance-card:active,
+.balance-card:has(.balance-card__link):active {
   transform: scale(0.985);
   filter: brightness(0.96);
 }
 
-a.balance-card:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
+a.balance-card:focus-visible,
+.balance-card :focus-visible {
+  outline: 2px solid var(--color-surface);
+  outline-offset: 2px;
 }
 
 .balance-card__label {
@@ -1061,10 +1075,13 @@ a.balance-card:focus-visible {
 }
 
 a.balance-card:hover .balance-card__link,
-a.balance-card:focus-visible .balance-card__link {
+a.balance-card:focus-visible .balance-card__link,
+.balance-card:has(.balance-card__link):hover .balance-card__link,
+.balance-card:has(.balance-card__link):focus-within .balance-card__link {
   color: var(--color-surface);
   transform: translateX(2px);
 }
+
 .status-card {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1085,6 +1102,7 @@ a.balance-card:focus-visible .balance-card__link {
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
 }
 
 .ledger__row {
@@ -1129,15 +1147,6 @@ a.balance-card:focus-visible .balance-card__link {
   cursor: pointer;
 }
 
-.ledger__btn:hover,
-.ledger__btn:focus-visible {
-  position: relative;
-  z-index: 1;
-  border-color: var(--color-primary);
-  background: #f7fbf8;
-  box-shadow: 0 4px 12px rgba(28, 74, 53, 0.06);
-}
-
 .ledger__desc,
 .ledger__amount {
   font-weight: var(--weight-label);
@@ -1153,17 +1162,17 @@ a.balance-card:focus-visible .balance-card__link {
   color: var(--color-primary);
 }
 
-
 .ledger__amount--out {
   color: var(--color-error);
 }
+
 .ledger__meta,
 .ledger__after {
   font-size: var(--text-small);
   color: var(--color-muted);
 }
 
-/* ---------- dashboard grid, link cards & retry banner ---------- */
+/* ---------- dashboard grid, link cards & error/retry states ---------- */
 .dash-col {
   min-width: 0;
   display: flex;
@@ -1223,6 +1232,41 @@ a.balance-card:focus-visible .balance-card__link {
 
 .dash-retry-banner[hidden] {
   display: none;
+}
+
+.dash-fail-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  margin-bottom: var(--space-4);
+  text-align: center;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.dash-fail-card__icon {
+  color: var(--color-muted);
+  margin-bottom: var(--space-1);
+}
+
+.dash-fail-card__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--weight-title);
+  color: var(--color-primary);
+}
+
+.dash-fail-card__sub {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.dash-fail-card__btn {
+  min-width: 140px;
 }
 
 /* ---------- prediction ticket & transaction receipt modals ---------- */
@@ -1344,7 +1388,14 @@ a.balance-card:focus-visible .balance-card__link {
   box-shadow: 0 4px 12px rgba(28, 74, 53, 0.06);
 }
 
-
+.ledger__btn:hover,
+.ledger__btn:focus-visible {
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    inset 0 0 0 1px var(--color-primary),
+    0 4px 12px rgba(28, 74, 53, 0.06);
+}
 
 .tap-card:active,
 .card--interactive:active,
@@ -1472,6 +1523,7 @@ dialog[open].sheet {
   }
   .lp-faq,
   .lp-faq summary::after,
+  a.balance-card,
   .balance-card:has(.balance-card__link),
   .balance-card__link,
   .tap-card,
