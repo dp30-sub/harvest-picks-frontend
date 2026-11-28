@@ -3,8 +3,19 @@ import * as mock from "./mocks/ai-brief.mock.js";
 
 const STORAGE_KEY = "harvest_picks_ai_briefs";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const WIKI_URL = "https://en.wikipedia.org/w/api.php";
+const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const VALID_RISKS = ["Very Low", "Low", "Moderate", "High", "Very High"];
 const MAX_ATTEMPTS = 3;
+
+const STOP_WORDS = new Set([
+  "when", "what", "where", "who", "why", "how", "which", "will", "would", "could",
+  "should", "does", "did", "can", "are", "was", "were", "the", "and", "for", "with",
+  "from", "that", "this", "these", "those", "into", "about", "over", "under", "before",
+  "after", "during", "between", "next", "year", "month", "week", "today", "his", "her",
+  "their", "its", "have", "has", "had", "not", "yes", "reach", "exceed", "hit", "reveal",
+  "happen", "become", "stay", "released", "release", "get", "make",
+]);
 
 const loadStore = () => {
   try {
@@ -32,7 +43,6 @@ const isForcedFail = () => {
   }
 };
 
-// Turns the event into the text the AI reads. A plain string (old callers) still works.
 function describeEvent(ctx, eventId) {
   if (!ctx) return `Forecast event: ${eventId}`;
   if (typeof ctx === "string") return `Question: ${ctx}`;
@@ -54,6 +64,104 @@ function describeEvent(ctx, eventId) {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+function extractKeywords(ctx) {
+  const raw = typeof ctx === "string" ? ctx : ctx?.question || "";
+  return raw
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => {
+      if (!w) return false;
+      if (/^\d+$/.test(w)) return true; // keep numbers like "6" in "GTA 6"
+      return w.length > 2 && !STOP_WORDS.has(w.toLowerCase());
+    });
+}
+
+function formatGdeltDate(seen) {
+  if (!seen || seen.length < 8) return "recent";
+  return `${seen.slice(0, 4)}-${seen.slice(4, 6)}-${seen.slice(6, 8)}`;
+}
+
+async function fetchWikiContext(keywords) {
+  const query = keywords.slice(0, 5).join(" ");
+  if (!query) return "";
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    const url =
+      `${WIKI_URL}?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}` +
+      `&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=750&format=json&origin=*`;
+
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return "";
+
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {})
+      .filter((p) => p?.extract)
+      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+
+    if (!pages.length) return "";
+    return pages
+      .slice(0, 2)
+      .map((p) => `- ${p.title}: ${p.extract.replace(/\s+/g, " ").trim()}`)
+      .join("\n");
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchGdeltHeadlines(keywords) {
+  const queryTerms = keywords.filter((w) => w.length > 2).slice(0, 4);
+  if (!queryTerms.length) return "";
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+
+  try {
+    const query = `(${queryTerms.join(" ")}) sourcelang:english`;
+    const url =
+      `${GDELT_URL}?query=${encodeURIComponent(query)}` +
+      `&mode=ArtList&maxrecords=5&timespan=60d&sort=HybridRel&format=json`;
+
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return "";
+
+    const data = await res.json();
+    const articles = Array.isArray(data?.articles) ? data.articles : [];
+    if (!articles.length) return "";
+
+    return articles
+      .slice(0, 5)
+      .map((a) => `- [${formatGdeltDate(a.seendate)}] ${a.title} (${a.domain || "news"})`)
+      .join("\n");
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLiveContext(ctx) {
+  const keywords = extractKeywords(ctx);
+  if (!keywords.length) return "";
+
+  const [wiki, news] = await Promise.all([
+    fetchWikiContext(keywords),
+    fetchGdeltHeadlines(keywords),
+  ]);
+
+  const blocks = [];
+  if (wiki) blocks.push(`UP-TO-DATE REFERENCE SUMMARIES:\n${wiki}`);
+  if (news) blocks.push(`RECENT NEWS HEADLINES:\n${news}`);
+
+  const combined = blocks.join("\n\n");
+  console.info("[ai-brief] Live grounding:", combined ? "loaded" : "none", { keywords });
+  return combined;
 }
 
 function extractMessageText(message) {
@@ -86,16 +194,22 @@ function normalizeRiskLevel(rawRisk) {
   return VALID_RISKS.includes(rawRisk) ? rawRisk : "Moderate";
 }
 
-async function callOpenRouterOnce(model, eventContext) {
+async function callOpenRouterOnce(model, eventContext, liveContext) {
   if (!config.OPENROUTER_API_KEY) {
     throw new Error("Missing OPENROUTER_API_KEY in config");
   }
 
-  const today = new Date().toLocaleDateString("en-US", {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const today = now.toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
   });
+
+  const groundingBlock = liveContext
+    ? `\n\nLIVE GROUNDING DATA (retrieved ${today} — trust this over your training memory):\n${liveContext}`
+    : `\n\nNo live articles were retrieved; rely strictly on general structural factors valid after ${today} and NEVER cite ${currentYear - 1} or earlier as upcoming.`;
 
   const res = await fetch(OPENROUTER_URL, {
     method: "POST",
@@ -107,28 +221,27 @@ async function callOpenRouterOnce(model, eventContext) {
     },
     body: JSON.stringify({
       model,
-      temperature: 0.6,
+      temperature: 0.4,
       max_tokens: 4096,
       reasoning: { effort: "low", exclude: true },
       messages: [
         {
           role: "system",
           content:
-            `You are a concise, objective forecast analyst covering agriculture, politics, social trends, economics, and current affairs. Today's date is ${today}. ` +
+            `You are a concise, objective forecast analyst covering agriculture, politics, gaming, tech, social trends, and economics. Today's date is ${today}. ` +
             'Respond ONLY with a valid raw JSON object (no markdown, no explanation): {"brief": ["point 1", "point 2", "point 3"], "riskLevel": "Very Low" | "Low" | "Moderate" | "High" | "Very High"}. ' +
             "Rules for the 3 brief points: " +
-            "1) Identify the event's domain from the question and tailor every point to its current timeframe and real-world drivers (e.g., harvest cycles, weather, and supply for agriculture; policy, legislation, polls, and geopolitics for politics; public mood, viral momentum, and demographics for social events; macro trends for economics). " +
-            "2) Write in present tense as timely, actionable factors under 18 words each. " +
-            "3) Never treat past years as current, and never invent fake prices, poll numbers, percentages, or unverified breaking news articles. " +
-            "4) Every point must directly address the event's exact subject and help weigh the listed answer choices—never drift to unrelated topics. " +
+            `1) Trust the LIVE GROUNDING DATA over your own memory. Extract exact current dates, delays, or statuses from it when present. ` +
+            `2) Today is ${today}. Any date before ${today} (including ${currentYear - 1} or earlier) is ALREADY IN THE PAST—NEVER describe past years or passed months as upcoming, future, or "unconfirmed". ` +
+            "3) Write in present tense as timely, actionable factors under 20 words each, directly helping weigh the listed answer choices. " +
+            "4) Never invent fake dates, prices, poll numbers, or percentages. " +
             'Rules for riskLevel (measures prediction downside risk, volatility, and evidence weakness—NOT how easy it is to bet "No"): ' +
             '"Very Low" (strong, verified support and steady conditions), "Low" (favorable evidence with minor uncertainty), "Moderate" (mixed or balanced drivers), ' +
-            '"High" (odds stacked against the question, weak evidence, tight margins, or sharp swings), "Very High" (unverified rumors, speculative/unlikely premise, heavy headwinds, or extreme volatility). ' +
-            'Never output "Very Low" or "Low" when evidence is weak or stacked against the question.',
+            '"High" (odds stacked against the question, weak evidence, tight margins, or delay/swing risk), "Very High" (unverified rumors, speculative/unlikely premise, heavy headwinds, or extreme volatility).',
         },
         {
           role: "user",
-          content: `As of ${today}, generate a timely 3-point research brief for users deciding on this forecast event:\n${eventContext}`,
+          content: `As of ${today}, generate a timely 3-point research brief for users deciding on this forecast event:\n${eventContext}${groundingBlock}`,
         },
       ],
     }),
@@ -157,14 +270,13 @@ async function callOpenRouterOnce(model, eventContext) {
   return parseJsonReply(text);
 }
 
-async function callOpenRouter(model, eventContext) {
+async function callOpenRouter(model, eventContext, liveContext) {
   let lastErr;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      return await callOpenRouterOnce(model, eventContext);
+      return await callOpenRouterOnce(model, eventContext, liveContext);
     } catch (err) {
       lastErr = err;
-      // Don't retry auth errors or missing keys
       if (err?.status === 401 || err?.status === 402 || err?.status === 403) throw err;
       if (attempt < MAX_ATTEMPTS) {
         console.warn(`[ai-brief] Attempt ${attempt} failed, retrying OpenRouter...`, err.message);
@@ -191,7 +303,8 @@ export async function generateBrief(eventId, question) {
   try {
     if (isForcedFail()) throw new Error("Forced AI failure (?ai=fail)");
 
-    const parsed = await callOpenRouter(model, eventContext);
+    const liveContext = await fetchLiveContext(question);
+    const parsed = await callOpenRouter(model, eventContext, liveContext);
 
     const lines = Array.isArray(parsed?.brief) ? parsed.brief.slice(0, 3) : [];
     if (!lines.length) throw new Error("Empty brief returned");
