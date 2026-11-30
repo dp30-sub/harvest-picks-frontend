@@ -12,6 +12,8 @@ const EMPTY = { OPEN: "No open events right now.", CLOSED: "No closed events.", 
 const state = { status: "OPEN", events: [], nextCursor: null, loading: false };
 let seq = 0; // ignores stale answers when the farmer switches filters quickly
 
+const isBettingOpen = (e) => Boolean(e.bettingOpen) && new Date(e.closesAt) > Date.now();
+
 // Display only: a countdown label, no money math.
 function closesIn(e) {
   const ms = new Date(e.closesAt) - Date.now();
@@ -40,8 +42,9 @@ async function loadEvents(reset = true) {
   try {
     const res = await listEvents({ limit: 10, status: state.status, cursor: reset ? undefined : state.nextCursor });
     if (mine !== seq) return; // stale answer
+    const incoming = state.status === "OPEN" ? res.events.filter(isBettingOpen) : res.events;
     const seen = new Set(reset ? [] : state.events.map((e) => e.id));
-    state.events = reset ? res.events : [...state.events, ...res.events.filter((e) => !seen.has(e.id))];
+    state.events = reset ? incoming : [...state.events, ...incoming.filter((e) => !seen.has(e.id))];
     state.nextCursor = res.nextCursor;
     $("list-state").textContent = "";
     $("empty-state").textContent = EMPTY[state.status];
