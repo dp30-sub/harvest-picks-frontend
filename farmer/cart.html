@@ -30,9 +30,18 @@
 
         <div id="cart-notice" class="cart-notice" role="status" aria-live="polite"></div>
 
-        <div id="cart-empty" class="card cart-empty enter-fade" hidden>
-          <p>Your cart is empty.</p>
-          <a class="btn btn--outline tap-pill" href="shop.html">Browse the shop</a>
+        <div id="cart-empty" class="cart-empty enter-fade" hidden>
+          <div class="cart-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
+              <circle cx="9" cy="19.5" r="1.5"/>
+              <circle cx="17" cy="19.5" r="1.5"/>
+            </svg>
+          </div>
+          <h2 class="cart-empty__title">Your cart is empty</h2>
+          <p class="cart-empty__desc">Add grain, fruits, vegetables, or seeds from the shop.</p>
+          <a class="btn btn--primary cart-empty__cta tap-pill" href="shop.html">Shop now</a>
         </div>
 
         <div id="cart-select-bar" class="card cart-select-bar enter-fade" hidden>

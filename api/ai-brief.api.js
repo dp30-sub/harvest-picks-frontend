@@ -11,11 +11,8 @@ const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 const COINGECKO_SEARCH_URL = "https://api.coingecko.com/api/v3/search";
 const COINGECKO_MARKETS_URL = "https://api.coingecko.com/api/v3/coins/markets";
 
-// Free keyless CORS bridges for Google News RSS (tried in order if one throttles)
-const CORS_PROXIES = [
-  (target) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-  (target) => `https://corsproxy.io/?${encodeURIComponent(target)}`,
-];
+// Free keyless RSS bridges for Google News (failed ones are skipped for the session)
+const deadBridges = new Set();
 
 const VALID_RISKS = ["Very Low", "Low", "Moderate", "High", "Very High"];
 const MAX_ATTEMPTS = 3;
@@ -76,20 +73,6 @@ async function fetchJsonWithTimeout(url, timeoutMs = 4000) {
     const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
     if (!res.ok) return null;
     return await res.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function fetchTextWithTimeout(url, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
-    if (!res.ok) return null;
-    return await res.text();
   } catch {
     return null;
   } finally {
@@ -216,6 +199,43 @@ function parseRssItems(xmlText, maxItems = 12) {
   }
 }
 
+async function fetchViaRss2Json(rssUrl) {
+  if (deadBridges.has("rss2json")) return [];
+  const data = await fetchJsonWithTimeout(
+    `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`,
+    3800
+  );
+  if (data?.status !== "ok" || !Array.isArray(data.items)) {
+    deadBridges.add("rss2json");
+    return [];
+  }
+  return data.items
+    .map((item) => {
+      const rawDate = item.pubDate ? item.pubDate.replace(" ", "T") + "Z" : "";
+      const date = rawDate ? new Date(rawDate) : null;
+      const title = String(item.title || "").replace(/\s+/g, " ").trim();
+      const dashIdx = title.lastIndexOf(" - ");
+      return {
+        title: dashIdx > 0 ? title.slice(0, dashIdx) : title,
+        date: date && !Number.isNaN(date.getTime()) ? date : null,
+        source: dashIdx > 0 ? title.slice(dashIdx + 3) : "news",
+        origin: "google",
+      };
+    })
+    .filter((i) => i.title && i.date);
+}
+
+async function fetchViaAllOrigins(rssUrl) {
+  if (deadBridges.has("allorigins")) return [];
+  const data = await fetchJsonWithTimeout(
+    `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`,
+    3800
+  );
+  const items = parseRssItems(data?.contents || "");
+  if (!items.length && !data?.contents) deadBridges.add("allorigins");
+  return items;
+}
+
 async function fetchGoogleNews(keywords, phTopic, windowDays) {
   if (!keywords.length) return [];
 
@@ -228,11 +248,11 @@ async function fetchGoogleNews(keywords, phTopic, windowDays) {
 
   for (const q of queries) {
     const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${geo}`;
-    for (const makeProxyUrl of CORS_PROXIES) {
-      const xml = await fetchTextWithTimeout(makeProxyUrl(rssUrl), 3800);
-      const items = parseRssItems(xml);
-      if (items.length) return items;
-    }
+    const fromJson = await fetchViaRss2Json(rssUrl);
+    if (fromJson.length) return fromJson;
+
+    const fromOrigins = await fetchViaAllOrigins(rssUrl);
+    if (fromOrigins.length) return fromOrigins;
   }
   return [];
 }

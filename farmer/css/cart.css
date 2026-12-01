@@ -5,6 +5,7 @@
   gap: var(--space-3);
   width: 100%;
   max-width: 760px;
+  margin: 0 auto;
 }
 
 .cart-head {
@@ -13,6 +14,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.cart-head h1,
+.cart-head p {
+  margin: 0;
 }
 
 .cart-clear-btn {
@@ -98,9 +104,45 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5);
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: calc(100dvh - 280px);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.cart-empty__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+}
+
+.cart-empty__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--weight-title);
+  color: var(--color-text);
+}
+
+.cart-empty__desc {
+  margin: 0 0 var(--space-3);
+  max-width: 28ch;
+  font-size: var(--text-small);
+  line-height: 1.45;
   color: var(--color-muted);
+}
+
+.cart-empty__cta {
+  width: auto;
+  min-width: 170px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-control);
 }
 
 .cart-empty[hidden],
@@ -230,12 +272,26 @@
   width: 44px;
   height: 44px;
   flex: none;
+  overflow: hidden;
   border-radius: var(--radius-control);
   background: var(--color-primary-pale);
   color: var(--color-primary);
   font-size: var(--text-body);
   font-weight: var(--weight-title);
   line-height: 1;
+}
+
+.cart-line__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  display: block;
+}
+
+.cart-line__thumb--photo .cart-line__img {
+  object-fit: cover;
+  padding: 0;
 }
 
 .cart-line__body {
@@ -503,22 +559,4 @@
     animation: none;
     transition: none;
   }
-}
-
-
-.cart-line__thumb {
-  overflow: hidden;
-}
-
-.cart-line__img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 6px;
-  display: block;
-}
-
-.cart-line__thumb--photo .cart-line__img {
-  object-fit: cover;
-  padding: 0;
 }
