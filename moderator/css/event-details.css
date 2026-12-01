@@ -282,6 +282,12 @@
   overflow-x: auto;
 }
 
+.evd-stack,
+.evd-card,
+.evd-table-wrap {
+  min-width: 0;
+}
+
 .evd-table {
   width: 100%;
   border-collapse: collapse;
