@@ -610,7 +610,7 @@ textarea.input {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (max-width: 820px) {
@@ -624,31 +624,24 @@ textarea.input {
 }
 
 .checklist {
-  display: grid;
-  gap: 12px;
-  border: 0;
-  padding: 0;
-  margin: 0;
   font-size: 14px;
-}
-
-.checklist legend {
-  font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 12px;
-  padding: 0;
 }
 
 .checklist label {
   display: flex;
   gap: 10px;
-  align-items: center;
+  align-items: flex-start;
+  line-height: 1.4;
+  cursor: pointer;
 }
 
 .checklist input {
   width: 18px;
   height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
   accent-color: var(--color-primary, #276749);
+  cursor: pointer;
 }
 
 .actions {
@@ -862,6 +855,7 @@ textarea.input {
     transition: none;
   }
 }
+
 /* ---------- accepted crops & rate editor on deposits page ---------- */
 .crops-panel {
   margin-bottom: 24px;

@@ -44,12 +44,12 @@
 
         <div id="actions">
           <div class="pair">
-            <fieldset class="card checklist">
-              <legend>Physical receipt checklist</legend>
+            <section class="card checklist" aria-labelledby="checklist-heading">
+              <span id="checklist-heading" class="label">Physical receipt checklist</span>
               <label><input type="checkbox" class="check"> Crops received and verified (quantity &amp; quality)</label>
               <label><input type="checkbox" class="check"> Farmer identity confirmed</label>
               <label><input type="checkbox"> Photo / invoice attached (optional)</label>
-            </fieldset>
+            </section>
             <section class="card">
               <label for="reason" class="label">Reject reason (required if rejecting)</label>
               <textarea id="reason" class="input" rows="3" maxlength="200" placeholder="e.g. Quantity does not match, poor quality…"></textarea>
