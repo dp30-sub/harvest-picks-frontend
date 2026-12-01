@@ -20,6 +20,10 @@
   margin: 0;
 }
 
+.orders-head h1 {
+  color: var(--color-text);
+}
+
 #list-state {
   margin: 0;
   padding: var(--space-3) 0;
