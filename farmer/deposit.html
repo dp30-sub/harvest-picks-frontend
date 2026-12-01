@@ -26,10 +26,28 @@
 
         <section class="deposit-form enter-fade" aria-label="New deposit">
           <div class="field">
-            <label class="field__label" for="crop">Crop type</label>
-            <select id="crop" class="field__input" disabled>
-              <option value="">Loading crops…</option>
-            </select>
+            <label class="field__label" id="crop-label" for="crop-trigger">Crop type</label>
+            <div class="crop-select" id="crop-select">
+              <button
+                id="crop-trigger"
+                class="field__input crop-select__trigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-labelledby="crop-label crop-value"
+                disabled
+              >
+                <span id="crop-value">Loading crops…</span>
+                <span class="crop-select__chevron" aria-hidden="true">▾</span>
+              </button>
+              <ul
+                id="crop-menu"
+                class="card crop-select__menu"
+                role="listbox"
+                aria-labelledby="crop-label"
+                hidden
+              ></ul>
+            </div>
           </div>
 
           <div class="field">

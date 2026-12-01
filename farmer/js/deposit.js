@@ -29,32 +29,50 @@ const state = {
   initialPainted: false,
 };
 
-function renderCrops() {
-  const select = $("crop");
-  if (!select) return;
+function closeCropMenu() {
+  const trigger = $("crop-trigger");
+  const menu = $("crop-menu");
+  if (!trigger || !menu) return;
+  menu.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+}
 
-  select.replaceChildren();
+function selectCropById(id) {
+  state.selectedCrop = state.crops.find((c) => String(c.id) === String(id)) || null;
+  setText("crop-value", state.selectedCrop ? state.selectedCrop.name : "Select a crop…");
+  document.querySelectorAll("#crop-menu .crop-select__opt").forEach((el) => {
+    el.setAttribute("aria-selected", String(el.dataset.id === String(id)));
+  });
+  closeCropMenu();
+  resetSubmitKey();
+  syncUnit();
+  scheduleEstimate();
+}
+
+function renderCrops() {
+  const trigger = $("crop-trigger");
+  const menu = $("crop-menu");
+  if (!trigger || !menu) return;
+
+  menu.replaceChildren();
   if (!state.crops.length) {
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = "No crops available";
-    select.append(opt);
-    select.disabled = true;
+    setText("crop-value", "No crops available");
+    trigger.disabled = true;
     return;
   }
 
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "Select a crop…";
-  select.append(placeholder);
-
+  setText("crop-value", state.selectedCrop ? state.selectedCrop.name : "Select a crop…");
   for (const crop of state.crops) {
-    const opt = document.createElement("option");
-    opt.value = String(crop.id);
-    opt.textContent = crop.name;
-    select.append(opt);
+    const li = document.createElement("li");
+    li.className = "crop-select__opt";
+    li.role = "option";
+    li.dataset.id = String(crop.id);
+    li.setAttribute("aria-selected", String(state.selectedCrop?.id === crop.id));
+    li.textContent = crop.name;
+    li.addEventListener("click", () => selectCropById(crop.id));
+    menu.append(li);
   }
-  select.disabled = false;
+  trigger.disabled = false;
 }
 
 function syncUnit() {
@@ -279,14 +297,10 @@ async function loadCrops() {
     state.crops = list.filter((c) => c.isVisible !== false && c.isActive !== false);
     renderCrops();
   } catch (err) {
-    const select = $("crop");
-    if (select) {
-      select.replaceChildren();
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "Could not load crops";
-      select.append(opt);
-      select.disabled = true;
+    const trigger = $("crop-trigger");
+    if (trigger) {
+      setText("crop-value", "Could not load crops");
+      trigger.disabled = true;
     }
     setEstimateState({
       message: err.message || "Could not load crops.",
@@ -397,12 +411,21 @@ async function handleConfirmSubmit() {
 }
 
 function bind() {
-  $("crop")?.addEventListener("change", (e) => {
-    const id = e.target.value;
-    state.selectedCrop = state.crops.find((c) => String(c.id) === id) || null;
-    resetSubmitKey();
-    syncUnit();
-    scheduleEstimate();
+  $("crop-trigger")?.addEventListener("click", () => {
+    const trigger = $("crop-trigger");
+    const menu = $("crop-menu");
+    if (!trigger || !menu || trigger.disabled) return;
+    const willOpen = menu.hidden;
+    menu.hidden = !willOpen;
+    trigger.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!$("crop-select")?.contains(e.target)) closeCropMenu();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeCropMenu();
   });
 
   $("qty")?.addEventListener("input", () => {
