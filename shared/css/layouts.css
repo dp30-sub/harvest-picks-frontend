@@ -69,9 +69,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  height: 32px;
-  padding: 0 var(--space-3);
+  width:34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink:0;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--radius-pill);
   background: var(--color-primary-dark);
@@ -79,6 +80,7 @@
   font-size: var(--text-label);
   font-weight: var(--weight-label);
   text-decoration: none;
+  line-height:1;
 }
 
 .farmer-avatar::after {
