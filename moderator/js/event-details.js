@@ -20,6 +20,7 @@ const state = {
   settlement: null,
   busy: false,
   bets: [],
+  allBetsCache: [],
   betsStatus: "ALL",
   betsNextCursor: null,
   betsLoading: false,
@@ -53,6 +54,73 @@ function statusPill(e) {
   pill.className = `pill ${tone}`;
   pill.textContent = label;
   return pill;
+}
+
+function betPayoutAmount(b) {
+  if (b.payoutPoints != null) return Number(b.payoutPoints) || 0;
+  if (b.potentialPayoutPoints != null) return Number(b.potentialPayoutPoints) || 0;
+  return Math.floor((Number(b.stakePoints) || 0) * (Number(b.lockedMultiplier) || 1));
+}
+
+function deriveSettlementFromBets(ev, betsList) {
+  if (!ev || ev.status !== "RESOLVED") return null;
+
+  let winners = 0;
+  let losers = 0;
+  let refunded = 0;
+  let pointsPaidOut = 0;
+  let pointsReturnedToFund = 0;
+
+  for (const b of betsList) {
+    const stake = Number(b.stakePoints) || 0;
+    if (b.status === "WON") {
+      winners += 1;
+      pointsPaidOut += betPayoutAmount(b);
+    } else if (b.status === "LOST") {
+      losers += 1;
+      pointsReturnedToFund += stake;
+    } else if (b.status === "REFUNDED") {
+      refunded += 1;
+    }
+  }
+
+  let noWinnerPolicyApplied = null;
+  if (betsList.length > 0 && winners === 0) {
+    noWinnerPolicyApplied = ev.noWinnerPolicy || (refunded > 0 ? "REFUND_ALL" : "FUND_TAKES_POOL");
+  }
+
+  return {
+    winners,
+    losers,
+    refunded,
+    pointsPaidOut,
+    pointsReturnedToFund,
+    noWinnerPolicyApplied,
+  };
+}
+
+function resolveSettlementData() {
+  const e = state.event;
+  if (!e || e.status !== "RESOLVED") return null;
+
+  const raw = state.settlement || e.settlement || null;
+  const derived = deriveSettlementFromBets(e, state.allBetsCache);
+
+  if (!raw) return derived;
+  if (!derived) return raw;
+
+  return {
+    winners: raw.winners ?? derived.winners,
+    losers: raw.losers ?? derived.losers,
+    refunded: raw.refunded ?? derived.refunded,
+    pointsPaidOut:
+      Number(raw.pointsPaidOut) > 0 ? Number(raw.pointsPaidOut) : derived.pointsPaidOut,
+    pointsReturnedToFund:
+      Number(raw.pointsReturnedToFund) > 0
+        ? Number(raw.pointsReturnedToFund)
+        : derived.pointsReturnedToFund,
+    noWinnerPolicyApplied: raw.noWinnerPolicyApplied ?? derived.noWinnerPolicyApplied,
+  };
 }
 
 function openConfirmModal({
@@ -202,7 +270,8 @@ function renderOptions() {
 
 function renderSettlement() {
   const card = $("settlement-card");
-  const s = state.settlement;
+  if (!card) return;
+  const s = resolveSettlementData();
   if (!s) {
     card.hidden = true;
     return;
@@ -298,6 +367,23 @@ function renderBets() {
   $("bets-more-wrap").hidden = !state.betsNextCursor;
 }
 
+async function syncAllBetsForSettlement() {
+  if (!state.eventId) return;
+  try {
+    const all = [];
+    let cursor;
+    do {
+      const res = await listEventBets(state.eventId, { limit: 100, status: "ALL", cursor });
+      all.push(...(res.bets || []));
+      cursor = res.nextCursor ?? null;
+    } while (cursor);
+    state.allBetsCache = all;
+    if (state.event) renderSettlement();
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
 async function loadBets(reset = true) {
   if (!state.eventId || state.betsLoading) return;
   state.betsLoading = true;
@@ -313,6 +399,11 @@ async function loadBets(reset = true) {
     const fresh = (res.bets || []).filter((b) => !seen.has(b.id));
     state.bets = reset ? fresh : [...state.bets, ...fresh];
     state.betsNextCursor = res.nextCursor ?? null;
+
+    if (state.betsStatus === "ALL" && !state.betsNextCursor) {
+      state.allBetsCache = [...state.bets];
+    }
+
     $("bets-state").textContent = state.bets.length ? "" : "No bets placed on this event yet.";
   } catch (err) {
     $("bets-state").textContent = err?.message || "Could not load bets.";
@@ -320,6 +411,7 @@ async function loadBets(reset = true) {
 
   state.betsLoading = false;
   renderBets();
+  if (state.event?.status === "RESOLVED") renderSettlement();
 }
 
 async function loadEvent() {
@@ -334,6 +426,7 @@ async function loadEvent() {
   try {
     const ev = await getEvent(state.eventId);
     state.event = ev;
+    if (ev.settlement) state.settlement = ev.settlement;
     if (ev.winningOptionId) state.selectedOptionId = ev.winningOptionId;
     $("page-state").textContent = "";
     $("event-detail-wrap").hidden = false;
@@ -342,6 +435,10 @@ async function loadEvent() {
     renderOptions();
     renderSettlement();
     renderManagement();
+
+    if (ev.status === "RESOLVED") {
+      await syncAllBetsForSettlement();
+    }
   } catch (err) {
     $("page-state").textContent = err?.message || "Could not load event details.";
     $("page-retry").hidden = false;
@@ -401,7 +498,7 @@ function handleResolveEvent() {
         state.settlement = res?.settlement ?? null;
         state.event = res?.event?.id ? res.event : await getEvent(state.eventId);
         setBanner("success", "Event resolved and payouts settled.");
-        await loadBets(true);
+        await Promise.all([loadBets(true), syncAllBetsForSettlement()]);
       } catch (err) {
         const msg =
           err?.code === "CONFLICT"
