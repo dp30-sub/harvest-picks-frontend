@@ -23,6 +23,10 @@ const form = document.getElementById("profile-form");
 const submitBtn = document.getElementById("submit");
 const formError = document.getElementById("form-error");
 const notice = document.getElementById("notice");
+const logoutModal = document.getElementById("logout-modal");
+const logoutCancelBtn = document.getElementById("logout-cancel");
+const logoutConfirmBtn = document.getElementById("logout-confirm");
+
 const fields = Object.fromEntries(
   KEYS.map((k) => [k, { input: document.getElementById(k), error: document.getElementById(`${k}-error`) }]),
 );
@@ -200,10 +204,25 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-document.getElementById("logout").addEventListener("click", () => {
+function performLogout() {
   try { sessionStorage.removeItem("hp_cart"); } catch { /* storage blocked: ignore */ }
   clearSession();
   redirectToLogin("FARMER");
+}
+
+document.getElementById("logout").addEventListener("click", () => {
+  if (typeof logoutModal?.showModal === "function") {
+    logoutModal.showModal();
+    logoutCancelBtn?.focus();
+  } else {
+    performLogout();
+  }
+});
+
+logoutCancelBtn?.addEventListener("click", () => logoutModal?.close());
+logoutConfirmBtn?.addEventListener("click", performLogout);
+logoutModal?.addEventListener("click", (e) => {
+  if (e.target === logoutModal) logoutModal.close();
 });
 
 if (allowed) load();
