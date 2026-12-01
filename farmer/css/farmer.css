@@ -3,8 +3,7 @@
 /* ---------- overlay-style transparent scrollbars (all farmer pages) ---------- */
 html,
 body {
-  overflow-x: hidden;
-  overflow-y: overlay; /* floats scrollbar over content in Chromium/WebKit so no white strip is reserved */
+  overflow-x: clip;
 }
 
 ::-webkit-scrollbar {

@@ -93,6 +93,7 @@
   bottom: 0;
   z-index: 9;
   display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: var(--border);
   background: var(--color-surface);
 }
