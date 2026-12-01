@@ -44,42 +44,46 @@
           <a class="btn btn--primary cart-empty__cta tap-pill" href="shop.html">Shop now</a>
         </div>
 
-        <div id="cart-select-bar" class="card cart-select-bar enter-fade" hidden>
-          <label class="cart-check">
-            <input id="select-all-cb" class="cart-check__input" type="checkbox">
-            <span class="cart-check__box" aria-hidden="true"></span>
-            <span class="cart-check__label">Select all</span>
-          </label>
-          <span id="cart-selected-count" class="cart-select-bar__count">0 of 0 selected</span>
-        </div>
+        <div class="cart-layout">
+          <div class="cart-items-col">
+            <div id="cart-select-bar" class="card cart-select-bar enter-fade" hidden>
+              <label class="cart-check">
+                <input id="select-all-cb" class="cart-check__input" type="checkbox">
+                <span class="cart-check__box" aria-hidden="true"></span>
+                <span class="cart-check__label">Select all</span>
+              </label>
+              <span id="cart-selected-count" class="cart-select-bar__count">0 of 0 selected</span>
+            </div>
 
-        <div id="cart-lines" class="cart-lines"></div>
-
-        <div id="cart-footer" class="enter-fade" hidden>
-          <div class="card cart-summary">
-            <h2 class="cart-summary__heading">Order summary</h2>
-            <dl class="cart-summary__grid">
-              <dt>Selected items</dt>
-              <dd id="cart-selected-summary">0 items</dd>
-
-              <dt>Subtotal</dt>
-              <dd id="cart-subtotal">0 AP</dd>
-
-              <dt>Your balance</dt>
-              <dd id="cart-balance">—</dd>
-
-              <dt class="cart-summary__after-label">Balance after</dt>
-              <dd id="cart-after" class="cart-summary__after-val">—</dd>
-            </dl>
-            <p id="cart-balance-warn" class="alert alert--error" role="alert" hidden></p>
+            <div id="cart-lines" class="cart-lines"></div>
           </div>
-          <p class="cart-note">A pickup code is issued once you confirm. Final total is confirmed by the server.</p>
-          <button id="checkout-btn" class="btn btn--primary btn--block tap-pill" type="button">Review order</button>
+
+          <div id="cart-footer" class="cart-aside enter-fade" hidden>
+            <div class="card cart-summary">
+              <h2 class="cart-summary__heading">Order summary</h2>
+              <dl class="cart-summary__grid">
+                <dt>Selected items</dt>
+                <dd id="cart-selected-summary">0 items</dd>
+
+                <dt>Subtotal</dt>
+                <dd id="cart-subtotal">0 AP</dd>
+
+                <dt>Your balance</dt>
+                <dd id="cart-balance">—</dd>
+
+                <dt class="cart-summary__after-label">Balance after</dt>
+                <dd id="cart-after" class="cart-summary__after-val">—</dd>
+              </dl>
+              <p id="cart-balance-warn" class="alert alert--error" role="alert" hidden></p>
+            </div>
+            <p class="cart-note">A pickup code is issued once you confirm. Final total is confirmed by the server.</p>
+            <button id="checkout-btn" class="btn btn--primary btn--block tap-pill" type="button">Review order</button>
+          </div>
         </div>
       </section>
 
       <!-- VIEW 2: confirmation, shown in memory after a successful order -->
-      <section id="done-view" class="cart-shell enter-fade" hidden>
+      <section id="done-view" class="cart-shell cart-shell--done enter-fade" hidden>
         <div class="page-head">
           <h1>Order placed</h1>
           <p>Show this code at pickup.</p>

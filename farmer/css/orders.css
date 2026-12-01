@@ -1,11 +1,11 @@
-/* Reuses .status-card from farmer.css; only order-specific rules live here. */
+/* Reuses .status-card from farmer.css; order-specific rules live here. */
 .status-card__title {
-  overflow-wrap: anywhere; /* long item lists wrap instead of overflowing 390px */
+  overflow-wrap: anywhere;
 }
-#empty-state a {
-  color: var(--color-primary); /* CHECK: use the primary token name from tokens.css */
-  font-weight: 700;
-  text-decoration: underline;
+
+.orders-head h1,
+.orders-head p {
+  margin: 0;
 }
 
 #list-state {
@@ -16,4 +16,53 @@
 
 #list-state:empty {
   display: none;
+}
+
+/* Raised centered empty state directly beneath the Orders section label */
+.orders-empty {
+  margin: var(--space-3) auto var(--space-5);
+  padding: var(--space-4);
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.orders-empty[hidden] {
+  display: none;
+}
+
+.orders-empty__badge {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+}
+
+.orders-empty__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: var(--weight-title);
+  color: var(--color-text);
+}
+
+.orders-empty__sub {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-small);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.orders-empty__btn {
+  min-width: 210px;
+}
+
+#retry-btn {
+  align-self: center;
 }

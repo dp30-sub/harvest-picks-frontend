@@ -19,18 +19,30 @@
 
       <main class="farmer-main">
         <a class="back-link" href="shop.html">← Shop</a>
-        <div class="page-head">
-          <h1 class="title">My orders</h1>
-          <p class="text-muted">Shop orders you have placed with AgriPoints.</p>
+        <div class="page-head orders-head">
+          <h1>My orders</h1>
+          <p>Shop orders you have placed with AgriPoints.</p>
         </div>
 
         <section class="section" aria-labelledby="list-label">
           <h2 class="label" id="list-label">Orders</h2>
           <div id="order-list" class="stack"></div>
           <p id="list-state" class="text-muted" aria-live="polite"></p>
-          <p id="empty-state" class="text-muted" hidden>
-            No orders yet. <a class="link" href="shop.html">Browse the shop</a>
-          </p>
+
+          <div id="empty-state" class="orders-empty enter-fade" hidden>
+            <div class="orders-empty__badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+                <path d="M3 8l9 5 9-5" />
+                <path d="M12 13v8" />
+              </svg>
+            </div>
+            <h3 class="orders-empty__title">No orders yet</h3>
+            <p class="orders-empty__sub">Spend your AgriPoints on seeds, fertilizer, and farm supplies in the shop.</p>
+            <a class="btn btn--primary orders-empty__btn tap-pill" href="shop.html">Browse the shop</a>
+          </div>
+
           <button id="retry-btn" class="btn btn--outline tap-pill" type="button" hidden>Try again</button>
           <div class="load-more" id="more-wrap" hidden>
             <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>
