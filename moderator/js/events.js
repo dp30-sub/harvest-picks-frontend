@@ -25,15 +25,17 @@ function statusPill(e) {
 function row(e) {
   const item = document.createElement("a");
   item.className = "ev-row";
-  item.href = `event-details.html?id=${encodeURIComponent(e.id)}`; // page is built in slice 3
+  item.href = `event-details.html?id=${encodeURIComponent(e.id)}`;
 
   const main = document.createElement("div");
+  main.className = "ev-row__main";
+
   const title = document.createElement("span");
   title.className = "ev-row__title";
   title.textContent = e.question;
 
   const meta = document.createElement("span");
-  meta.className = "muted";
+  meta.className = "ev-row__meta muted";
   meta.textContent = `Closes ${formatDateTime(e.closesAt)} · Pool ${formatPoints(e.totalPoolPoints)} · ${e.options.length} options`;
   main.append(title, meta);
 
@@ -43,11 +45,11 @@ function row(e) {
 
 function render() {
   $("ev-list").replaceChildren(...state.events.map(row));
-  $("ev-more").hidden = !state.nextCursor;
+  $("ev-more-wrap").hidden = !state.nextCursor;
 }
 
 async function load(reset = true) {
-  if (state.loading) return; // guards double clicks and a double Load more
+  if (state.loading) return;
   state.loading = true;
   $("ev-state").textContent = "Loading…";
   try {

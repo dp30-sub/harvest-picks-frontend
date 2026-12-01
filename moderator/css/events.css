@@ -34,7 +34,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   padding: 16px 18px;
   background: var(--color-surface, #ffffff);
   border: 1px solid var(--color-border, #e1e7dd);
@@ -49,20 +49,26 @@
 }
 
 .ev-row__main {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
+  flex: 1;
 }
 
 .ev-row__title {
+  display: block;
   font-weight: 700;
   font-size: 15px;
+  line-height: 1.35;
   color: var(--color-dark, #1b3a28);
   overflow-wrap: anywhere;
 }
 
 .ev-row__meta {
+  display: block;
   font-size: 13px;
+  line-height: 1.4;
 }
 
 .ev-row:hover {
@@ -77,7 +83,7 @@
 }
 
 .ev-row:focus-visible {
-  outline: 2px solid var(--color-primary, #2e6f40);
+  outline: 2px solid var(--color-primary, #276749);
   outline-offset: 2px;
 }
 
