@@ -1,4 +1,4 @@
-import { getBrief, generateBrief } from "../../api/ai-brief.api.js";
+import { getBrief, generateBrief } from "../../client-api/ai-brief.api.js";
 
 const COOLDOWN_MS = 30 * 60 * 1000;
 

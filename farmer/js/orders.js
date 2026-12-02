@@ -2,7 +2,7 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { orderPill, shortId } from "../../shared/js/status.js";
-import { listMyOrders } from "../../api/barter.api.js";
+import { listMyOrders } from "../../client-api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { orders: [], nextCursor: null, loadingMore: false, initialPainted: false };

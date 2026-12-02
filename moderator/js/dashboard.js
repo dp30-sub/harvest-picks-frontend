@@ -9,9 +9,9 @@ import {
   listTopups,
   createTopup,
   confirmTopup,
-} from "../../api/ledger.api.js";
-import { listDeposits } from "../../api/barter.api.js";
-import { listEvents } from "../../api/prediction.api.js";
+} from "../../client-api/ledger.api.js";
+import { listDeposits } from "../../client-api/barter.api.js";
+import { listEvents } from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_TOPUP = 1_000_000_000_000;

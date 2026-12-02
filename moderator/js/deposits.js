@@ -3,8 +3,8 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountModShell } from "../../shared/js/ui/mod-shell.js";
 import { formatPoints, formatQuantity, formatRate, formatDateTime } from "../../shared/js/format.js";
 import { depositPill, shortId } from "../../shared/js/status.js";
-import { listDeposits } from "../../api/barter.api.js";
-import { listCrops, createCrop, updateCrop, setCropRate, listCropRates } from "../../api/products.api.js";
+import { listDeposits } from "../../client-api/barter.api.js";
+import { listCrops, createCrop, updateCrop, setCropRate, listCropRates } from "../../client-api/products.api.js";
 
 const $ = (id) => document.getElementById(id);
 

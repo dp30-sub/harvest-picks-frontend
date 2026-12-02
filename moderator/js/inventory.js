@@ -3,8 +3,8 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountModShell } from "../../shared/js/ui/mod-shell.js";
 import { formatPoints, formatDateTime } from "../../shared/js/format.js";
 import { orderPill } from "../../shared/js/status.js";
-import { listOrders, lookupOrderByToken, deliverOrder } from "../../api/barter.api.js";
-import { listItems, createItem, updateItem, restockItem } from "../../api/products.api.js";
+import { listOrders, lookupOrderByToken, deliverOrder } from "../../client-api/barter.api.js";
+import { listItems, createItem, updateItem, restockItem } from "../../client-api/products.api.js";
 import {
   SHOP_IMAGE_PRESETS,
   FALLBACK_ASSET,

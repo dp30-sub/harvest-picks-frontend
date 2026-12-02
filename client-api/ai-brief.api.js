@@ -2,7 +2,6 @@ import { config } from "../shared/js/config.js";
 import * as mock from "./mocks/ai-brief.mock.js";
 
 const STORAGE_KEY = "harvest_picks_ai_briefs";
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const WIKI_URL = "https://en.wikipedia.org/w/api.php";
 const WIKI_TL_URL = "https://tl.wikipedia.org/w/api.php";
@@ -551,11 +550,7 @@ function normalizeRiskLevel(rawRisk, evidenceThin) {
   return risk;
 }
 
-async function callOpenRouterOnce(model, eventContext, live) {
-  if (!config.OPENROUTER_API_KEY) {
-    throw new Error("Missing OPENROUTER_API_KEY in config");
-  }
-
+async function callOpenRouterOnce(eventContext, live) {
   const now = new Date();
   const currentYear = now.getFullYear();
   const today = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -569,10 +564,6 @@ async function callOpenRouterOnce(model, eventContext, live) {
     : `\n\nNO FRESH SOURCES WERE FOUND. Do not rely on memory of past events or numbers. Write cautious points such as "Sources do not yet confirm..." that openly say current evidence is missing, and set riskLevel to "High" or "Very High".`;
 
   const body = {
-    model,
-    temperature: 0.3,
-    max_tokens: 4096,
-    reasoning: { effort: "medium", exclude: true },
     messages: [
       {
         role: "system",
@@ -602,54 +593,48 @@ async function callOpenRouterOnce(model, eventContext, live) {
     ],
   };
 
-  // Optional: let OpenRouter add its own live web search on top of our sources.
-  // Set OPENROUTER_WEB_SEARCH: true in config (adds per-request cost).
-  if (config.OPENROUTER_WEB_SEARCH) {
-    body.plugins = [{ id: "web", max_results: 5 }];
+  let res;
+  try {
+    res = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: body.messages }),
+    });
+  } catch {
+    const err = new Error("Cannot reach the AI service.");
+    err.status = 0;
+    throw err;
   }
 
-  const res = await fetch(OPENROUTER_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${config.OPENROUTER_API_KEY}`,
-      "HTTP-Referer": window.location.origin,
-      "X-OpenRouter-Title": "Harvest Picks",
-    },
-    body: JSON.stringify(body),
-  });
-
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok || data?.error) {
-    console.error("OpenRouter error", res.status, data);
-    const err = new Error(data?.error?.message || `OpenRouter HTTP ${res.status}`);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(data?.error?.message || `AI service HTTP ${res.status}`);
     err.status = res.status;
     throw err;
   }
 
   const choice = data?.choices?.[0];
   if (choice?.finish_reason === "error") {
-    throw new Error(`OpenRouter provider error on ${data?.model || model}`);
+    throw new Error(`OpenRouter provider error on ${data?.model || "configured model"}`);
   }
 
   const text = extractMessageText(choice?.message);
   if (!text) {
     console.warn("[ai-brief] Empty reply from model:", data?.model, choice?.finish_reason, data);
-    throw new Error(`Empty OpenRouter response content (${data?.model || model})`);
+    throw new Error(`Empty OpenRouter response content (${data?.model || "configured model"})`);
   }
 
   return { ...parseJsonReply(text), evidenceThin };
 }
 
-async function callOpenRouter(model, eventContext, live) {
+async function callOpenRouter(eventContext, live) {
   let lastErr;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      return await callOpenRouterOnce(model, eventContext, live);
+      return await callOpenRouterOnce(eventContext, live);
     } catch (err) {
       lastErr = err;
-      if (err?.status === 401 || err?.status === 402 || err?.status === 403) throw err;
+      if ([401, 402, 403, 429, 503].includes(err?.status)) throw err;
       if (attempt < MAX_ATTEMPTS) {
         console.warn(`[ai-brief] Attempt ${attempt} failed, retrying OpenRouter...`, err.message);
       }
@@ -676,13 +661,11 @@ export async function generateBrief(eventId, question) {
   if (config.AI_BRIEF_MOCK) return mock.generateBrief(eventId, question);
 
   const eventContext = describeEvent(question, eventId);
-  const model = config.OPENROUTER_MODEL || "openrouter/free";
-
   try {
     if (isForcedFail()) throw new Error("Forced AI failure (?ai=fail)");
 
     const live = await fetchLiveContext(question);
-    const parsed = await callOpenRouter(model, eventContext, live);
+    const parsed = await callOpenRouter(eventContext, live);
 
     const result = {
       eventId,

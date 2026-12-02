@@ -4,8 +4,8 @@ import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatPoints, formatQuantity, formatRate, formatDate, formatDateTime } from "../../shared/js/format.js";
 import { depositPill, shortId } from "../../shared/js/status.js";
 import { newIdempotencyKey } from "../../shared/js/http.js";
-import { listCrops } from "../../api/products.api.js";
-import { estimateDeposit, submitDeposit, listMyDeposits } from "../../api/barter.api.js";
+import { listCrops } from "../../client-api/products.api.js";
+import { estimateDeposit, submitDeposit, listMyDeposits } from "../../client-api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
 const ESTIMATE_DEBOUNCE_MS = 200;

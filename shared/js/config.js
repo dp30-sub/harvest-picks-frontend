@@ -1,8 +1,8 @@
 // config.js: one place for settings.
 const DEFAULTS = {
-  API_BASE_URL: "http://localhost:3000",
-  USE_MOCKS: true,
-  AI_BRIEF_MOCK: true,
+  API_BASE_URL: "https://harvest-picks-backend.onrender.com",
+  USE_MOCKS: false,
+  AI_BRIEF_MOCK: false,
 };
 
 let local = {};

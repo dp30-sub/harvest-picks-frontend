@@ -9,7 +9,7 @@ import {
   listTopups,
   confirmTopup,
   disputeTopup,
-} from "../../api/ledger.api.js";
+} from "../../client-api/ledger.api.js";
 
 const $ = (id) => document.getElementById(id);
 

@@ -1,5 +1,5 @@
 // register.js: page script for farmer/register.html. Same structure as login.js.
-import { register } from "../../api/users.api.js";
+import { register } from "../../client-api/users.api.js";
 import { getUser, saveSession, redirectHome } from "../../shared/js/auth.js";
 import { toFieldErrors } from "../../shared/js/http.js";
 

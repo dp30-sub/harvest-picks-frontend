@@ -1,7 +1,7 @@
 // farmer-shell.js: farmer header (brand + initials avatar) and bottom tab bar (wireframes 03, 04, 06).
 // Page needs: <header id="app-header" class="farmer-header"></header> and <nav id="tabbar" class="tabbar"></nav>
 import { getUser, redirectToLogin } from "../auth.js";
-import { getPassbook } from "../../../api/ledger.api.js";
+import { getPassbook } from "../../../client-api/ledger.api.js";
 
 const svg = (body) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

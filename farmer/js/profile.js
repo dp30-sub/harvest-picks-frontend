@@ -1,5 +1,5 @@
 // profile.js: page script for farmer/profile.html.
-import { getMe, updateMe } from "../../api/users.api.js";
+import { getMe, updateMe } from "../../client-api/users.api.js";
 import { getToken, getUser, saveSession, clearSession, redirectToLogin, requireRole } from "../../shared/js/auth.js";
 import { toFieldErrors } from "../../shared/js/http.js";
 import { mountFarmerShell, initialsOf } from "../../shared/js/ui/farmer-shell.js";

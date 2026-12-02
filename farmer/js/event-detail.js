@@ -3,7 +3,7 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDate, formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { eventPill } from "../../shared/js/status.js";
-import { getEvent, placeBet, listMyBets } from "../../api/prediction.api.js";
+import { getEvent, placeBet, listMyBets } from "../../client-api/prediction.api.js";
 import { newIdempotencyKey, toFieldErrors } from "../../shared/js/http.js";
 import { mountAiBrief } from "./ai-brief.js";
 

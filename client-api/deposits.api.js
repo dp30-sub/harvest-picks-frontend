@@ -1,11 +1,11 @@
 // farmer/js/deposit.js
-import { requireRole } from "../../shared/js/auth.js";
-import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
-import { depositPill } from "../../shared/js/status.js";
-import { newIdempotencyKey } from "../../shared/js/http.js";
-import { listCrops } from "../../api/products.api.js";
-import { estimateDeposit, submitDeposit, listMyDeposits } from "../../api/barter.api.js";
+import { requireRole } from "../shared/js/auth.js";
+import { mountFarmerShell } from "../shared/js/ui/farmer-shell.js";
+import { formatPoints, formatQuantity, formatDate } from "../shared/js/format.js";
+import { depositPill } from "../shared/js/status.js";
+import { newIdempotencyKey } from "../shared/js/http.js";
+import { listCrops } from "./products.api.js";
+import { estimateDeposit, submitDeposit, listMyDeposits } from "./barter.api.js";
 
 const $ = (id) => document.getElementById(id);
 const ESTIMATE_DEBOUNCE_MS = 200;

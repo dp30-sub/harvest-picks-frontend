@@ -1,5 +1,5 @@
 // login.js: page script for farmer/login.html.
-import { login } from "../../api/users.api.js";
+import { login } from "../../client-api/users.api.js";
 import { getUser, saveSession, redirectHome } from "../../shared/js/auth.js";
 import { toFieldErrors } from "../../shared/js/http.js";
 

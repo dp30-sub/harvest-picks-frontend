@@ -2,7 +2,7 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountModShell } from "../../shared/js/ui/mod-shell.js";
 import { toFieldErrors } from "../../shared/js/http.js";
-import { createEvent } from "../../api/prediction.api.js";
+import { createEvent } from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 

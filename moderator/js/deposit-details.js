@@ -4,7 +4,7 @@ import { mountModShell } from "../../shared/js/ui/mod-shell.js";
 import { toFieldErrors } from "../../shared/js/http.js";
 import { formatPoints, formatQuantity, formatDateTime } from "../../shared/js/format.js";
 import { depositPill, shortId } from "../../shared/js/status.js";
-import { getDeposit, confirmDeposit, rejectDeposit } from "../../api/barter.api.js";
+import { getDeposit, confirmDeposit, rejectDeposit } from "../../client-api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
 const id = new URLSearchParams(window.location.search).get("id");

@@ -8,7 +8,7 @@ import {
   resolveEvent,
   cancelEvent,
   listEventBets,
-} from "../../api/prediction.api.js";
+} from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 

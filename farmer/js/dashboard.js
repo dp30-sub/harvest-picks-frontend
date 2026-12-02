@@ -1,8 +1,8 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { getPassbook } from "../../api/ledger.api.js";
-import { listMyDeposits, listMyOrders } from "../../api/barter.api.js";
-import { listEvents, listMyBets } from "../../api/prediction.api.js";
+import { getPassbook } from "../../client-api/ledger.api.js";
+import { listMyDeposits, listMyOrders } from "../../client-api/barter.api.js";
+import { listEvents, listMyBets } from "../../client-api/prediction.api.js";
 import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
 import { depositPill, eventPill, betPill, orderPill } from "../../shared/js/status.js";
 

@@ -1,7 +1,7 @@
 // moderator/js/login.js: login -> check role -> save session -> go home.
 import { saveSession, getToken, getUser, redirectHome } from "../../shared/js/auth.js";
 import { toFieldErrors } from "../../shared/js/http.js";
-import { login } from "../../api/users.api.js";
+import { login } from "../../client-api/users.api.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { busy: false };

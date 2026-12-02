@@ -3,10 +3,10 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatPoints } from "../../shared/js/format.js";
 import { resolveItemImage, FALLBACK_ASSET } from "../../shared/js/item-media.js";
-import { listItems } from "../../api/products.api.js";
-import { getPassbook } from "../../api/ledger.api.js";
+import { listItems } from "../../client-api/products.api.js";
+import { getPassbook } from "../../client-api/ledger.api.js";
 import { newIdempotencyKey } from "../../shared/js/http.js";
-import { checkout } from "../../api/barter.api.js";
+import { checkout } from "../../client-api/barter.api.js";
 import {
   getCart,
   getSelectedCart,

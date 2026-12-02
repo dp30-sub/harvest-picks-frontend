@@ -3,7 +3,7 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDateTime, formatPoints } from "../../shared/js/format.js";
 import { betPill } from "../../shared/js/status.js";
-import { listMyBets } from "../../api/prediction.api.js";
+import { listMyBets } from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { predictions: [], nextCursor: null, loadingMore: false, initialPainted: false };

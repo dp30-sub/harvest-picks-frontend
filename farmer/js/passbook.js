@@ -1,7 +1,7 @@
 // passbook.js: page lifecycle: guard -> state -> load -> render -> bind
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { getPassbook } from "../../api/ledger.api.js";
+import { getPassbook } from "../../client-api/ledger.api.js";
 import { formatPoints, formatDateTime } from "../../shared/js/format.js";
 
 const $ = (id) => document.getElementById(id);

@@ -8,7 +8,7 @@ import {
   stripItemMeta,
   extractIconSlug,
 } from "../../shared/js/item-media.js";
-import { listItems } from "../../api/products.api.js";
+import { listItems } from "../../client-api/products.api.js";
 import { addToCart, setQuantity, removeLine, quantityOf, cartCount } from "./cart.js";
 
 const LOW_STOCK = 5; // show "Only N left" at or below this

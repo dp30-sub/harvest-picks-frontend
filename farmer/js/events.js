@@ -3,7 +3,7 @@ import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatDate, formatPoints } from "../../shared/js/format.js";
 import { eventPill } from "../../shared/js/status.js";
-import { listEvents } from "../../api/prediction.api.js";
+import { listEvents } from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 const EMPTY = { OPEN: "No open events right now.", CLOSED: "No closed events.", RESOLVED: "No resolved events yet." };

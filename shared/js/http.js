@@ -2,7 +2,7 @@
 import { config } from "./config.js";
 import { ApiError } from "./api-error.js";
 import { getToken, getUser, clearSession, redirectToLogin } from "./auth.js";
-import { mockFetch } from "../../api/mocks/mocks-server.js";
+import { mockFetch } from "../../client-api/mocks/mocks-server.js";
 
 async function doFetch(url, init) {
   if (config.USE_MOCKS) return mockFetch(url, init);

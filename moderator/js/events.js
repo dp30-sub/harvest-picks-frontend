@@ -2,7 +2,7 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountModShell } from "../../shared/js/ui/mod-shell.js";
 import { formatPoints, formatDateTime } from "../../shared/js/format.js";
-import { listEvents } from "../../api/prediction.api.js";
+import { listEvents } from "../../client-api/prediction.api.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { events: [], nextCursor: null, status: "ALL", loading: false };
