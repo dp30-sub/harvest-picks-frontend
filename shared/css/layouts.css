@@ -15,13 +15,17 @@
 }
 
 .farmer-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--farmer-inset);
-  border-bottom: var(--border);
-  background: var(--color-surface);
-  min-height: 64px;
+  border-bottom: 1px solid var(--color-primary-dark);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  min-height: 60px;
 }
 
 .farmer-header__end {
@@ -46,10 +50,10 @@
   height: 32px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--color-primary-pale);
+  background: var(--color-surface);
   color: var(--color-primary-dark);
   font-size: var(--text-label);
-  font-weight: var(--weight-label);
+  font-weight: var(--weight-title);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -65,15 +69,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  height: 32px;
-  padding: 0 var(--space-3);
+  width:34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink:0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--radius-pill);
-  background: var(--color-primary-pale);
-  color: var(--color-primary);
+  background: var(--color-primary-dark);
+  color: var(--color-primary-mint);
   font-size: var(--text-label);
   font-weight: var(--weight-label);
   text-decoration: none;
+  line-height:1;
 }
 
 .farmer-avatar::after {
@@ -86,7 +93,9 @@
 .tabbar {
   position: sticky;
   bottom: 0;
+  z-index: 9;
   display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: var(--border);
   background: var(--color-surface);
 }
@@ -121,12 +130,17 @@
   padding: 0 var(--space-1);
   font-size: var(--text-small);
   font-weight: var(--weight-medium);
-  color: var(--color-muted);
+  color: rgba(255, 255, 255, 0.82);
   text-decoration: none;
 }
 
+.farmer-nav__link:hover {
+  color: var(--color-surface);
+}
+
 .farmer-nav__link--active {
-  color: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: var(--weight-label);
 }
 
 .farmer-nav__link--active::after {
@@ -135,8 +149,9 @@
   left: var(--space-1);
   right: var(--space-1);
   bottom: 0;
-  height: 2px;
-  background: var(--color-primary);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-primary-mint);
 }
 
 /* ---------- responsive columns & wireframe card grids ---------- */
@@ -182,7 +197,8 @@
   }
 
   .shop-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(190px, 220px));
+    justify-content: start;
     gap: var(--space-4);
   }
 

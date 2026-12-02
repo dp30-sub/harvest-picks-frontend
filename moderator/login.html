@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#276749">
   <title>Moderator portal · Harvest Picks</title>
   <link rel="stylesheet" href="../shared/css/tokens.css">
   <link rel="stylesheet" href="../shared/css/base.css">
@@ -10,23 +11,28 @@
 </head>
 <body class="login">
   <main class="login__card">
-    <span class="login__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5-6 3-.5 6-2 7-5"/></svg></span>
-    <span class="login__brand">Harvest Picks</span>
-    <h1 class="login__title">Moderator portal</h1>
-    <p class="login__lead">Sign in to manage deposits, inventory, events and the ledger.</p>
+    <span class="login__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/>
+        <path d="M2 21c0-3 1.9-5.4 5-6 3-.5 6-2 7-5"/>
+      </svg>
+    </span>
+    <span class="login__eyebrow">Moderator portal</span>
+    <h1 class="login__brand">Harvest Picks</h1>
+    <p class="login__lead">Log in to review crop deposits and manage portal queues.</p>
 
     <div id="form-error" class="banner" role="alert" hidden></div>
 
     <form id="login-form" novalidate>
       <label class="field__label" for="name">Username</label>
-      <input id="name" name="name" class="input" autocomplete="username" required>
+      <input id="name" name="name" class="input" autocomplete="username" aria-describedby="name-error" required>
       <p id="name-error" class="field__error" role="alert" hidden></p>
 
       <label class="field__label" for="password">Password</label>
-      <input id="password" name="password" type="password" class="input" autocomplete="current-password" required>
+      <input id="password" name="password" type="password" class="input" autocomplete="current-password" aria-describedby="password-error" required>
       <p id="password-error" class="field__error" role="alert" hidden></p>
 
-      <button id="submit-btn" class="btn" type="submit" style="width:100%">Sign in</button>
+      <button id="submit-btn" class="btn" type="submit" style="width:100%">Log in</button>
     </form>
 
     <p class="login__alt">Moderator accounts are created by an administrator.</p>

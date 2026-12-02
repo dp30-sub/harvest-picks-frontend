@@ -6,6 +6,10 @@ import { toFieldErrors } from "../../shared/js/http.js";
 const form = document.getElementById("login-form");
 const submitBtn = document.getElementById("submit");
 const formError = document.getElementById("form-error");
+const sheet = document.getElementById("login-sheet");
+const closeBtn = document.getElementById("login-close");
+const togglePwBtn = document.getElementById("toggle-pw");
+
 const fields = {
   name: { input: document.getElementById("name"), error: document.getElementById("name-error") },
   password: { input: document.getElementById("password"), error: document.getElementById("password-error") },
@@ -14,9 +18,43 @@ const fields = {
 // Already logged in as a farmer: skip the form.
 if (getUser()?.role === "FARMER") redirectHome("FARMER");
 
+function openLoginSheet() {
+  if (!sheet) return;
+  const tabLogin = document.getElementById("tab-login");
+  if (tabLogin && tabLogin.getAttribute("aria-selected") !== "true") {
+    tabLogin.click();
+  }
+  if (!sheet.open) sheet.showModal();
+  setTimeout(() => fields.name.input.focus(), 60);
+}
+
+function closeLoginSheet() {
+  if (sheet?.open) sheet.close();
+}
+
+document.querySelectorAll("[data-open-login]").forEach((btn) => {
+  btn.addEventListener("click", openLoginSheet);
+});
+closeBtn?.addEventListener("click", closeLoginSheet);
+sheet?.addEventListener("click", (event) => {
+  if (event.target === sheet) closeLoginSheet();
+});
+
+// Support direct ?login=1 deep-link (e.g. from register.html "I already have an account")
+if (new URLSearchParams(window.location.search).get("login") === "1") {
+  openLoginSheet();
+}
+
+togglePwBtn?.addEventListener("click", () => {
+  const hidden = fields.password.input.type === "password";
+  fields.password.input.type = hidden ? "text" : "password";
+  togglePwBtn.textContent = hidden ? "Hide" : "Show";
+  togglePwBtn.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+});
+
 function setLoading(isLoading) {
   submitBtn.disabled = isLoading;
-  submitBtn.textContent = isLoading ? "Signing in…" : "Sign in";
+  submitBtn.textContent = isLoading ? "Logging in…" : "Log in";
 }
 
 function clearErrors() {

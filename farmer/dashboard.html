@@ -22,26 +22,40 @@
           <p class="text-muted">Your farming activity at a glance</p>
         </div>
 
-        <div class="dash-grid">
+        <div id="dash-error" class="alert alert--error dash-retry-banner" role="status" aria-live="polite" hidden>
+          <span id="dash-error-sub">Could not load dashboard data. Your points and orders are safe.</span>
+          <button id="dash-retry" class="btn btn--outline tap-pill" type="button">Try again</button>
+        </div>
+
+        <div id="dash-grid" class="dash-grid">
           <div class="dash-col dash-col--primary">
-            <section class="balance-card" aria-label="AgriPoints balance">
+            <a class="balance-card enter-fade" href="passbook.html" aria-label="AgriPoints balance — open Passbook">
               <span class="balance-card__label">AgriPoints balance</span>
               <span class="balance-card__amount" id="balance" aria-live="polite">—</span>
-              <p class="balance-card__note" id="balance-note" hidden>Could not load your balance.</p>
-              <button class="balance-card__retry" id="balance-retry" type="button" hidden>Try again</button>
-              <a class="balance-card__link" href="passbook.html">Passbook ›</a>
-            </section>
+              <span class="balance-card__note" id="balance-note" hidden>Could not load your balance.</span>
+              <span class="balance-card__link">Passbook ›</span>
+            </a>
 
-            <a class="btn btn--primary btn--block" href="deposit.html">+ Deposit crops</a>
+            <a class="btn btn--primary btn--block tap-pill" href="deposit.html">+ Deposit crops</a>
           </div>
 
-          <section class="section dash-col dash-col--events" aria-labelledby="event-label">
-            <div class="section-head">
-              <h2 class="label" id="event-label">Current event</h2>
-              <a class="section-head__link" href="events.html">All events ›</a>
-            </div>
-            <div id="event-slot" class="stack"></div>
-          </section>
+          <div class="dash-col dash-col--events">
+            <section class="section" aria-labelledby="event-label">
+              <div class="section-head">
+                <h2 class="label" id="event-label">Current event</h2>
+                <a class="section-head__link" href="events.html">All events ›</a>
+              </div>
+              <div id="event-slot" class="stack"></div>
+            </section>
+
+            <section class="section" aria-labelledby="prediction-label">
+              <div class="section-head">
+                <h2 class="label" id="prediction-label">Active prediction</h2>
+                <a class="section-head__link" href="predictions.html">All predictions ›</a>
+              </div>
+              <div id="prediction-slot" class="stack"></div>
+            </section>
+          </div>
 
           <div class="dash-col dash-col--activity">
             <section class="section" aria-labelledby="status-label">
@@ -58,6 +72,18 @@
             </section>
           </div>
         </div>
+
+        <section
+          id="recent-activity-section"
+          class="section dash-tablet-desktop-only"
+          aria-labelledby="activity-label"
+        >
+          <div class="section-head">
+            <h2 class="label" id="activity-label">Recent activity</h2>
+            <a class="section-head__link" href="passbook.html">View all ›</a>
+          </div>
+          <div id="activity-slot" class="stack"></div>
+        </section>
       </main>
 
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>

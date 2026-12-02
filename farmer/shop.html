@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Barter shop · Harvest Picks</title>
+  <title>Barter Shop · Harvest Picks</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../shared/css/tokens.css">
   <link rel="stylesheet" href="../shared/css/base.css">
@@ -19,11 +19,11 @@
     <main class="farmer-main">
       <div class="page-head shop-head">
         <div>
-          <h1>Barter shop</h1>
-          <p>Spend your AgriPoints on farm supplies.</p>
+          <h1 class="title">Barter Shop</h1>
+          <p class="text-muted">Spend your AgriPoints on farm supplies.</p>
         </div>
         <div class="shop-actions">
-          <a class="btn btn--outline shop-cart-link" href="orders.html" aria-label="My orders">
+          <a class="btn btn--outline shop-cart-link tap-pill" href="orders.html" aria-label="My orders">
             <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/>
@@ -32,7 +32,7 @@
             </svg>
             Orders
           </a>
-          <a id="cart-link" class="btn btn--outline shop-cart-link" href="cart.html" aria-label="Cart, 0 items">
+          <a id="cart-link" class="btn btn--outline shop-cart-link tap-pill" href="cart.html" aria-label="Cart, 0 items">
             <svg class="shop-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
@@ -45,9 +45,101 @@
       </div>
 
       <p id="shop-notice" class="shop-notice" role="status" aria-live="polite"></p>
-      <div id="shop-state"></div>
+
+      <div id="shop-controls" class="shop-controls" hidden>
+        <div class="shop-search-wrap">
+          <svg class="shop-search__icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input
+            id="shop-search"
+            class="field__input shop-search__input"
+            type="search"
+            placeholder="Search farm supplies..."
+            aria-label="Search farm supplies"
+            autocomplete="off"
+          >
+          <button
+            id="shop-search-clear"
+            class="shop-search__clear tap-pill"
+            type="button"
+            aria-label="Clear search"
+            hidden
+          >✕</button>
+        </div>
+
+        <!-- Mobile category dropdown (< 768px) -->
+        <div class="shop-cat-select-wrap">
+          <label class="sr-only" for="shop-cat-select">Category</label>
+          <select id="shop-cat-select" class="field__input shop-cat-select" aria-label="Filter by category"></select>
+        </div>
+
+        <!-- Desktop/tablet category pills (>= 768px) -->
+        <div id="shop-cats" class="shop-cats" role="group" aria-label="Filter shop items by category"></div>
+      </div>
+
+      <div id="shop-state" aria-live="polite"></div>
       <div id="shop-grid" class="shop-grid"></div>
     </main>
+
+    <!-- Product info -->
+    <dialog id="product-modal" class="sheet" aria-labelledby="prod-modal-title">
+      <div class="sheet__view">
+        <div class="tk-sheet-head">
+          <h2 id="prod-modal-title" class="sheet__title">Product info</h2>
+          <button id="prod-modal-x" class="tk-close-x tap-pill" type="button" aria-label="Close product info">✕</button>
+        </div>
+
+        <div id="prod-modal-media" class="shop-modal__media">
+          <img id="prod-modal-img" class="shop-modal__img" alt="">
+        </div>
+
+        <h3 id="prod-modal-name" class="shop-modal__name"></h3>
+        <p id="prod-modal-desc" class="shop-modal__desc" hidden></p>
+
+        <dl class="card sheet__summary">
+          <dt>Category</dt>
+          <dd id="prod-modal-cat"></dd>
+          <dt>Price</dt>
+          <dd id="prod-modal-price" class="sheet__points"></dd>
+          <dt>Availability</dt>
+          <dd id="prod-modal-avail"></dd>
+          <dt id="prod-incart-label" hidden>In cart</dt>
+          <dd id="prod-modal-incart" hidden></dd>
+        </dl>
+
+        <button id="prod-modal-add" class="btn btn--primary btn--block tap-pill" type="button">Add to cart</button>
+      </div>
+    </dialog>
+
+    <!-- Quantity: add, change or remove -->
+    <dialog id="qty-modal" class="sheet" aria-labelledby="qty-modal-title">
+      <div class="sheet__view">
+        <div class="tk-sheet-head">
+          <h2 id="qty-modal-title" class="sheet__title">Add to cart</h2>
+          <button id="qty-modal-x" class="tk-close-x tap-pill" type="button" aria-label="Close quantity">✕</button>
+        </div>
+
+        <h3 id="qty-name" class="shop-modal__name"></h3>
+        <p id="qty-unit" class="shop-modal__desc"></p>
+
+        <div class="qty-row">
+          <div class="stepper" role="group" aria-label="Quantity">
+            <button id="qty-dec" class="stepper__btn tap-pill" type="button" aria-label="Decrease quantity">−</button>
+            <span id="qty-value" class="stepper__qty" aria-live="polite">1</span>
+            <button id="qty-inc" class="stepper__btn tap-pill" type="button" aria-label="Increase quantity">+</button>
+          </div>
+          <span id="qty-total" class="qty-total"></span>
+        </div>
+        <p id="qty-hint" class="qty-hint" role="status"></p>
+
+        <button id="qty-confirm" class="btn btn--primary btn--block tap-pill" type="button">Add to cart</button>
+        <button id="qty-remove" class="btn btn--outline btn--block qty-remove tap-pill" type="button" hidden>Remove from cart</button>
+        <button id="qty-cancel" class="btn btn--outline btn--block tap-pill" type="button">Cancel</button>
+      </div>
+    </dialog>
 
     <nav id="tabbar" class="tabbar"></nav>
   </div>

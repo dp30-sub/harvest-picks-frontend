@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="../shared/css/tokens.css" />
     <link rel="stylesheet" href="../shared/css/base.css" />
     <link rel="stylesheet" href="../shared/css/components.css" />
-    <!-- FIX I: the filename must match `ls shared/css` (layouts.css or layout.css) -->
     <link rel="stylesheet" href="../shared/css/layouts.css" />
     <link rel="stylesheet" href="css/farmer.css" />
     <link rel="stylesheet" href="css/deposit.css" />
@@ -25,17 +24,35 @@
           <p class="text-muted">Submit a crop for moderator verification.</p>
         </div>
 
-        <section class="deposit-form" aria-label="New deposit">
+        <section class="deposit-form enter-fade" aria-label="New deposit">
           <div class="field">
-            <label class="field__label" for="crop">Crop type</label>
-            <select id="crop" class="field__input" disabled>
-              <option value="">Loading crops…</option>
-            </select>
+            <label class="field__label" id="crop-label" for="crop-trigger">Crop type</label>
+            <div class="crop-select" id="crop-select">
+              <button
+                id="crop-trigger"
+                class="field__input crop-select__trigger"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-labelledby="crop-label crop-value"
+                disabled
+              >
+                <span id="crop-value">Loading crops…</span>
+                <span class="crop-select__chevron" aria-hidden="true">▾</span>
+              </button>
+              <ul
+                id="crop-menu"
+                class="card crop-select__menu"
+                role="listbox"
+                aria-labelledby="crop-label"
+                hidden
+              ></ul>
+            </div>
           </div>
 
           <div class="field">
             <label class="field__label" for="qty">Quantity (<span id="unit">kg</span>)</label>
-            <input id="qty" class="field__input" inputmode="decimal" autocomplete="off" placeholder="e.g. 25.5" />
+            <input id="qty" class="field__input" inputmode="numeric" pattern="[0-9]*" maxlength="9" autocomplete="off" placeholder="e.g. 25" aria-describedby="qty-error" />
             <p id="qty-error" class="field__error" role="alert" hidden></p>
           </div>
 
@@ -49,21 +66,19 @@
           <p id="estimate-msg" class="text-muted" hidden></p>
           <p class="text-muted">Points are credited only after verification.</p>
 
-          <button id="review-btn" class="btn btn--primary btn--block" type="button" disabled>Review deposit</button>
+          <button id="review-btn" class="btn btn--primary btn--block tap-pill" type="button" disabled>Review deposit</button>
         </section>
 
-        <section class="section" aria-labelledby="list-label">
+        <section class="section enter-fade" aria-labelledby="list-label">
           <h2 class="label" id="list-label">My deposits</h2>
           <div id="deposit-list" class="stack"></div>
-          <!-- FIX J: announced by screen readers -->
-          <p id="list-state" class="text-muted" aria-live="polite"></p>
+          <p id="list-state" class="text-muted deposit-state" aria-live="polite"></p>
           <div class="load-more" id="more-wrap" hidden>
-            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+            <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>
           </div>
         </section>
       </main>
 
-      <!-- FIX K: labelled landmark -->
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
     </div>
 
@@ -77,8 +92,29 @@
       </dl>
       <p class="sheet__warning">Once submitted, a deposit can't be cancelled. Points are credited after a moderator verifies it.</p>
       <p id="m-error" class="alert alert--error" role="alert" hidden></p>
-      <button id="m-confirm" class="btn btn--primary btn--block" type="button">Confirm deposit</button>
-      <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back and edit</button>
+      <button id="m-confirm" class="btn btn--primary btn--block tap-pill" type="button">Confirm deposit</button>
+      <button id="m-edit" class="btn btn--outline btn--block tap-pill" type="button">Go back and edit</button>
+    </dialog>
+
+    <!-- Deposit receipt sheet: populated strictly from contracted Deposit fields -->
+    <dialog id="receipt-modal" class="sheet" aria-labelledby="receipt-title">
+      <div class="receipt-head">
+        <h2 id="receipt-title" class="sheet__title">Deposit receipt</h2>
+        <span id="r-status"></span>
+      </div>
+      <p id="r-banner" class="receipt-banner" hidden></p>
+      <dl class="card sheet__summary">
+        <dt>Reference</dt><dd id="r-id" class="receipt-mono"></dd>
+        <dt>Crop</dt><dd id="r-crop"></dd>
+        <dt>Quantity</dt><dd id="r-qty"></dd>
+        <dt id="r-rate-label">Locked rate</dt><dd id="r-rate"></dd>
+        <dt id="r-points-label">Estimated</dt><dd id="r-points" class="sheet__points"></dd>
+        <dt>Submitted</dt><dd id="r-submitted"></dd>
+        <dt id="r-reviewed-label" hidden>Reviewed</dt><dd id="r-reviewed" hidden></dd>
+        <dt id="r-reason-label" hidden>Rejection reason</dt><dd id="r-reason" hidden></dd>
+      </dl>
+      <p id="r-note" class="sheet__warning"></p>
+      <button id="r-close" class="btn btn--primary btn--block tap-pill" type="button">Done</button>
     </dialog>
   </body>
 </html>

@@ -3,9 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prediction events · Harvest Picks</title>
+  <title>Prediction Events · Harvest Picks</title>
   <link rel="icon" href="data:,">
-  <!-- Copy these stylesheet links from moderator/dashboard.html, same order. This is my guess: -->
   <link rel="stylesheet" href="../shared/css/tokens.css">
   <link rel="stylesheet" href="../shared/css/base.css">
   <link rel="stylesheet" href="../shared/css/components.css">
@@ -13,40 +12,38 @@
   <link rel="stylesheet" href="css/approval.css">
   <link rel="stylesheet" href="css/events.css">
 </head>
-<body>
-  <!-- Copy the wrapper element and its classes from dashboard.html. This is my guess: -->
-  <div class="shell--moderator">
-    <aside id="sidebar" class="mod__side"></aside>
-    <div class="mod__body">
-      <header id="topbar" class="mod__top"></header>
-
-      <main class="moderator-main">
-        <div class="ev-head">
-          <div>
-            <h1 class="ev-head__title">Prediction events</h1>
-            <p class="muted">Create events, close betting, and resolve or cancel them.</p>
-          </div>
-          <a class="btn btn--primary" href="create-event.html">+ Create event</a>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
+    <main class="mod__main">
+      <div class="evs-head">
+        <div>
+          <h1 class="mod__title">Prediction events</h1>
+          <p class="muted">Create forecast events, close betting, and settle outcomes.</p>
         </div>
+        <a class="btn btn--primary" href="create-event.html">+ Create event</a>
+      </div>
 
-        <div class="ev-toolbar">
-          <label for="status-filter" class="muted">Status</label>
-          <select id="status-filter" class="input">
-            <option value="ALL">All</option>
-            <option value="OPEN">Open</option>
-            <option value="CLOSED">Closed</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-          <span id="ev-state" class="muted" role="status"></span>
-        </div>
+      <div class="evs-toolbar">
+        <label class="muted" for="status-filter">Status</label>
+        <select id="status-filter" class="input evs-filter">
+          <option value="ALL" selected>All statuses</option>
+          <option value="OPEN">Open</option>
+          <option value="CLOSED">Closed</option>
+          <option value="RESOLVED">Resolved</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      </div>
 
-        <div id="ev-list" class="ev-list"></div>
-        <button type="button" id="ev-more" class="btn btn--outline" hidden>Load more</button>
-      </main>
-    </div>
+      <p id="ev-state" class="muted" aria-live="polite"></p>
+      <div id="ev-list" class="evs-list"></div>
+
+      <div id="ev-more-wrap" class="evs-more" hidden>
+        <button id="ev-more" class="btn btn--outline" type="button">Load more</button>
+      </div>
+    </main>
   </div>
-
   <script type="module" src="js/events.js"></script>
 </body>
 </html>

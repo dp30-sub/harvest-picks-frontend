@@ -5,8 +5,102 @@ import { formatPoints, formatDateTime } from "../../shared/js/format.js";
 import { orderPill } from "../../shared/js/status.js";
 import { listOrders, lookupOrderByToken, deliverOrder } from "../../api/barter.api.js";
 import { listItems, createItem, updateItem, restockItem } from "../../api/products.api.js";
+import {
+  SHOP_IMAGE_PRESETS,
+  FALLBACK_ASSET,
+  loadImageMap,
+  saveImageMap,
+  resolveItemImage,
+  stripItemMeta,
+  extractIconAsset,
+  extractIconSlug,
+  encodeItemDescription,
+} from "../../shared/js/item-media.js";
 
 const $ = (id) => document.getElementById(id);
+const CATEGORY_STORAGE_KEY = "hp_mod_item_categories_v1";
+const REMOVED_ITEMS_STORAGE_KEY = "hp_mod_removed_items_v1";
+
+// Frontend categories kept client-side until backend maps categories to IDs.
+const CATEGORIES = [
+  {
+    key: "grains",
+    label: "Grains",
+    pattern: /\b(grain|grains|rice|palay|bigas|corn|mais|wheat|oat|oats|barley|sorghum|millet|cereal)\b/i,
+  },
+  {
+    key: "vegetables",
+    label: "Vegetables",
+    pattern: /\b(vegetable|vegetables|gulay|tomato|kamatis|eggplant|talong|okra|sitaw|squash|kalabasa|cabbage|repolyo|pechay|kangkong|ampalaya|carrot|onion|sibuyas|garlic|bawang|potato|patatas|pepper|sili|lettuce|spinach|radish|labanos)\b/i,
+  },
+  {
+    key: "fruits",
+    label: "Fruits",
+    pattern: /\b(fruit|fruits|prutas|mango|mangga|banana|saging|papaya|citrus|calamansi|pineapple|pinya|watermelon|pakwan|melon|guava|bayabas|avocado|pomelo|suha|coconut|niyog|orange|apple|grape|grapes)\b/i,
+  },
+  {
+    key: "seeds",
+    label: "Seeds",
+    pattern: /\b(seed|seeds|binhi|seedling|seedlings|punla|hybrid|germination|kernel|kernels)\b/i,
+  },
+];
+
+const VALID_CATEGORY_KEYS = new Set(CATEGORIES.map((c) => c.key));
+
+function loadCategoryMap() {
+  try {
+    const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCategoryMap(map) {
+  try {
+    localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function loadRemovedItemIds() {
+  try {
+    const raw = localStorage.getItem(REMOVED_ITEMS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveRemovedItemIds(idSet) {
+  try {
+    localStorage.setItem(REMOVED_ITEMS_STORAGE_KEY, JSON.stringify([...idSet]));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function inferCategoryKey(item) {
+  const iconSlug = extractIconSlug(item?.description);
+  if (iconSlug && VALID_CATEGORY_KEYS.has(iconSlug)) return iconSlug;
+
+  const haystack = `${item?.name ?? ""} ${stripItemMeta(item?.description)}`;
+  const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
+  return hit ? hit.key : "";
+}
+
+function getItemCategoryKey(item, map = loadCategoryMap()) {
+  const saved = item?.id ? map[item.id] : "";
+  if (saved && VALID_CATEGORY_KEYS.has(saved)) return saved;
+  return inferCategoryKey(item);
+}
+
+function getItemCategoryLabel(item, map = loadCategoryMap()) {
+  const key = getItemCategoryKey(item, map);
+  return CATEGORIES.find((c) => c.key === key)?.label || "Uncategorized";
+}
 
 const state = {
   lookupToken: "",
@@ -20,6 +114,9 @@ const state = {
   items: [],
   itemsLoading: false,
   addingItem: false,
+  categoryMap: loadCategoryMap(),
+  imageMap: loadImageMap(),
+  removedIds: loadRemovedItemIds(),
 };
 
 function setBanner(type, msg) {
@@ -256,23 +353,159 @@ async function handleDeliverWithoutCode(order) {
 
 /* ---------- Shop catalog ---------- */
 
-function renderItems() {
-  const tbody = $("items-tbody");
-  const rows = state.items.map((it) => {
-    const tr = document.createElement("tr");
+function renderItemsState(visibleCount, removedCount) {
+  const stateEl = $("items-state");
+  stateEl.replaceChildren();
 
-    // Name + description
+  if (visibleCount === 0 && removedCount === 0) {
+    stateEl.textContent = "No shop items yet.";
+    return;
+  }
+
+  if (visibleCount === 0 && removedCount > 0) {
+    stateEl.append(`All ${removedCount} catalog item${removedCount === 1 ? " is" : "s are"} removed. `);
+  } else if (removedCount > 0) {
+    stateEl.append(`${removedCount} removed item${removedCount === 1 ? "" : "s"} hidden from catalog. `);
+  }
+
+  if (removedCount > 0) {
+    const restoreBtn = document.createElement("button");
+    restoreBtn.type = "button";
+    restoreBtn.className = "btn btn--ghost btn--sm";
+    restoreBtn.textContent = "Restore removed";
+    restoreBtn.addEventListener("click", () => {
+      state.removedIds.clear();
+      saveRemovedItemIds(state.removedIds);
+      setBanner("success", "Restored removed items to the shop catalog (still hidden from farmers until shown).");
+      renderItems();
+    });
+    stateEl.append(restoreBtn);
+  }
+}
+
+function renderItems() {
+  state.categoryMap = loadCategoryMap();
+  state.imageMap = loadImageMap();
+  state.removedIds = loadRemovedItemIds();
+
+  const activeItems = state.items.filter((it) => !state.removedIds.has(it.id));
+  const removedCount = state.items.length - activeItems.length;
+
+  const tbody = $("items-tbody");
+  const rows = activeItems.map((it) => {
+    const tr = document.createElement("tr");
+    const catKey = getItemCategoryKey(it, state.categoryMap);
+
+    // Image preview + preset selector (synced to backend via description tag)
+    const imgTd = document.createElement("td");
+    const thumbWrap = document.createElement("div");
+    thumbWrap.className = "inv-item-media";
+
+    const thumb = document.createElement("img");
+    thumb.className = "inv-item-thumb";
+    thumb.src = resolveItemImage(it, catKey, state.imageMap);
+    thumb.alt = "";
+    thumb.addEventListener("error", () => {
+      thumb.src = FALLBACK_ASSET;
+    });
+
+    const imgSelect = document.createElement("select");
+    imgSelect.className = "input inv-filter";
+    imgSelect.setAttribute("aria-label", `Icon for ${it.name}`);
+    for (const p of SHOP_IMAGE_PRESETS) {
+      const opt = document.createElement("option");
+      opt.value = p.key;
+      opt.textContent = p.label;
+      imgSelect.append(opt);
+    }
+    const syncedAsset = extractIconAsset(it.description);
+    const savedImg = syncedAsset || state.imageMap[it.id] || "";
+    imgSelect.value = SHOP_IMAGE_PRESETS.some((p) => p.key === savedImg) ? savedImg : "";
+
+    imgSelect.addEventListener("change", async () => {
+      const chosen = imgSelect.value;
+      const previousDesc = it.description ?? "";
+      const nextDesc = encodeItemDescription(stripItemMeta(previousDesc), chosen);
+
+      if (nextDesc.length > 500) {
+        setBanner("error", "Description is too long to save icon metadata.");
+        imgSelect.value = SHOP_IMAGE_PRESETS.some((p) => p.key === savedImg) ? savedImg : "";
+        return;
+      }
+
+      if (chosen) {
+        state.imageMap[it.id] = chosen;
+      } else {
+        delete state.imageMap[it.id];
+      }
+      saveImageMap(state.imageMap);
+
+      it.description = nextDesc;
+      thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
+
+      imgSelect.disabled = true;
+      setBanner(null, "");
+      try {
+        // PATCH accepts only name, description, isVisible
+        await updateItem(it.id, { description: nextDesc });
+        setBanner("success", `Updated icon for "${it.name}".`);
+      } catch (err) {
+        it.description = previousDesc;
+        thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
+        setBanner("error", err?.message || `Could not sync icon for "${it.name}".`);
+      } finally {
+        imgSelect.disabled = false;
+      }
+    });
+
+    thumbWrap.append(thumb, imgSelect);
+    imgTd.append(thumbWrap);
+
+    // Name + description (strip internal [icon:...] tag before rendering)
     const nameTd = document.createElement("td");
     const nameSpan = document.createElement("span");
     nameSpan.className = "inv-item-name";
     nameSpan.textContent = it.name;
     nameTd.append(nameSpan);
-    if (it.description) {
+    const cleanDesc = stripItemMeta(it.description);
+    if (cleanDesc) {
       const descSpan = document.createElement("span");
       descSpan.className = "muted inv-item-desc";
-      descSpan.textContent = it.description;
+      descSpan.textContent = cleanDesc;
       nameTd.append(descSpan);
     }
+
+    // Category (frontend grouping)
+    const catTd = document.createElement("td");
+    const catSelect = document.createElement("select");
+    catSelect.className = "input inv-filter";
+    catSelect.setAttribute("aria-label", `Category for ${it.name}`);
+
+    const blankOpt = document.createElement("option");
+    blankOpt.value = "";
+    blankOpt.textContent = inferCategoryKey(it) ? `Auto (${getItemCategoryLabel(it, {})})` : "Uncategorized";
+    catSelect.append(blankOpt);
+
+    for (const c of CATEGORIES) {
+      const opt = document.createElement("option");
+      opt.value = c.key;
+      opt.textContent = c.label;
+      catSelect.append(opt);
+    }
+    const savedKey = state.categoryMap[it.id];
+    catSelect.value = savedKey && VALID_CATEGORY_KEYS.has(savedKey) ? savedKey : "";
+    catSelect.addEventListener("change", () => {
+      if (catSelect.value) {
+        state.categoryMap[it.id] = catSelect.value;
+      } else {
+        delete state.categoryMap[it.id];
+      }
+      saveCategoryMap(state.categoryMap);
+      if (!extractIconAsset(it.description) && !state.imageMap[it.id]) {
+        thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
+      }
+    });
+    catTd.append(catSelect);
 
     // Price
     const priceTd = document.createElement("td");
@@ -293,7 +526,7 @@ function renderItems() {
     visPill.textContent = it.isVisible ? "Visible" : "Hidden from farmers";
     visTd.append(visPill);
 
-    // Restock (adds to stock) + show/hide
+    // Restock (adds to stock) + show/hide + remove
     const actTd = document.createElement("td");
     const form = document.createElement("div");
     form.className = "inv-stock-form";
@@ -347,15 +580,54 @@ function renderItems() {
       }
     });
 
-    form.append(qtyInput, restockBtn, visBtn);
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn--ghost btn--sm inv-remove-btn";
+    removeBtn.textContent = "Remove";
+    removeBtn.setAttribute("aria-label", `Remove ${it.name} from shop catalog`);
+    removeBtn.addEventListener("click", async () => {
+      if (removeBtn.disabled) return;
+      const ok = window.confirm(
+        `Remove "${it.name}" from the shop catalog?\n\nThis will hide it from farmers and remove it from your catalog list.`
+      );
+      if (!ok) return;
+
+      removeBtn.disabled = true;
+      setBanner(null, "");
+      try {
+        if (it.isVisible) {
+          await updateItem(it.id, { isVisible: false });
+          it.isVisible = false;
+        }
+        state.removedIds.add(it.id);
+        saveRemovedItemIds(state.removedIds);
+
+        delete state.categoryMap[it.id];
+        saveCategoryMap(state.categoryMap);
+
+        delete state.imageMap[it.id];
+        saveImageMap(state.imageMap);
+
+        setBanner("success", `Removed "${it.name}" from the shop catalog.`);
+        renderItems();
+      } catch (err) {
+        setBanner("error", err?.message || `Could not remove "${it.name}".`);
+        removeBtn.disabled = false;
+      }
+    });
+
+    form.append(qtyInput, restockBtn, visBtn, removeBtn);
     actTd.append(form);
 
-    tr.append(nameTd, priceTd, stockTd, visTd, actTd);
+    tr.append(imgTd, nameTd, catTd, priceTd, stockTd, visTd, actTd);
     return tr;
   });
 
   tbody.replaceChildren(...rows);
-  $("items-table-wrap").hidden = state.items.length === 0;
+  $("items-table-wrap").hidden = activeItems.length === 0;
+  if (!state.itemsLoading) {
+    renderItemsState(activeItems.length, removedCount);
+  }
 }
 
 async function loadItems() {
@@ -366,9 +638,10 @@ async function loadItems() {
   try {
     const res = await listItems();
     state.items = res.items || [];
-    $("items-state").textContent = state.items.length ? "" : "No shop items yet.";
   } catch (err) {
     $("items-state").textContent = err?.message || "Could not load shop items.";
+    state.itemsLoading = false;
+    return;
   }
 
   state.itemsLoading = false;
@@ -385,7 +658,10 @@ async function handleAddItemSubmit(e) {
   const showError = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
 
   const name = $("item-name").value.trim();
-  const description = $("item-desc").value.trim();
+  const selectedCategory = $("item-category")?.value || "";
+  const presetImage = $("item-image-preset")?.value || "";
+  const rawDescription = $("item-desc").value.trim();
+  const encodedDescription = encodeItemDescription(rawDescription, presetImage);
   const priceRaw = $("item-price").value.trim();
   const stockRaw = $("item-stock").value.trim();
   const pricePoints = Number(priceRaw);
@@ -394,7 +670,7 @@ async function handleAddItemSubmit(e) {
 
   if (!name) return showError("Item name is required.");
   if (name.length > 80) return showError("Item name must be 80 characters or fewer.");
-  if (description.length > 500) return showError("Description must be 500 characters or fewer.");
+  if (encodedDescription.length > 500) return showError("Description must be 500 characters or fewer.");
   if (!/^\d+$/.test(priceRaw) || !Number.isInteger(pricePoints) || pricePoints < 1) {
     return showError("Price must be a whole number of at least 1 AP.");
   }
@@ -408,7 +684,35 @@ async function handleAddItemSubmit(e) {
   setBanner(null, "");
 
   try {
-    await createItem({ name, description, pricePoints, stockQuantity, isVisible });
+    // Strictly send only contract-allowed fields to POST /api/products/items
+    const res = await createItem({
+      name,
+      description: encodedDescription,
+      pricePoints,
+      stockQuantity,
+      isVisible,
+    });
+    const created = res?.item ?? res;
+    if (created?.id) {
+      if (state.removedIds.has(created.id)) {
+        state.removedIds.delete(created.id);
+        saveRemovedItemIds(state.removedIds);
+      }
+
+      if (selectedCategory) {
+        state.categoryMap[created.id] = selectedCategory;
+      } else {
+        delete state.categoryMap[created.id];
+      }
+      saveCategoryMap(state.categoryMap);
+
+      if (presetImage) {
+        state.imageMap[created.id] = presetImage;
+      } else {
+        delete state.imageMap[created.id];
+      }
+      saveImageMap(state.imageMap);
+    }
     $("add-item-form").reset();
     $("item-visible").checked = true;
     $("add-item-form").hidden = true;
@@ -424,6 +728,19 @@ async function handleAddItemSubmit(e) {
 }
 
 /* ---------- Wiring ---------- */
+
+function populateImagePresets() {
+  const presetSel = $("item-image-preset");
+  if (!presetSel) return;
+  presetSel.replaceChildren(
+    ...SHOP_IMAGE_PRESETS.map((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.key;
+      opt.textContent = p.label;
+      return opt;
+    }),
+  );
+}
 
 function bind() {
   $("lookup-form").addEventListener("submit", handleLookupSubmit);
@@ -441,6 +758,8 @@ function bind() {
   });
 
   $("cancel-add-item-btn").addEventListener("click", () => {
+    $("add-item-form").reset();
+    $("item-visible").checked = true;
     $("add-item-form").hidden = true;
     $("err-add-item").hidden = true;
   });
@@ -452,6 +771,7 @@ function bind() {
 function init() {
   if (!requireRole("MODERATOR")) return;
   mountModShell("inventory");
+  populateImagePresets();
   bind();
   loadOrders(true);
   loadItems();

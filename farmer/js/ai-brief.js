@@ -1,6 +1,34 @@
 import { getBrief, generateBrief } from "../../api/ai-brief.api.js";
 
-const COOLDOWN_MS = 60 * 60 * 1000; // 1 hour (use 30 * 60 * 1000 for 30 mins)
+const COOLDOWN_MS = 30 * 60 * 1000;
+
+const RISK_META = {
+  "very-low": {
+    level: 1,
+    label: "Very Low",
+    hint: "Strong evidence and steady conditions.",
+  },
+  low: {
+    level: 2,
+    label: "Low",
+    hint: "Favorable signals with mild uncertainty.",
+  },
+  moderate: {
+    level: 3,
+    label: "Moderate",
+    hint: "Mixed drivers — weigh both sides carefully.",
+  },
+  high: {
+    level: 4,
+    label: "High",
+    hint: "Weak support or sharp swings expected.",
+  },
+  "very-high": {
+    level: 5,
+    label: "Very High",
+    hint: "Highly speculative or volatile — stake cautiously.",
+  },
+};
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -21,25 +49,28 @@ const formatShortDate = (iso) => {
   }
 };
 
-const skeletonLines = () =>
-  [1, 2, 3].map((n) => el("div", `skeleton ai-brief__line ai-brief__line--${n}`));
+function triggerEnterFade(node) {
+  if (!node) return;
+  node.classList.remove("enter-fade");
+  void node.offsetWidth;
+  node.classList.add("enter-fade");
+}
 
 export async function mountAiBrief(eventId, question) {
   const root = document.getElementById("ai-brief-root");
   if (!root) return;
 
-  const section = el("section", "card ai-brief");
+  const section = el("section", "card ai-brief enter-fade");
   section.setAttribute("aria-labelledby", "ai-title");
 
-  // Header: [AI] Research brief   [Generated]
   const head = el("div", "ai-brief__head");
   const titleWrap = el("div", "ai-brief__title-wrap");
   const aiBadge = el("span", "ai-brief__ai-tag", "AI");
-  const title = el("h2", "ai-brief__title", "Research brief");
+  const title = el("h2", "ai-brief__title", "AI market brief");
   title.id = "ai-title";
   titleWrap.append(aiBadge, title);
 
-  const statusPill = el("span", "pill ai-brief__pill", "Not generated");
+  const statusPill = el("span", "pill ai-brief__pill", "Ready");
   head.append(titleWrap, statusPill);
 
   const body = el("div", "ai-brief__body");
@@ -47,7 +78,7 @@ export async function mountAiBrief(eventId, question) {
   status.setAttribute("aria-live", "polite");
 
   const disclaimer = el("p", "ai-brief__disclaimer", "AI analysis is informational, not a guarantee.");
-  const btn = el("button", "btn btn--outline ai-brief__btn", "Generate AI brief");
+  const btn = el("button", "btn btn--primary ai-brief__btn tap-pill", "Generate brief");
   btn.type = "button";
 
   section.append(head, status, body, disclaimer, btn);
@@ -59,9 +90,14 @@ export async function mountAiBrief(eventId, question) {
 
   function syncCooldown(generatedAt) {
     clearTimeout(cooldownTimer);
-    if (!generatedAt) return;
+    const ts = generatedAt ? new Date(generatedAt).getTime() : NaN;
+    if (!Number.isFinite(ts)) {
+      btn.disabled = false;
+      btn.textContent = "Refresh brief";
+      return;
+    }
 
-    const remaining = COOLDOWN_MS - (Date.now() - new Date(generatedAt).getTime());
+    const remaining = COOLDOWN_MS - (Date.now() - ts);
     if (remaining > 0) {
       const totalSecs = Math.ceil(remaining / 1000);
       const mins = String(Math.floor(totalSecs / 60)).padStart(2, "0");
@@ -71,50 +107,61 @@ export async function mountAiBrief(eventId, question) {
       cooldownTimer = setTimeout(() => syncCooldown(generatedAt), 1000);
     } else {
       btn.disabled = false;
-      btn.textContent = "Refresh AI brief";
+      btn.textContent = "Refresh brief";
     }
   }
 
   function renderGenerated(data) {
-    const sentiment = data.sentiment || "Mixed";
-    const riskLevel = data.riskLevel || "Moderate";
+    const rawRisk = (data.riskLevel || "Moderate").trim();
+    const riskSlug = rawRisk.toLowerCase().replace(/\s+/g, "-");
+    const risk = RISK_META[riskSlug] || RISK_META.moderate;
+    const normalizedSlug = RISK_META[riskSlug] ? riskSlug : "moderate";
 
     status.textContent = `Last generated ${formatShortDate(data.generatedAt)}`;
 
-    // Recent developments
     const devLabel = el("p", "ai-brief__section-label", "RECENT DEVELOPMENTS");
     const ul = el("ul", "ai-brief__list");
     data.brief.forEach((point) => ul.append(el("li", "", point)));
 
-    // Market sentiment
-    const sentRow = el("div", "ai-brief__metric-row");
-    sentRow.append(
-      el("span", "ai-brief__section-label", "MARKET SENTIMENT"),
-      el("strong", "ai-brief__metric-value", sentiment)
-    );
+    // Risk level visual box
+    const riskBox = el("div", "ai-brief__risk-box");
+    riskBox.dataset.risk = normalizedSlug;
 
-    const bar = el("div", "ai-brief__sentiment-bar");
-    bar.dataset.sentiment = sentiment.toLowerCase();
-    const marker = el("span", "ai-brief__sentiment-marker");
-
-    const fallbackScore = sentiment === "Positive" ? 80 : sentiment === "Negative" ? 20 : 50;
-    const score = Number.isFinite(data.sentimentScore) ? data.sentimentScore : fallbackScore;
-    // Green (Positive = 100) is on the left, Red (Negative = 0) is on the right
-    marker.style.left = `${95 - (score / 100) * 90}%`;
-
-    bar.append(marker);
-
-    // Risk level
     const riskRow = el("div", "ai-brief__metric-row ai-brief__risk-row");
-    const riskSlug = riskLevel.toLowerCase().replace(/\s+/g, "-");
     const riskPill = el(
       "span",
-      `pill ai-brief__risk-pill ai-brief__risk-pill--${riskSlug}`,
-      riskLevel
+      `pill ai-brief__risk-pill ai-brief__risk-pill--${normalizedSlug}`,
+      risk.label
     );
     riskRow.append(el("span", "ai-brief__section-label", "RISK LEVEL"), riskPill);
 
-    body.replaceChildren(devLabel, ul, sentRow, bar, riskRow);
+    // 5-segment severity meter
+    const meter = el("div", "ai-brief__risk-meter");
+    meter.setAttribute("role", "meter");
+    meter.setAttribute("aria-label", `Risk level: ${risk.label}`);
+    meter.setAttribute("aria-valuemin", "1");
+    meter.setAttribute("aria-valuemax", "5");
+    meter.setAttribute("aria-valuenow", String(risk.level));
+    meter.setAttribute("aria-valuetext", risk.label);
+
+    for (let i = 1; i <= 5; i++) {
+      const seg = el(
+        "span",
+        i <= risk.level ? "ai-brief__risk-seg is-active" : "ai-brief__risk-seg"
+      );
+      meter.append(seg);
+    }
+
+    const riskFoot = el("div", "ai-brief__risk-foot");
+    riskFoot.append(
+      el("span", "ai-brief__risk-hint", risk.hint),
+      el("span", "ai-brief__risk-step", `${risk.level}/5`)
+    );
+
+    riskBox.append(riskRow, meter, riskFoot);
+
+    body.replaceChildren(devLabel, ul, riskBox);
+    triggerEnterFade(body);
   }
 
   function show(state, data) {
@@ -127,16 +174,24 @@ export async function mountAiBrief(eventId, question) {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Ready";
       statusPill.className = "pill ai-brief__pill";
-      status.textContent = "No brief yet. Generate a short summary of this event.";
-      body.replaceChildren();
-      btn.textContent = "Generate AI brief";
+      status.textContent = "";
+      const empty = el("div", "empty-box");
+      empty.append(
+        el("p", "errbox__title", "No brief yet"),
+        el("p", "errbox__sub", "Press Generate brief to create a summary from today's events.")
+      );
+      body.replaceChildren(empty);
+      btn.className = "btn btn--primary ai-brief__btn tap-pill";
+      btn.textContent = "Generate brief";
     } else if (state === "generating") {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Generating…";
-      statusPill.className = "pill ai-brief__pill";
-      status.textContent = "Analyzing market signals…";
-      body.replaceChildren(...skeletonLines());
+      statusPill.className = "pill ai-brief__pill ai-brief__pill--generating";
+      status.textContent = "";
+      const loading = el("p", "text-muted ai-brief__loading", "Loading…");
+      body.replaceChildren(loading);
       body.setAttribute("aria-busy", "true");
+      triggerEnterFade(body);
       btn.textContent = "Generating…";
     } else if (state === "failed") {
       clearTimeout(cooldownTimer);
@@ -146,14 +201,22 @@ export async function mountAiBrief(eventId, question) {
         renderGenerated(currentBrief);
         status.textContent = data?.message || "Couldn't refresh. Showing previous brief.";
       } else {
-        body.replaceChildren();
-        status.textContent = data?.message || "The brief could not be generated.";
+        status.textContent = "";
+        const err = el("div", "errbox");
+        err.append(
+          el("p", "errbox__title", "Couldn't reach the server"),
+          el("p", "errbox__sub", data?.message || "Your request didn't go through.")
+        );
+        body.replaceChildren(err);
+        triggerEnterFade(body);
       }
+      btn.className = "btn btn--outline ai-brief__btn tap-pill";
       btn.textContent = "Try again";
     } else {
       currentBrief = data;
       statusPill.textContent = "Generated";
       statusPill.className = "pill ai-brief__pill ai-brief__pill--generated";
+      btn.className = "btn btn--outline ai-brief__btn tap-pill";
       renderGenerated(data);
       syncCooldown(data.generatedAt);
     }
@@ -176,7 +239,11 @@ export async function mountAiBrief(eventId, question) {
 
   try {
     const saved = await getBrief(eventId);
-    show(saved?.status === "GENERATED" ? "generated" : "idle", saved);
+    if (saved?.status === "GENERATED" && Array.isArray(saved.brief) && saved.brief.length) {
+      show("generated", saved);
+    } else {
+      show("idle");
+    }
   } catch {
     show("idle");
   }

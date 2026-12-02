@@ -1,196 +1,458 @@
-// farmer/js/deposit.js: page lifecycle: guard -> state -> load -> render -> bind
+// farmer/js/deposit.js
 import { requireRole } from "../../shared/js/auth.js";
-import { newIdempotencyKey, toFieldErrors } from "../../shared/js/http.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
-import { formatPoints, formatQuantity, formatDate } from "../../shared/js/format.js";
-import { depositPill } from "../../shared/js/status.js";
+import { formatPoints, formatQuantity, formatRate, formatDate, formatDateTime } from "../../shared/js/format.js";
+import { depositPill, shortId } from "../../shared/js/status.js";
+import { newIdempotencyKey } from "../../shared/js/http.js";
 import { listCrops } from "../../api/products.api.js";
 import { estimateDeposit, submitDeposit, listMyDeposits } from "../../api/barter.api.js";
 
 const $ = (id) => document.getElementById(id);
-const QTY_RE = /^\d+(\.\d{1,3})?$/; // backend rule: above 0, up to 3 decimals
+const ESTIMATE_DEBOUNCE_MS = 200;
 
-// 1. STATE: single source of truth for the page
+function setText(id, text) {
+  const el = $(id);
+  if (el) el.textContent = text;
+}
+
 const state = {
-  crops: [], cropId: "", quantity: "",
-  estimate: null,          // server answer, never calculated here
-  deposits: [], nextCursor: null, loadingMore: false,
-  key: null,               // Idempotency-Key, made when the sheet opens
+  crops: [],
+  selectedCrop: null,
+  estimate: null,
+  deposits: [],
+  nextCursor: null,
+  loadingMore: false,
+  submitKey: null,
   submitting: false,
+  estimateTimer: null,
+  estimateSeq: 0,
+  initialPainted: false,
 };
-let estimateTimer;
-let estimateSeq = 0;       // ignores stale responses when the farmer types fast
 
-// 2. LOAD
-async function loadCrops() {
-  try {
-    state.crops = (await listCrops()).crops;
-  } catch {
-    $("crop").replaceChildren(new Option("Could not load crops", ""));
+function closeCropMenu() {
+  const trigger = $("crop-trigger");
+  const menu = $("crop-menu");
+  if (!trigger || !menu) return;
+  menu.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+}
+
+function selectCropById(id) {
+  state.selectedCrop = state.crops.find((c) => String(c.id) === String(id)) || null;
+  setText("crop-value", state.selectedCrop ? state.selectedCrop.name : "Select a crop…");
+  document.querySelectorAll("#crop-menu .crop-select__opt").forEach((el) => {
+    el.setAttribute("aria-selected", String(el.dataset.id === String(id)));
+  });
+  closeCropMenu();
+  resetSubmitKey();
+  syncUnit();
+  scheduleEstimate();
+}
+
+function renderCrops() {
+  const trigger = $("crop-trigger");
+  const menu = $("crop-menu");
+  if (!trigger || !menu) return;
+
+  menu.replaceChildren();
+  if (!state.crops.length) {
+    setText("crop-value", "No crops available");
+    trigger.disabled = true;
     return;
   }
-  renderCrops();
-}
 
-async function loadDeposits(reset = true) {
-  if (state.loadingMore) return;
-  state.loadingMore = true;
-  $("list-state").textContent = "Loading…";
-  try {
-    const res = await listMyDeposits({ cursor: reset ? undefined : state.nextCursor });
-    // FIX B: skip rows already shown (a new deposit shifts the cursor and repeats a row)
-    const seen = new Set(reset ? [] : state.deposits.map((d) => d.id));
-    state.deposits = reset ? res.deposits : [...state.deposits, ...res.deposits.filter((d) => !seen.has(d.id))];
-    state.nextCursor = res.nextCursor;
-    $("list-state").textContent = state.deposits.length ? "" : "No deposits yet.";
-  } catch (err) {
-    $("list-state").textContent = err.message || "Could not load deposits.";
+  setText("crop-value", state.selectedCrop ? state.selectedCrop.name : "Select a crop…");
+  for (const crop of state.crops) {
+    const li = document.createElement("li");
+    li.className = "crop-select__opt";
+    li.role = "option";
+    li.dataset.id = String(crop.id);
+    li.setAttribute("aria-selected", String(state.selectedCrop?.id === crop.id));
+    li.textContent = crop.name;
+    li.addEventListener("click", () => selectCropById(crop.id));
+    menu.append(li);
   }
-  state.loadingMore = false;
-  renderDeposits();
+  trigger.disabled = false;
 }
 
-// 3. RENDER (user text only through textContent)
-function renderCrops() {
-  const sel = $("crop");
-  sel.replaceChildren(new Option("Select a crop", ""));
-  state.crops.forEach((c) => sel.add(new Option(c.name, c.id)));
-  sel.disabled = false;
+function syncUnit() {
+  const crop = state.selectedCrop;
+  setText("unit", crop?.unit || "kg");
 }
 
-function renderEstimate(msg = "") {
-  const e = state.estimate;
-  $("estimate").textContent = e ? formatPoints(e.estimatedPoints) : "—";
-  // "1 kg = 2 AP": both parts arrive from the server as strings, shown as received
-  $("rate").textContent = e ? `1 ${e.unit} = ${e.pointsPerUnit} AP` : "";
-  const note = msg || (e && !e.meetsMinimum ? "Too small: a deposit must be worth at least 1 point." : "");
-  $("estimate-msg").textContent = note;
-  $("estimate-msg").hidden = !note;
-  $("review-btn").disabled = !(e && e.meetsMinimum);
+function setEstimateState({ amount = "—", rate = "", message = "", canReview = false }) {
+  setText("estimate", amount);
+  setText("rate", rate);
+  const msgEl = $("estimate-msg");
+  if (msgEl) {
+    msgEl.textContent = message;
+    msgEl.hidden = !message;
+  }
+  const btn = $("review-btn");
+  if (btn) btn.disabled = !canReview;
 }
 
-function depositCard(d) {
+function setQtyError(message = "") {
+  const errEl = $("qty-error");
+  if (!errEl) return;
+  errEl.textContent = message;
+  errEl.hidden = !message;
+}
+
+function resetSubmitKey() {
+  state.submitKey = null;
+}
+
+async function runEstimate(crop, qty, rateText, seq) {
+  setEstimateState({ amount: "…", rate: rateText, canReview: false });
+
+  try {
+    const est = await estimateDeposit(crop.id, qty);
+    if (seq !== state.estimateSeq) return;
+    state.estimate = est;
+
+    const estRate =
+      est.pointsPerUnit != null
+        ? `${formatPoints(est.pointsPerUnit)} / ${est.unit || crop.unit || "kg"}`
+        : rateText;
+
+    if (est.meetsMinimum === false) {
+      setEstimateState({
+        amount: formatPoints(est.estimatedPoints ?? 0),
+        rate: estRate,
+        message: "Too small, this is worth less than 1 point",
+        canReview: false,
+      });
+      return;
+    }
+
+    setEstimateState({
+      amount: formatPoints(est.estimatedPoints ?? 0),
+      rate: estRate,
+      canReview: true,
+    });
+  } catch (err) {
+    if (seq !== state.estimateSeq) return;
+    state.estimate = null;
+    setEstimateState({
+      rate: rateText,
+      message: err.message || "Could not estimate points.",
+      canReview: false,
+    });
+  }
+}
+
+function scheduleEstimate() {
+  clearTimeout(state.estimateTimer);
+  const seq = ++state.estimateSeq;
+  const crop = state.selectedCrop;
+  const rawQty = $("qty")?.value?.trim() ?? "";
+  state.estimate = null;
+
+  if (!crop) {
+    setQtyError("");
+    setEstimateState({ canReview: false });
+    return;
+  }
+
+  const rateText =
+    crop.pointsPerUnit != null
+      ? `${formatPoints(crop.pointsPerUnit)} / ${crop.unit || "kg"}`
+      : "";
+
+  if (!rawQty) {
+    setQtyError("");
+    setEstimateState({ rate: rateText, canReview: false });
+    return;
+  }
+
+  const qty = Number(rawQty);
+  if (!/^[1-9]\d*$/.test(rawQty) || !Number.isInteger(qty) || qty < 1) {
+    setQtyError("Enter a whole number of at least 1.");
+    setEstimateState({ rate: rateText, canReview: false });
+    return;
+  }
+
+  setQtyError("");
+  state.estimateTimer = setTimeout(() => {
+    runEstimate(crop, qty, rateText, seq);
+  }, ESTIMATE_DEBOUNCE_MS);
+}
+
+function openReceiptModal(d, { justSubmitted = false } = {}) {
+  const modal = $("receipt-modal");
+  if (!d || !modal) return;
+
+  const statusSlot = $("r-status");
+  if (statusSlot) statusSlot.replaceChildren(depositPill(d.status));
+
+  const banner = $("r-banner");
+  if (banner) {
+    banner.textContent = justSubmitted ? "Deposit submitted for moderator review." : "";
+    banner.hidden = !justSubmitted;
+  }
+
+  const idEl = $("r-id");
+  if (idEl) {
+    idEl.textContent = shortId(d.id);
+    idEl.title = d.id;
+  }
+
+  setText("r-crop", d.cropName);
+  setText("r-qty", formatQuantity(d.quantity, d.unit));
+
+  const hasRate = d.pointsPerUnit != null;
+  if ($("r-rate-label")) $("r-rate-label").hidden = !hasRate;
+  if ($("r-rate")) {
+    $("r-rate").hidden = !hasRate;
+    $("r-rate").textContent = hasRate ? formatRate(d.pointsPerUnit, d.unit) : "";
+  }
+
+  setText("r-points-label", d.status === "APPROVED" ? "Credited" : "Estimated");
+  setText("r-points", formatPoints(d.estimatedPoints ?? 0));
+  setText("r-submitted", d.createdAt ? formatDateTime(d.createdAt) : "—");
+
+  const hasReviewed = Boolean(d.reviewedAt);
+  if ($("r-reviewed-label")) $("r-reviewed-label").hidden = !hasReviewed;
+  if ($("r-reviewed")) {
+    $("r-reviewed").hidden = !hasReviewed;
+    $("r-reviewed").textContent = hasReviewed ? formatDateTime(d.reviewedAt) : "";
+  }
+
+  const hasReason = d.status === "REJECTED" && Boolean(d.rejectionReason);
+  if ($("r-reason-label")) $("r-reason-label").hidden = !hasReason;
+  if ($("r-reason")) {
+    $("r-reason").hidden = !hasReason;
+    $("r-reason").textContent = hasReason ? d.rejectionReason : "";
+  }
+
+  const note =
+    d.status === "APPROVED"
+      ? "Verified by a moderator. AgriPoints have been credited to your passbook."
+      : d.status === "REJECTED"
+        ? "This deposit was rejected. No AgriPoints were credited."
+        : "Keep this receipt for your reference. AgriPoints are credited after moderator verification.";
+  setText("r-note", note);
+
+  modal.showModal();
+}
+
+function depositItemCard(d, index, animate = false) {
   const card = document.createElement("div");
-  card.className = "card status-card";
+  card.className = `card status-card status-card--clickable${animate ? " enter-fade" : ""}`;
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `View receipt for ${d.cropName} deposit`);
+  if (animate) {
+    card.style.animationDelay = `${Math.min(index, 7) * 25}ms`;
+  }
+
   const title = document.createElement("span");
   title.className = "status-card__title";
   title.textContent = `${d.cropName} · ${formatQuantity(d.quantity, d.unit)}`;
+
   const meta = document.createElement("span");
   meta.className = "status-card__meta text-muted";
-  meta.textContent = formatDate(d.createdAt);
-  card.append(title, depositPill(d.status), meta); // the pill always carries text
+  meta.textContent = `Submitted ${formatDate(d.createdAt)} · View receipt`;
+
+  card.append(title, depositPill(d.status), meta);
+
   if (d.status === "REJECTED" && d.rejectionReason) {
     const why = document.createElement("span");
     why.className = "status-card__meta text-muted";
     why.textContent = `Reason: ${d.rejectionReason}`;
     card.append(why);
   }
+
+  card.addEventListener("click", () => openReceiptModal(d));
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openReceiptModal(d);
+    }
+  });
+
   return card;
 }
 
-function renderDeposits() {
-  $("deposit-list").replaceChildren(...state.deposits.map(depositCard));
-  $("more-wrap").hidden = !state.nextCursor;
-}
-
-// 4. LIVE ESTIMATE (debounced)
-function scheduleEstimate() {
-  clearTimeout(estimateTimer);
-  estimateSeq++;            // FIX A: any request already in flight is now stale
-  state.estimate = null;
-  const q = state.quantity.trim();
-  const err = $("qty-error");
-  if (q && !QTY_RE.test(q)) {
-    err.textContent = "Enter a number with up to 3 decimals.";
-    err.hidden = false;
-    $("qty").classList.add("field__input--error");
-    return renderEstimate();
+function renderDeposits({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  if (state.deposits.length > 0) {
+    state.initialPainted = true;
   }
-  err.hidden = true;
-  $("qty").classList.remove("field__input--error");
-  if (!state.cropId || !q || Number(q) <= 0) return renderEstimate();
-  renderEstimate("Calculating…");
-  const mine = ++estimateSeq;
-  estimateTimer = setTimeout(async () => {
-    try {
-      const e = await estimateDeposit(state.cropId, q);
-      if (mine !== estimateSeq) return; // stale answer
-      state.estimate = e;
-      renderEstimate();
-    } catch (e) {
-      if (mine !== estimateSeq) return;
-      renderEstimate(e.message || "Could not estimate.");
-    }
-  }, 400);
+  const list = $("deposit-list");
+  if (list) {
+    list.replaceChildren(
+      ...state.deposits.map((d, i) => depositItemCard(d, i, shouldAnimate)),
+    );
+  }
+  const moreWrap = $("more-wrap");
+  if (moreWrap) moreWrap.hidden = !state.nextCursor;
 }
 
-// 5. REVIEW SHEET + SUBMIT
-function openReview() {
-  state.key = newIdempotencyKey(); // new action, new key. A retry inside this sheet reuses it.
-  const crop = state.crops.find((c) => c.id === state.cropId);
-  $("m-crop").textContent = crop.name;
-  $("m-qty").textContent = formatQuantity(state.quantity.trim(), crop.unit);
-  $("m-points").textContent = formatPoints(state.estimate.estimatedPoints);
-  $("m-error").hidden = true;
-  $("review-modal").showModal();
-}
-
-async function confirmSubmit() {
-  if (state.submitting) return; // double-click guard
-  state.submitting = true;
-  $("m-confirm").disabled = true;
-  $("m-edit").disabled = true;  // FIX D: no closing the sheet mid-request
-  $("m-confirm").textContent = "Submitting…";
+async function loadCrops() {
   try {
-    const { deposit } = await submitDeposit({ cropId: state.cropId, quantity: state.quantity.trim() }, state.key);
-    state.deposits.unshift(deposit); // PENDING: no points move until a moderator confirms
-    $("list-state").textContent = "";
-    renderDeposits();
-    $("review-modal").close();
-    resetForm();
+    const res = await listCrops();
+    const list = Array.isArray(res) ? res : res?.crops || res?.items || [];
+    state.crops = list.filter((c) => c.isVisible !== false && c.isActive !== false);
+    renderCrops();
   } catch (err) {
-    const m = $("m-error");
-    // err.code for logic, err.message for the farmer. RETRY_LATER was already retried once by http.js.
-    // FIX C: details can be missing, so default to an empty list
-    const field = err.code === "VALIDATION_ERROR" ? toFieldErrors(err.details ?? []).quantity : null;
-    m.textContent = field ?? (err.code === "RETRY_LATER" ? "The server is busy. Please press Confirm again." : err.message);
-    m.hidden = false;
+    const trigger = $("crop-trigger");
+    if (trigger) {
+      setText("crop-value", "Could not load crops");
+      trigger.disabled = true;
+    }
+    setEstimateState({
+      message: err.message || "Could not load crops.",
+      canReview: false,
+    });
+  }
+}
+
+async function loadDeposits(reset = true) {
+  if (state.loadingMore) return;
+  state.loadingMore = true;
+  setText("list-state", "Loading…");
+
+  try {
+    const res = await listMyDeposits({
+      limit: 10,
+      cursor: reset ? undefined : state.nextCursor,
+    });
+    const incoming = res?.deposits || [];
+    const seen = new Set(reset ? [] : state.deposits.map((d) => d.id));
+    state.deposits = reset
+      ? incoming
+      : [...state.deposits, ...incoming.filter((d) => !seen.has(d.id))];
+    state.nextCursor = res?.nextCursor ?? null;
+    setText("list-state", state.deposits.length ? "" : "No deposits yet.");
+  } catch (err) {
+    setText("list-state", err.message || "Could not load your deposits.");
+  } finally {
+    state.loadingMore = false;
+    renderDeposits({ animate: reset });
+  }
+}
+
+function openReviewModal() {
+  const modal = $("review-modal");
+  if (!state.selectedCrop || !state.estimate || !modal) return;
+
+  if (!state.submitKey) state.submitKey = newIdempotencyKey();
+  setText("m-crop", state.estimate.cropName || state.selectedCrop.name);
+  setText(
+    "m-qty",
+    formatQuantity(
+      state.estimate.quantity ?? $("qty")?.value,
+      state.estimate.unit || state.selectedCrop.unit,
+    ),
+  );
+  setText("m-points", formatPoints(state.estimate.estimatedPoints ?? 0));
+
+  const errEl = $("m-error");
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.hidden = true;
+  }
+  modal.showModal();
+}
+
+async function handleConfirmSubmit() {
+  if (state.submitting || !state.selectedCrop || !state.estimate) return;
+  state.submitting = true;
+
+  const confirmBtn = $("m-confirm");
+  const editBtn = $("m-edit");
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Submitting…";
+  }
+  if (editBtn) editBtn.disabled = true;
+
+  try {
+    const qty = Number(state.estimate.quantity ?? $("qty")?.value);
+    const res = await submitDeposit(
+      { cropId: state.selectedCrop.id, quantity: qty },
+      state.submitKey,
+    );
+    const created = res?.deposit;
+    if (created) {
+      state.deposits = [created, ...state.deposits.filter((d) => d.id !== created.id)];
+      setText("list-state", "");
+      renderDeposits({ animate: true });
+    } else {
+      await loadDeposits(true);
+    }
+
+    resetSubmitKey();
+    if ($("qty")) $("qty").value = "";
+    state.estimate = null;
+    setQtyError("");
+    scheduleEstimate();
+    $("review-modal")?.close();
+
+    if (created) {
+      openReceiptModal(created, { justSubmitted: true });
+    }
+  } catch (err) {
+    const errEl = $("m-error");
+    if (errEl) {
+      errEl.textContent = err.message || "Could not submit deposit.";
+      errEl.hidden = false;
+    }
   } finally {
     state.submitting = false;
-    $("m-confirm").disabled = false;
-    $("m-edit").disabled = false; // FIX D
-    $("m-confirm").textContent = "Confirm deposit";
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Confirm deposit";
+    }
+    if (editBtn) editBtn.disabled = false;
   }
 }
 
-function resetForm() {
-  state.cropId = ""; state.quantity = ""; state.estimate = null;
-  $("crop").value = ""; $("qty").value = ""; $("unit").textContent = "kg";
-  renderEstimate();
-}
-
-// 6. BIND
 function bind() {
-  $("crop").addEventListener("change", (e) => {
-    state.cropId = e.target.value;
-    const crop = state.crops.find((c) => c.id === state.cropId);
-    $("unit").textContent = crop ? crop.unit : "kg";
+  $("crop-trigger")?.addEventListener("click", () => {
+    const trigger = $("crop-trigger");
+    const menu = $("crop-menu");
+    if (!trigger || !menu || trigger.disabled) return;
+    const willOpen = menu.hidden;
+    menu.hidden = !willOpen;
+    trigger.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!$("crop-select")?.contains(e.target)) closeCropMenu();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeCropMenu();
+  });
+
+  $("qty")?.addEventListener("input", () => {
+    resetSubmitKey();
     scheduleEstimate();
   });
-  $("qty").addEventListener("input", (e) => { state.quantity = e.target.value; scheduleEstimate(); });
-  $("review-btn").addEventListener("click", openReview);
-  $("m-edit").addEventListener("click", () => $("review-modal").close());
-  $("m-confirm").addEventListener("click", confirmSubmit);
-  $("more-btn").addEventListener("click", () => loadDeposits(false));
-  $("review-modal").addEventListener("cancel", (e) => e.preventDefault()); // Esc must not close it
+  $("review-btn")?.addEventListener("click", openReviewModal);
+  $("m-edit")?.addEventListener("click", () => $("review-modal")?.close());
+  $("m-confirm")?.addEventListener("click", handleConfirmSubmit);
+  $("r-close")?.addEventListener("click", () => $("receipt-modal")?.close());
+  $("receipt-modal")?.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.close();
+  });
+  $("more-btn")?.addEventListener("click", () => loadDeposits(false));
+  $("review-modal")?.addEventListener("cancel", (e) => {
+    if (state.submitting) e.preventDefault();
+  });
 }
 
 function init() {
-  if (!requireRole("FARMER")) return;
-  mountFarmerShell("home"); // wireframes 04 and 05 keep Home active
+  const user = requireRole("FARMER");
+  if (!user) return;
+  mountFarmerShell("home");
+  setText("welcome", `Welcome back, ${user.name}`);
   bind();
-  renderEstimate();
-  Promise.allSettled([loadCrops(), loadDeposits(true)]);
+  loadCrops();
+  loadDeposits(true);
 }
 
 init();

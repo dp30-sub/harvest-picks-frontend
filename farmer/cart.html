@@ -18,56 +18,81 @@
 
     <main class="farmer-main">
       <!-- VIEW 1: the cart -->
-      <section id="cart-view">
+      <section id="cart-view" class="cart-shell">
         <a class="back-link" href="shop.html">← Shop</a>
         <div class="page-head cart-head">
           <div>
-            <h1>Cart</h1>
-            <p>Review your items before paying with points.</p>
+            <h1 class="title">Cart</h1>
+            <p class="text-muted">Select the items you want to place now.</p>
           </div>
-          <button id="clear-cart-btn" class="cart-clear-btn" type="button" hidden>Clear all</button>
+          <button id="clear-cart-btn" class="cart-clear-btn tap-pill" type="button" hidden>Clear all</button>
         </div>
 
         <div id="cart-notice" class="cart-notice" role="status" aria-live="polite"></div>
 
-        <div id="cart-empty" class="card cart-empty" hidden>
-          <p>Your cart is empty.</p>
-          <a class="btn btn--outline" href="shop.html">Browse the shop</a>
+        <div id="cart-empty" class="cart-empty enter-fade" hidden>
+          <div class="cart-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
+              <circle cx="9" cy="19.5" r="1.5"/>
+              <circle cx="17" cy="19.5" r="1.5"/>
+            </svg>
+          </div>
+          <h2 class="cart-empty__title">Your cart is empty</h2>
+          <p class="cart-empty__desc">Add grain, fruits, vegetables, or seeds from the shop.</p>
+          <a class="btn btn--primary cart-empty__cta tap-pill" href="shop.html">Shop now</a>
         </div>
 
-        <div id="cart-lines" class="cart-lines"></div>
+        <div class="cart-layout">
+          <div class="cart-items-col">
+            <div id="cart-select-bar" class="card cart-select-bar enter-fade" hidden>
+              <label class="cart-check">
+                <input id="select-all-cb" class="cart-check__input" type="checkbox">
+                <span class="cart-check__box" aria-hidden="true"></span>
+                <span class="cart-check__label">Select all</span>
+              </label>
+              <span id="cart-selected-count" class="cart-select-bar__count">0 of 0 selected</span>
+            </div>
 
-        <div id="cart-footer" hidden>
-          <div class="card cart-summary">
-            <h2 class="cart-summary__heading">Order summary</h2>
-            <dl class="cart-summary__grid">
-              <dt>Subtotal</dt>
-              <dd id="cart-subtotal">0 AP</dd>
-
-              <dt>Your balance</dt>
-              <dd id="cart-balance">—</dd>
-
-              <dt class="cart-summary__after-label">Balance after</dt>
-              <dd id="cart-after" class="cart-summary__after-val">—</dd>
-            </dl>
-            <p id="cart-balance-warn" class="alert alert--error" role="alert" hidden></p>
+            <div id="cart-lines" class="cart-lines"></div>
           </div>
-          <p class="cart-note">A pickup code is issued once you confirm. Final total is confirmed by the server.</p>
-          <button id="checkout-btn" class="btn btn--primary btn--block" type="button">Review order</button>
+
+          <div id="cart-footer" class="cart-aside enter-fade" hidden>
+            <div class="card cart-summary">
+              <h2 class="cart-summary__heading">Order summary</h2>
+              <dl class="cart-summary__grid">
+                <dt>Selected items</dt>
+                <dd id="cart-selected-summary">0 items</dd>
+
+                <dt>Subtotal</dt>
+                <dd id="cart-subtotal">0 AP</dd>
+
+                <dt>Your balance</dt>
+                <dd id="cart-balance">—</dd>
+
+                <dt class="cart-summary__after-label">Balance after</dt>
+                <dd id="cart-after" class="cart-summary__after-val">—</dd>
+              </dl>
+              <p id="cart-balance-warn" class="alert alert--error" role="alert" hidden></p>
+            </div>
+            <p class="cart-note">A pickup code is issued once you confirm. Final total is confirmed by the server.</p>
+            <button id="checkout-btn" class="btn btn--primary btn--block tap-pill" type="button">Review order</button>
+          </div>
         </div>
       </section>
 
       <!-- VIEW 2: confirmation, shown in memory after a successful order -->
-      <section id="done-view" hidden>
+      <section id="done-view" class="cart-shell cart-shell--done enter-fade" hidden>
         <div class="page-head">
-          <h1>Order placed</h1>
-          <p>Show this code at pickup.</p>
+          <h1 class="title">Order placed</h1>
+          <p class="text-muted">Show this code at pickup.</p>
         </div>
 
         <div class="card cart-code">
           <p class="cart-code__label">Your pickup code</p>
           <p id="done-code" class="cart-code__value"></p>
-          <button id="copy-btn" class="btn btn--outline" type="button">Copy code</button>
+          <button id="copy-btn" class="btn btn--outline tap-pill" type="button">Copy code</button>
           <p id="copy-msg" class="cart-code__msg" role="status" aria-live="polite"></p>
         </div>
 
@@ -79,8 +104,8 @@
         </dl>
 
         <div class="cart-done-actions">
-          <a class="btn btn--primary" href="orders.html">View my orders</a>
-          <a class="btn btn--outline" href="shop.html">Continue shopping</a>
+          <a class="btn btn--primary tap-pill" href="orders.html">View my orders</a>
+          <a class="btn btn--outline tap-pill" href="shop.html">Continue shopping</a>
         </div>
       </section>
     </main>
@@ -91,16 +116,18 @@
   <!-- Review modal: bottom sheet on mobile, centered modal on tablet & desktop -->
   <dialog id="review-modal" class="sheet" aria-labelledby="sheet-title">
     <h2 id="sheet-title" class="sheet__title">Review your order</h2>
-    <ul id="m-lines" class="sheet__lines"></ul>
-    <dl class="card sheet__summary">
-      <dt>Subtotal</dt><dd id="m-total" class="sheet__points">—</dd>
-      <dt>Your balance</dt><dd id="m-balance">—</dd>
-      <dt>Balance after</dt><dd id="m-after" class="sheet__points">—</dd>
-    </dl>
+    <div class="card sheet__summary">
+      <ul id="m-lines" class="sheet__lines"></ul>
+      <dl class="sheet__totals">
+        <dt>Subtotal</dt><dd id="m-total" class="sheet__points">—</dd>
+        <dt>Your balance</dt><dd id="m-balance">—</dd>
+        <dt class="sheet__after-label">Balance after</dt><dd id="m-after" class="sheet__points sheet__after-val">—</dd>
+      </dl>
+    </div>
     <p class="sheet__warning">You will get a pickup code once. Save it before you leave the page.</p>
     <p id="m-error" class="alert alert--error" role="alert" hidden></p>
-    <button id="m-confirm" class="btn btn--primary btn--block" type="button">Place order</button>
-    <button id="m-edit" class="btn btn--outline btn--block" type="button">Go back</button>
+    <button id="m-confirm" class="btn btn--primary btn--block tap-pill" type="button">Place order</button>
+    <button id="m-edit" class="btn btn--outline btn--block tap-pill" type="button">Go back</button>
   </dialog>
 
   <script type="module" src="js/cart-page.js"></script>

@@ -1,17 +1,19 @@
 /* tokens.css: values only. No selectors except :root. */
 :root {
   /* color */
-  --color-primary: #2d6a3e;
-  --color-primary-dark: #1b3a28;
-  --color-primary-pale: #e8f2e4;
-  --color-text: #1c2a21;
-  --color-muted: #68776c;
-  --color-border: #e1e7dd;
-  --color-bg: #f6f7f3;
+  --color-primary: #276749;
+  --color-primary-dark: #1c4a35;
+  --color-primary-pale: #e1f1e6;
+  --color-primary-mint: #c6f0d8;
+  --color-accent-amber: #f4c95d;
+  --color-text: #16241c;
+  --color-muted: #5b6b61;
+  --color-border: #d5e2d6;
+  --color-bg: #f2f8f3;
   --color-surface: #ffffff;
-  --color-warning-bg: #fbf1dc;
-  --color-warning-text: #b7791f;
-  --color-error: #b4463a;
+  --color-warning-bg: #fdf0d5;
+  --color-warning-text: #7a4e0a;
+  --color-error: #b23a3a;
   --color-error-bg: #fbeae7;
   --color-error-border: #efc5bf;
 
@@ -29,8 +31,8 @@
   /* sizes */
   --input-height: 45px;
   --button-height: 47px;
-  --radius-control: 11.5px;
-  --radius-card: 14px;
+  --radius-control: 12px;
+  --radius-card: 16px;
   --radius-pill: 999px;
   --border: 1px solid var(--color-border);
 

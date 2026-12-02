@@ -23,6 +23,10 @@ const form = document.getElementById("profile-form");
 const submitBtn = document.getElementById("submit");
 const formError = document.getElementById("form-error");
 const notice = document.getElementById("notice");
+const logoutModal = document.getElementById("logout-modal");
+const logoutCancelBtn = document.getElementById("logout-cancel");
+const logoutConfirmBtn = document.getElementById("logout-confirm");
+
 const fields = Object.fromEntries(
   KEYS.map((k) => [k, { input: document.getElementById(k), error: document.getElementById(`${k}-error`) }]),
 );
@@ -117,28 +121,27 @@ function fill(me) {
   for (const k of KEYS) fields[k].input.value = loaded[k];
 }
 
-function renderLoadingSkeletons() {
-  stateEl.innerHTML = `
-    <div class="skeleton" style="width:100%;height:148px;border-radius:14px;"></div>
-    <div class="skeleton" style="width:100%;height:68px;border-radius:14px;"></div>
-    <div class="skeleton" style="width:100%;height:68px;border-radius:14px;"></div>
-  `;
+function showContent() {
+  content.hidden = false;
+  content.classList.remove("enter-fade");
+  void content.offsetWidth;
+  content.classList.add("enter-fade");
 }
 
 async function load() {
-  renderLoadingSkeletons();
+  stateEl.textContent = "Loading…";
   content.hidden = true;
   try {
     fill(await getMe());
     stateEl.replaceChildren();
-    content.hidden = false;
+    showContent();
   } catch (err) {
     stateEl.replaceChildren();
     const msg = document.createElement("p");
     msg.textContent = err.message;
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = "btn btn--outline";
+    retry.className = "btn btn--outline tap-pill";
     retry.textContent = "Try again";
     retry.addEventListener("click", load);
     stateEl.replaceChildren(msg, retry);
@@ -201,10 +204,25 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-document.getElementById("logout").addEventListener("click", () => {
+function performLogout() {
   try { sessionStorage.removeItem("hp_cart"); } catch { /* storage blocked: ignore */ }
   clearSession();
   redirectToLogin("FARMER");
+}
+
+document.getElementById("logout").addEventListener("click", () => {
+  if (typeof logoutModal?.showModal === "function") {
+    logoutModal.showModal();
+    logoutCancelBtn?.focus();
+  } else {
+    performLogout();
+  }
+});
+
+logoutCancelBtn?.addEventListener("click", () => logoutModal?.close());
+logoutConfirmBtn?.addEventListener("click", performLogout);
+logoutModal?.addEventListener("click", (e) => {
+  if (e.target === logoutModal) logoutModal.close();
 });
 
 if (allowed) load();

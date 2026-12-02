@@ -89,19 +89,32 @@
             </div>
             <button id="refresh-items-btn" class="btn btn--outline btn--sm" type="button">Refresh stock</button>
           </div>
-
           <form id="add-item-form" class="inv-add-form" novalidate hidden>
             <div class="inv-add-grid">
               <div class="field">
-                <label for="item-name" class="label">Item name (up to 80 characters) *</label>
+                <label for="item-name" class="label">Item name *</label>
                 <input id="item-name" class="input" type="text" maxlength="80" placeholder="e.g., Organic fertilizer 25 kg" required>
               </div>
               <div class="field">
-                <label for="item-price" class="label">Price (AP, whole number ≥ 1) *</label>
+                <label for="item-image-preset" class="label">Product icon</label>
+                <select id="item-image-preset" class="input"></select>
+              </div>
+              <div class="field">
+                <label for="item-category" class="label">Category</label>
+                <select id="item-category" class="input">
+                  <option value="">Auto-detect</option>
+                  <option value="grains">Grains</option>
+                  <option value="vegetables">Vegetables</option>
+                  <option value="fruits">Fruits</option>
+                  <option value="seeds">Seeds</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="item-price" class="label">Price (AP) *</label>
                 <input id="item-price" class="input" type="number" min="1" step="1" placeholder="500" required>
               </div>
               <div class="field">
-                <label for="item-stock" class="label">Initial stock (whole number ≥ 0) *</label>
+                <label for="item-stock" class="label">Initial stock *</label>
                 <input id="item-stock" class="input" type="number" min="0" step="1" placeholder="20" required>
               </div>
               <div class="field inv-add-grid__desc">
@@ -125,7 +138,9 @@
             <table class="inv-table">
               <thead>
                 <tr>
+                  <th>Image</th>
                   <th>Item</th>
+                  <th>Category</th>
                   <th>Price</th>
                   <th>Stock</th>
                   <th>Visibility</th>

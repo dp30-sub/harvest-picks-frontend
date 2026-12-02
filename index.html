@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#276749" />
+    <title>Harvest Picks</title>
+    <link rel="icon" href="data:," />
+    <script type="module">
+      import { getToken, getUser, redirectHome, redirectToLogin } from "./shared/js/auth.js";
+
+      const user = getUser();
+      if (getToken() && user?.role) {
+        redirectHome(user.role);
+      } else {
+        redirectToLogin("FARMER");
+      }
+    </script>
+  </head>
+  <body></body>
+</html>

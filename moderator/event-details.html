@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Event details · Harvest Picks</title>
+  <title>Event Details · Harvest Picks</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../shared/css/tokens.css">
   <link rel="stylesheet" href="../shared/css/base.css">
@@ -12,120 +12,131 @@
   <link rel="stylesheet" href="css/approval.css">
   <link rel="stylesheet" href="css/event-details.css">
 </head>
-<body>
-  <div class="shell--moderator">
-    <aside id="sidebar" class="mod__side"></aside>
-    <div class="mod__body">
-      <header id="topbar" class="mod__top"></header>
+<body class="mod">
+  <aside id="sidebar" class="mod__side"></aside>
+  <div class="mod__content">
+    <header id="topbar" class="mod__top"></header>
 
-      <main class="moderator-main">
-        <div class="evd-top">
-          <a class="evd-back" href="events.html">← Back to events</a>
-          <h1 class="evd-title">Event details</h1>
-        </div>
+    <main class="mod__main">
+      <div class="evd-top">
+        <a class="evd-back" href="events.html">← Back to prediction events</a>
+        <h1 class="evd-title">Event details</h1>
+      </div>
 
-        <p id="page-state" class="muted" aria-live="polite"></p>
-        <button id="page-retry" class="btn btn--outline" type="button" hidden>Try again</button>
-        <div id="action-banner" class="banner" role="status" hidden></div>
+      <p id="page-state" class="muted" aria-live="polite"></p>
+      <div id="page-retry" class="evd-actions" hidden>
+        <button id="page-retry-btn" class="btn btn--outline btn--sm" type="button">Retry</button>
+      </div>
+      <div id="action-banner" class="banner" role="status" hidden></div>
 
-        <div id="event-detail-wrap" class="evd-stack" hidden>
-          <!-- Summary Card -->
-          <section class="card evd-card" aria-labelledby="ev-question">
-            <div class="evd-summary__head">
-              <h2 id="ev-question" class="evd-question"></h2>
-              <span id="ev-status-pill"></span>
+      <div id="event-detail-wrap" class="evd-stack" hidden>
+        <!-- Event summary & lifecycle actions -->
+        <section class="card evd-card" aria-labelledby="ev-question">
+          <div class="evd-summary__head">
+            <h2 id="ev-question" class="evd-question"></h2>
+            <span id="ev-status-pill" class="pill"></span>
+          </div>
+          <p id="ev-description" class="evd-desc muted"></p>
+          <p id="ev-meta" class="evd-meta muted"></p>
+          <p id="ev-pool-meta" class="evd-pool-meta"></p>
+          <p id="ev-cancel-reason" class="evd-cancel-note" hidden></p>
+
+          <div class="evd-actions">
+            <button id="close-btn" class="btn btn--outline" type="button" hidden>Close betting</button>
+            <button id="choose-btn" class="btn btn--outline" type="button" hidden>Choose winner</button>
+            <button id="resolve-btn" class="btn btn--primary" type="button" hidden>Resolve event</button>
+            <button id="cancel-toggle-btn" class="btn btn--ghost evd-danger-btn" type="button" hidden>Cancel event</button>
+          </div>
+          <p id="mgmt-note" class="evd-note muted"></p>
+
+          <form id="cancel-form" class="evd-cancel-box" hidden>
+            <label for="cancel-reason-input" class="label">Cancellation reason (3–200 characters)</label>
+            <textarea id="cancel-reason-input" class="input" rows="2" maxlength="200" placeholder="Explain why this event is being cancelled (refunds stakes per policy)"></textarea>
+            <p id="err-cancel-reason" class="field-error" role="alert" hidden></p>
+            <div class="evd-cancel-actions">
+              <button id="cancel-abort-btn" class="btn btn--ghost btn--sm" type="button">Keep open</button>
+              <button id="confirm-cancel-btn" class="btn btn--primary evd-danger-fill btn--sm" type="submit">Confirm cancellation</button>
             </div>
-            <p id="ev-description" class="muted evd-desc" hidden></p>
-            <p id="ev-meta" class="muted evd-meta"></p>
-            <p id="ev-pool-meta" class="evd-pool-meta"></p>
-            <p id="ev-cancel-reason" class="evd-cancel-note" hidden></p>
-          </section>
+          </form>
+        </section>
 
-          <!-- Option Pool Summary Card -->
-          <section id="pool-card" class="card evd-card" aria-labelledby="pool-heading">
-            <div class="evd-section-head">
-              <h2 id="pool-heading" class="evd-section-title">Option pool summary</h2>
-              <span id="pool-hint" class="muted evd-hint"></span>
+        <!-- Options & pool distribution -->
+        <section id="pool-card" class="card evd-card" aria-labelledby="evd-options-title">
+          <div class="evd-section-head">
+            <div>
+              <h2 id="evd-options-title" class="evd-section-title">Outcome options &amp; pool share</h2>
+              <p id="pool-hint" class="evd-hint muted"></p>
             </div>
-            <div id="options-pool" class="evd-options" role="radiogroup" aria-labelledby="pool-heading"></div>
-          </section>
+          </div>
+          <div id="options-pool" class="evd-options" role="radiogroup" aria-labelledby="evd-options-title"></div>
+        </section>
 
-          <!-- Settlement Summary Card (shown after resolve) -->
-          <section id="settlement-card" class="card evd-card" aria-labelledby="settlement-heading" hidden>
-            <h2 id="settlement-heading" class="evd-section-title">Settlement summary</h2>
-            <dl id="settlement-grid" class="evd-settlement__grid"></dl>
-            <p id="settlement-policy-note" class="evd-policy-note" hidden></p>
-          </section>
+        <!-- Settlement summary (shown when RESOLVED or available) -->
+        <section id="settlement-card" class="card evd-card" aria-labelledby="evd-settlement-title" hidden>
+          <h2 id="evd-settlement-title" class="evd-section-title">Settlement summary</h2>
+          <dl id="settlement-grid" class="evd-settlement__grid"></dl>
+          <p id="settlement-policy-note" class="evd-policy-note" hidden></p>
+        </section>
 
-          <!-- Event Management Card -->
-          <section id="management-card" class="card evd-card" aria-labelledby="mgmt-heading">
-            <h2 id="mgmt-heading" class="evd-section-title">Event management</h2>
-
-            <div id="mgmt-actions" class="evd-actions">
-              <button id="close-btn" class="btn btn--outline" type="button">Close event</button>
-              <button id="choose-btn" class="btn btn--outline" type="button">Choose winning option</button>
-              <button id="resolve-btn" class="btn btn--primary" type="button" disabled>Resolve event</button>
-              <button id="cancel-toggle-btn" class="btn btn--ghost evd-danger-btn" type="button">Cancel event</button>
-            </div>
-
-            <p id="mgmt-note" class="muted evd-note">
-              Note: once resolved, points are distributed to winners and this can't be undone.
-            </p>
-
-            <!-- Inline Cancel Form (3–200 chars required) -->
-            <form id="cancel-form" class="evd-cancel-box" novalidate hidden>
-              <div class="field">
-                <label for="cancel-reason-input" class="label">Cancellation reason (3–200 characters) *</label>
-                <textarea id="cancel-reason-input" class="input" rows="2" maxlength="200" placeholder="Explain why this event is being cancelled (refunds all bets)" required></textarea>
-                <p id="err-cancel-reason" class="field-error" role="alert" hidden></p>
-              </div>
-              <div class="evd-cancel-actions">
-                <button id="cancel-abort-btn" class="btn btn--ghost btn--sm" type="button">Keep event</button>
-                <button id="cancel-submit-btn" class="btn btn--primary evd-danger-fill btn--sm" type="submit">Confirm cancellation</button>
-              </div>
-            </form>
-          </section>
-
-          <!-- Moderator-Only All Bets Audit Table -->
-          <section class="card evd-card" aria-labelledby="bets-heading">
-            <div class="evd-section-head">
-              <div>
-                <h2 id="bets-heading" class="evd-section-title">All bets (moderator audit)</h2>
-                <p class="muted evd-hint">Includes internal backing points (never shown to farmers).</p>
-              </div>
-              <select id="bets-status-filter" class="input evd-filter" aria-label="Filter event bets">
-                <option value="ALL" selected>All bets</option>
-                <option value="ACTIVE">Active</option>
-                <option value="WON">Won</option>
-                <option value="LOST">Lost</option>
-                <option value="REFUNDED">Refunded</option>
-              </select>
-            </div>
-
-            <p id="bets-state" class="muted" aria-live="polite"></p>
-            <div id="bets-table-wrap" class="evd-table-wrap" hidden>
-              <table class="evd-table">
-                <thead>
-                  <tr>
-                    <th>Farmer ID</th>
-                    <th>Outcome</th>
-                    <th>Stake</th>
-                    <th>Locked odds</th>
-                    <th>Backing points</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="bets-tbody"></tbody>
-              </table>
-            </div>
-            <div id="bets-more-wrap" class="evd-more" hidden>
-              <button id="bets-more-btn" class="btn btn--outline btn--sm" type="button">Load more bets</button>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
+        <!-- Predictions / stakes ledger -->
+        <section class="card evd-card" aria-labelledby="evd-predictions-title">
+          <div class="evd-section-head">
+            <h2 id="evd-predictions-title" class="evd-section-title">Farmer predictions</h2>
+            <label class="sr-only" for="bets-status-filter">Filter predictions</label>
+            <select id="bets-status-filter" class="input evd-filter">
+              <option value="ALL">All predictions</option>
+              <option value="WON">Won</option>
+              <option value="LOST">Lost</option>
+              <option value="REFUNDED">Refunded</option>
+              <option value="PENDING">Pending</option>
+            </select>
+          </div>
+          <p id="bets-state" class="muted" aria-live="polite"></p>
+          <div id="bets-table-wrap" class="evd-table-wrap" hidden>
+            <table class="evd-table">
+              <thead>
+                <tr>
+                  <th>Farmer</th>
+                  <th>Option</th>
+                  <th>Stake</th>
+                  <th>Multiplier</th>
+                  <th>Backing</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="bets-tbody"></tbody>
+            </table>
+          </div>
+          <div id="bets-more-wrap" class="evd-more" hidden>
+            <button id="bets-more-btn" class="btn btn--outline btn--sm" type="button">Load more predictions</button>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
+
+  <!-- Confirmation modal for Close betting / Resolve event / Cancel event -->
+  <dialog id="confirm-modal" class="evd-modal" aria-labelledby="confirm-modal-title">
+    <div class="evd-modal__box">
+      <h2 id="confirm-modal-title" class="evd-modal__title">Confirm action</h2>
+      <dl class="evd-modal__summary">
+        <div class="evd-modal__row">
+          <dt>Event</dt>
+          <dd id="confirm-modal-event">—</dd>
+        </div>
+        <div id="confirm-modal-detail-row" class="evd-modal__row" hidden>
+          <dt id="confirm-modal-detail-label">Details</dt>
+          <dd id="confirm-modal-detail">—</dd>
+        </div>
+      </dl>
+      <p id="confirm-modal-warning" class="evd-modal__warning muted"></p>
+      <div class="evd-modal__actions">
+        <button id="confirm-modal-cancel" class="btn btn--ghost" type="button">Go back</button>
+        <button id="confirm-modal-proceed" class="btn btn--primary" type="button">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="js/event-details.js"></script>
 </body>
 </html>

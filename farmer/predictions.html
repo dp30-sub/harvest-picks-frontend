@@ -24,19 +24,55 @@
           <p class="text-muted">Predictions you have placed with AgriPoints.</p>
         </div>
 
-        <section class="section" aria-labelledby="list-label">
-          <h2 class="label" id="list-label">Predictions</h2>
-          <div id="bet-list" class="stack"></div>
-          <p id="list-state" class="text-muted" aria-live="polite"></p>
-          <p id="empty-state" class="text-muted" hidden>
-            No predictions yet. <a href="events.html">Browse events</a>
-          </p>
-          <button id="retry-btn" class="btn btn--outline" type="button" hidden>Try again</button>
+        <section class="section enter-fade" aria-labelledby="list-label">
+          <h2 class="label sr-only" id="list-label">Predictions</h2>
+          <div id="prediction-list" class="stack"></div>
+          <p id="list-state" class="text-muted predictions-state" aria-live="polite"></p>
+
+          <div id="empty-state" class="predictions-empty" hidden>
+            <div class="predictions-empty__badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                <polyline points="16 7 22 7 22 13" />
+              </svg>
+            </div>
+            <h3 class="predictions-empty__title">No predictions yet</h3>
+            <p class="predictions-empty__sub">Stake your AgriPoints on open crop and price events to win more rewards.</p>
+            <a class="btn btn--primary predictions-empty__btn tap-pill" href="events.html">Browse events</a>
+          </div>
+
+          <button id="retry-btn" class="btn btn--outline tap-pill" type="button" hidden>Try again</button>
           <div class="load-more" id="more-wrap" hidden>
-            <button id="more-btn" class="btn btn--outline" type="button">Load more</button>
+            <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>
           </div>
         </section>
       </main>
+
+      <dialog id="ticket-modal" class="sheet" aria-labelledby="ticket-title">
+        <div class="sheet__view">
+          <div class="tk-sheet-head">
+            <h2 id="ticket-title" class="sheet__title">Prediction ticket</h2>
+            <button id="ticket-x" class="tk-close-x tap-pill" type="button" aria-label="Close receipt">✕</button>
+          </div>
+
+          <div id="ticket-outcome" class="alert" role="status" hidden></div>
+
+          <div class="tk">
+            <span class="tk__label">Ticket no.</span>
+            <strong id="tk-no" class="tk__code"></strong>
+          </div>
+
+          <dl class="card sheet__summary">
+            <dt>Events</dt><dd id="tk-event"></dd>
+            <dt>Your pick</dt><dd id="tk-pick"></dd>
+            <dt>Stake</dt><dd id="tk-stake"></dd>
+            <dt id="tk-payout-label">Potential payout</dt><dd id="tk-payout" class="sheet__points"></dd>
+            <dt>Date</dt><dd id="tk-date"></dd>
+          </dl>
+
+          <button id="ticket-close" class="btn btn--primary btn--block tap-pill" type="button">Close</button>
+        </div>
+      </dialog>
 
       <nav id="tabbar" class="tabbar" aria-label="Main"></nav>
     </div>

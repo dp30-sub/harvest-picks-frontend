@@ -1,9 +1,84 @@
-/* Reuses .status-card from farmer.css; only order-specific rules live here. */
-.status-card__title {
-  overflow-wrap: anywhere; /* long item lists wrap instead of overflowing 390px */
+/* Reuses .status-card from farmer.css; order-specific rules live here. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
-#empty-state a {
-  color: var(--color-primary); /* CHECK: use the primary token name from tokens.css */
-  font-weight: 700;
-  text-decoration: underline;
+
+.status-card__title {
+  overflow-wrap: anywhere;
+}
+
+.orders-head h1,
+.orders-head p {
+  margin: 0;
+}
+
+.orders-head h1 {
+  color: var(--color-primary);
+}
+
+#list-state {
+  margin: 0;
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+#list-state:empty {
+  display: none;
+}
+
+/* Raised centered empty state directly beneath the page header */
+.orders-empty {
+  margin: var(--space-3) auto var(--space-5);
+  padding: var(--space-4);
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.orders-empty[hidden] {
+  display: none;
+}
+
+.orders-empty__badge {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+}
+
+.orders-empty__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: var(--weight-title);
+  color: var(--color-text);
+}
+
+.orders-empty__sub {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-small);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.orders-empty__btn {
+  min-width: 210px;
+}
+
+#retry-btn {
+  align-self: center;
 }

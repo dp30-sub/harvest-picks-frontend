@@ -2,7 +2,7 @@
 const DEFAULTS = {
   API_BASE_URL: "http://localhost:3000",
   USE_MOCKS: true,
-  AI_BRIEF_MOCK: false,
+  AI_BRIEF_MOCK: true,
 };
 
 let local = {};

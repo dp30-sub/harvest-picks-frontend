@@ -38,6 +38,27 @@
         </section>
       </main>
 
+      <dialog id="receipt-modal" class="sheet" aria-labelledby="receipt-title">
+        <div class="sheet__view">
+          <div class="tk-sheet-head">
+            <h2 id="receipt-title" class="sheet__title">Receipt</h2>
+            <button id="receipt-x" class="tk-close-x" type="button" aria-label="Close receipt">✕</button>
+          </div>
+
+          <p id="rc-amount" class="rc-amount"></p>
+
+          <dl class="card sheet__summary">
+            <dt>Account</dt><dd id="rc-account"></dd>
+            <dt>Reference</dt><dd id="rc-ref"></dd>
+            <dt>Type</dt><dd id="rc-type"></dd>
+            <dt>Date</dt><dd id="rc-date"></dd>
+            <dt>Balance after</dt><dd id="rc-after" class="sheet__points"></dd>
+          </dl>
+
+          <button id="receipt-done" class="btn btn--primary btn--block" type="button">Done</button>
+        </div>
+      </dialog>
+
       <nav id="tabbar" class="tabbar"></nav>
     </div>
   </body>
