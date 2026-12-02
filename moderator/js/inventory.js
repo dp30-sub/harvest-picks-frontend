@@ -11,6 +11,10 @@ import {
   loadImageMap,
   saveImageMap,
   resolveItemImage,
+  stripItemMeta,
+  extractIconAsset,
+  extractIconSlug,
+  encodeItemDescription,
 } from "../../shared/js/item-media.js";
 
 const $ = (id) => document.getElementById(id);
@@ -79,7 +83,10 @@ function saveRemovedItemIds(idSet) {
 }
 
 function inferCategoryKey(item) {
-  const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`;
+  const iconSlug = extractIconSlug(item?.description);
+  if (iconSlug && VALID_CATEGORY_KEYS.has(iconSlug)) return iconSlug;
+
+  const haystack = `${item?.name ?? ""} ${stripItemMeta(item?.description)}`;
   const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
   return hit ? hit.key : "";
 }
@@ -389,7 +396,7 @@ function renderItems() {
     const tr = document.createElement("tr");
     const catKey = getItemCategoryKey(it, state.categoryMap);
 
-    // Image preview + preset selector (client-side localStorage map)
+    // Image preview + preset selector (synced to backend via description tag)
     const imgTd = document.createElement("td");
     const thumbWrap = document.createElement("div");
     thumbWrap.className = "inv-item-media";
@@ -411,31 +418,60 @@ function renderItems() {
       opt.textContent = p.label;
       imgSelect.append(opt);
     }
-    const savedImg = state.imageMap[it.id] || "";
+    const syncedAsset = extractIconAsset(it.description);
+    const savedImg = syncedAsset || state.imageMap[it.id] || "";
     imgSelect.value = SHOP_IMAGE_PRESETS.some((p) => p.key === savedImg) ? savedImg : "";
-    imgSelect.addEventListener("change", () => {
-      if (imgSelect.value) {
-        state.imageMap[it.id] = imgSelect.value;
+
+    imgSelect.addEventListener("change", async () => {
+      const chosen = imgSelect.value;
+      const previousDesc = it.description ?? "";
+      const nextDesc = encodeItemDescription(stripItemMeta(previousDesc), chosen);
+
+      if (nextDesc.length > 500) {
+        setBanner("error", "Description is too long to save icon metadata.");
+        imgSelect.value = SHOP_IMAGE_PRESETS.some((p) => p.key === savedImg) ? savedImg : "";
+        return;
+      }
+
+      if (chosen) {
+        state.imageMap[it.id] = chosen;
       } else {
         delete state.imageMap[it.id];
       }
       saveImageMap(state.imageMap);
+
+      it.description = nextDesc;
       thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
+
+      imgSelect.disabled = true;
+      setBanner(null, "");
+      try {
+        // PATCH accepts only name, description, isVisible
+        await updateItem(it.id, { description: nextDesc });
+        setBanner("success", `Updated icon for "${it.name}".`);
+      } catch (err) {
+        it.description = previousDesc;
+        thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
+        setBanner("error", err?.message || `Could not sync icon for "${it.name}".`);
+      } finally {
+        imgSelect.disabled = false;
+      }
     });
 
     thumbWrap.append(thumb, imgSelect);
     imgTd.append(thumbWrap);
 
-    // Name + description
+    // Name + description (strip internal [icon:...] tag before rendering)
     const nameTd = document.createElement("td");
     const nameSpan = document.createElement("span");
     nameSpan.className = "inv-item-name";
     nameSpan.textContent = it.name;
     nameTd.append(nameSpan);
-    if (it.description) {
+    const cleanDesc = stripItemMeta(it.description);
+    if (cleanDesc) {
       const descSpan = document.createElement("span");
       descSpan.className = "muted inv-item-desc";
-      descSpan.textContent = it.description;
+      descSpan.textContent = cleanDesc;
       nameTd.append(descSpan);
     }
 
@@ -465,7 +501,7 @@ function renderItems() {
         delete state.categoryMap[it.id];
       }
       saveCategoryMap(state.categoryMap);
-      if (!state.imageMap[it.id]) {
+      if (!extractIconAsset(it.description) && !state.imageMap[it.id]) {
         thumb.src = resolveItemImage(it, getItemCategoryKey(it, state.categoryMap), state.imageMap);
       }
     });
@@ -624,7 +660,8 @@ async function handleAddItemSubmit(e) {
   const name = $("item-name").value.trim();
   const selectedCategory = $("item-category")?.value || "";
   const presetImage = $("item-image-preset")?.value || "";
-  const description = $("item-desc").value.trim();
+  const rawDescription = $("item-desc").value.trim();
+  const encodedDescription = encodeItemDescription(rawDescription, presetImage);
   const priceRaw = $("item-price").value.trim();
   const stockRaw = $("item-stock").value.trim();
   const pricePoints = Number(priceRaw);
@@ -633,7 +670,7 @@ async function handleAddItemSubmit(e) {
 
   if (!name) return showError("Item name is required.");
   if (name.length > 80) return showError("Item name must be 80 characters or fewer.");
-  if (description.length > 500) return showError("Description must be 500 characters or fewer.");
+  if (encodedDescription.length > 500) return showError("Description must be 500 characters or fewer.");
   if (!/^\d+$/.test(priceRaw) || !Number.isInteger(pricePoints) || pricePoints < 1) {
     return showError("Price must be a whole number of at least 1 AP.");
   }
@@ -648,7 +685,13 @@ async function handleAddItemSubmit(e) {
 
   try {
     // Strictly send only contract-allowed fields to POST /api/products/items
-    const res = await createItem({ name, description, pricePoints, stockQuantity, isVisible });
+    const res = await createItem({
+      name,
+      description: encodedDescription,
+      pricePoints,
+      stockQuantity,
+      isVisible,
+    });
     const created = res?.item ?? res;
     if (created?.id) {
       if (state.removedIds.has(created.id)) {

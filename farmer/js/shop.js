@@ -1,7 +1,13 @@
 import { requireRole } from "../../shared/js/auth.js";
 import { mountFarmerShell } from "../../shared/js/ui/farmer-shell.js";
 import { formatPoints } from "../../shared/js/format.js";
-import { resolveItemImage, FALLBACK_ASSET, IMAGE_STORAGE_KEY } from "../../shared/js/item-media.js";
+import {
+  resolveItemImage,
+  FALLBACK_ASSET,
+  IMAGE_STORAGE_KEY,
+  stripItemMeta,
+  extractIconSlug,
+} from "../../shared/js/item-media.js";
 import { listItems } from "../../api/products.api.js";
 import { addToCart, setQuantity, removeLine, quantityOf, cartCount } from "./cart.js";
 
@@ -42,13 +48,16 @@ function loadCategoryMap() {
   }
 }
 
+const VALID_CATEGORY_KEYS = new Set(CATEGORIES.map((c) => c.key));
+
 function inferCategoryKey(item) {
-  const haystack = `${item?.name ?? ""} ${item?.description ?? ""}`;
+  const iconSlug = extractIconSlug(item?.description);
+  if (iconSlug && VALID_CATEGORY_KEYS.has(iconSlug)) return iconSlug;
+
+  const haystack = `${item?.name ?? ""} ${stripItemMeta(item?.description)}`;
   const hit = CATEGORIES.find((c) => c.pattern.test(haystack));
   return hit ? hit.key : "";
 }
-
-const VALID_CATEGORY_KEYS = new Set(CATEGORIES.map((c) => c.key));
 
 function resolveCategoryKey(item, map) {
   const saved = item?.id ? map[item.id] : "";
@@ -147,8 +156,18 @@ function initialFor(name) {
   return ch || "•";
 }
 
+function categoryOf(item) {
+  return resolveCategoryKey(item, state.categoryMap);
+}
+
+function categoryLabelOf(item) {
+  const key = categoryOf(item);
+  return CATEGORIES.find((c) => c.key === key)?.label || "Other";
+}
+
 function applyItemMedia(container, img, item, photoClass, initialClass) {
-  const src = resolveItemImage(item);
+  const catKey = categoryOf(item);
+  const src = resolveItemImage(item, catKey === "other" ? "" : catKey);
   const isUploadedPhoto = typeof src === "string" && src.startsWith("data:");
   container.classList.toggle(photoClass, isUploadedPhoto);
 
@@ -163,15 +182,6 @@ function applyItemMedia(container, img, item, photoClass, initialClass) {
     }
   };
   if (!img.parentElement) container.replaceChildren(img);
-}
-
-function categoryOf(item) {
-  return resolveCategoryKey(item, state.categoryMap);
-}
-
-function categoryLabelOf(item) {
-  const key = categoryOf(item);
-  return CATEGORIES.find((c) => c.key === key)?.label || "Other";
 }
 
 function getFilterTabs(items) {
@@ -201,7 +211,7 @@ function matchesSearch(item, query) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const name = String(item.name ?? "").toLowerCase();
-  const desc = String(item.description ?? "").toLowerCase();
+  const desc = stripItemMeta(item.description).toLowerCase();
   const cat = categoryLabelOf(item).toLowerCase();
   return name.includes(q) || desc.includes(q) || cat.includes(q);
 }
@@ -312,7 +322,8 @@ function renderCard(item, index) {
   card.append(badge);
 
   card.append(el("h2", "shop-card__name", item.name));
-  if (item.description) card.append(el("p", "shop-card__desc", item.description));
+  const cleanDesc = stripItemMeta(item.description);
+  if (cleanDesc) card.append(el("p", "shop-card__desc", cleanDesc));
 
   const foot = el("div", "shop-card__foot");
 
@@ -347,9 +358,10 @@ function renderModal() {
   }
   if (els.modalName) els.modalName.textContent = item.name;
 
+  const cleanDesc = stripItemMeta(item.description);
   if (els.modalDesc) {
-    if (item.description) {
-      els.modalDesc.textContent = item.description;
+    if (cleanDesc) {
+      els.modalDesc.textContent = cleanDesc;
       els.modalDesc.hidden = false;
     } else {
       els.modalDesc.textContent = "";
