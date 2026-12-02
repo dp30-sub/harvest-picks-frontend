@@ -25,12 +25,22 @@
         </div>
 
         <section class="section enter-fade" aria-labelledby="list-label">
-          <h2 class="label" id="list-label">Predictions</h2>
+          <h2 class="label sr-only" id="list-label">Predictions</h2>
           <div id="prediction-list" class="stack"></div>
           <p id="list-state" class="text-muted predictions-state" aria-live="polite"></p>
-          <p id="empty-state" class="text-muted predictions-state enter-fade" hidden>
-            No predictions yet. <a href="events.html">Browse events</a>
-          </p>
+
+          <div id="empty-state" class="predictions-empty" hidden>
+            <div class="predictions-empty__badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                <polyline points="16 7 22 7 22 13" />
+              </svg>
+            </div>
+            <h3 class="predictions-empty__title">No predictions yet</h3>
+            <p class="predictions-empty__sub">Stake your AgriPoints on open crop and price events to win more rewards.</p>
+            <a class="btn btn--primary predictions-empty__btn tap-pill" href="events.html">Browse events</a>
+          </div>
+
           <button id="retry-btn" class="btn btn--outline tap-pill" type="button" hidden>Try again</button>
           <div class="load-more" id="more-wrap" hidden>
             <button id="more-btn" class="btn btn--outline tap-pill" type="button">Load more</button>

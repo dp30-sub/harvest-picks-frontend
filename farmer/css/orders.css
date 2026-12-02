@@ -21,7 +21,7 @@
 }
 
 .orders-head h1 {
-  color: var(--color-text);
+  color: var(--color-primary);
 }
 
 #list-state {

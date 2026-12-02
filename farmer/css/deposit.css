@@ -169,3 +169,12 @@ dialog[open].sheet {
   color: var(--color-primary-dark);
   font-weight: var(--weight-label);
 }
+
+.deposit-head h1,
+.deposit-head p {
+  margin: 0;
+}
+
+.deposit-head h1 {
+  color: var(--color-primary);
+}

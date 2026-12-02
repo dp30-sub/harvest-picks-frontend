@@ -23,6 +23,10 @@
   margin: 0;
 }
 
+.cart-head h1 {
+  color: var(--color-primary);
+}
+
 .cart-layout {
   display: flex;
   flex-direction: column;
