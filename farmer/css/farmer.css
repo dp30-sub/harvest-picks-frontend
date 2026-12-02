@@ -661,9 +661,11 @@ html:has(body.landing-page) {
   text-align: center;
 }
 
-/* Mobile: hide header Log in button; Floating Back-to-top FAB on mobile & desktop */
+/* Keep header Log in pill visible on mobile, tablet, and desktop */
 .lp-nav__actions {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .lp-fab {
@@ -799,12 +801,6 @@ html:has(body.landing-page) {
 @media (min-width: 768px) {
   .landing-page {
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .lp-nav__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
   }
 
   .lp-carousel-nav {

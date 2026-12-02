@@ -20,6 +20,10 @@ if (getUser()?.role === "FARMER") redirectHome("FARMER");
 
 function openLoginSheet() {
   if (!sheet) return;
+  const tabLogin = document.getElementById("tab-login");
+  if (tabLogin && tabLogin.getAttribute("aria-selected") !== "true") {
+    tabLogin.click();
+  }
   if (!sheet.open) sheet.showModal();
   setTimeout(() => fields.name.input.focus(), 60);
 }
