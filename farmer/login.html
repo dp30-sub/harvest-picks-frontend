@@ -434,8 +434,11 @@
 
               <div class="field">
                 <label class="field__label" for="reg-confirm">Confirm password</label>
-                <input class="field__input" id="reg-confirm" name="confirmPassword" type="password"
-                       autocomplete="new-password" aria-describedby="reg-confirm-error" />
+                <div class="lp-pass-wrap">
+                  <input class="field__input" id="reg-confirm" name="confirmPassword" type="password"
+                         autocomplete="new-password" aria-describedby="reg-confirm-error" />
+                  <button type="button" class="lp-pass-toggle" id="toggle-reg-confirm" aria-label="Show confirm password">Show</button>
+                </div>
                 <p class="field__error" id="reg-confirm-error" hidden></p>
               </div>
 
@@ -528,9 +531,40 @@
       const regError = document.getElementById("reg-error");
       const regSubmit = document.getElementById("reg-submit");
       const toggleRegPw = document.getElementById("toggle-reg-pw");
+      const toggleRegConfirm = document.getElementById("toggle-reg-confirm");
+
+      function bindPasswordToggle(input, btn, showLabel, hideLabel) {
+        if (!input || !btn) return;
+        btn.addEventListener("click", () => {
+          const showing = input.type === "text";
+          input.type = showing ? "password" : "text";
+          btn.textContent = showing ? "Show" : "Hide";
+          btn.setAttribute("aria-label", showing ? showLabel : hideLabel);
+        });
+      }
+
+      bindPasswordToggle(regPass, toggleRegPw, "Show password", "Hide password");
+      bindPasswordToggle(regConfirm, toggleRegConfirm, "Show confirm password", "Hide confirm password");
+
+      function resetPasswordFields() {
+        const loginPass = document.getElementById("password");
+        const toggleLoginPw = document.getElementById("toggle-pw");
+        [
+          [loginPass, toggleLoginPw, "Show password"],
+          [regPass, toggleRegPw, "Show password"],
+          [regConfirm, toggleRegConfirm, "Show confirm password"],
+        ].forEach(([inp, btn, label]) => {
+          if (inp) inp.type = "password";
+          if (btn) {
+            btn.textContent = "Show";
+            btn.setAttribute("aria-label", label);
+          }
+        });
+      }
 
       function setAuthMode(mode, focusInput) {
         const isRegister = mode === "register";
+        resetPasswordFields();
 
         tabLogin?.classList.toggle("lp-tabs__btn--active", !isRegister);
         tabRegister?.classList.toggle("lp-tabs__btn--active", isRegister);
@@ -576,14 +610,6 @@
           }
           requestAnimationFrame(() => regName?.focus());
         });
-      });
-
-      toggleRegPw?.addEventListener("click", () => {
-        if (!regPass) return;
-        const showing = regPass.type === "text";
-        regPass.type = showing ? "password" : "text";
-        toggleRegPw.textContent = showing ? "Show" : "Hide";
-        toggleRegPw.setAttribute("aria-label", showing ? "Show password" : "Hide password");
       });
 
       function showFieldError(input, errEl, msg) {

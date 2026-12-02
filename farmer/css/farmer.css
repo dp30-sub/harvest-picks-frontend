@@ -785,6 +785,12 @@ html:has(body.landing-page) {
   padding-right: 68px;
 }
 
+/* Suppress native browser password-reveal eye icon so .lp-pass-toggle is the only control */
+.lp-pass-wrap input[type="password"]::-ms-reveal,
+.lp-pass-wrap input[type="password"]::-ms-clear {
+  display: none;
+}
+
 .lp-pass-toggle {
   position: absolute;
   right: 4px;
