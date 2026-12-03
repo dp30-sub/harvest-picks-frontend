@@ -2,6 +2,8 @@ import { config } from "../shared/js/config.js";
 import * as mock from "./mocks/ai-brief.mock.js";
 
 const STORAGE_KEY = "harvest_picks_ai_briefs";
+const HIGH_DEMAND_MSG =
+  "AI market brief is experiencing high demand right now. Please try it again later.";
 const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const WIKI_URL = "https://en.wikipedia.org/w/api.php";
 const WIKI_TL_URL = "https://tl.wikipedia.org/w/api.php";
@@ -684,13 +686,9 @@ export async function generateBrief(eventId, question) {
     saveBrief(eventId, result);
     return result;
   } catch (err) {
-    if (isForcedFail()) {
-      throw new Error("We couldn't generate the brief. You can still place a prediction.");
-    }
-
-    console.warn("[ai-brief] AI API connection failed, falling back to mock brief:", err);
-    // Do NOT cache the mock: otherwise it would be served as a "real" brief forever.
-    const fallback = await mock.generateBrief(eventId, question);
-    return { ...fallback, isFallback: true };
+    console.warn("[ai-brief] AI brief generation failed:", err);
+    const failErr = new Error(HIGH_DEMAND_MSG);
+    failErr.status = err?.status ?? 0;
+    throw failErr;
   }
 }

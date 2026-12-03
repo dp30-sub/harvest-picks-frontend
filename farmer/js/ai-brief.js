@@ -1,6 +1,8 @@
 import { getBrief, generateBrief } from "../../client-api/ai-brief.api.js";
 
 const COOLDOWN_MS = 30 * 60 * 1000;
+const HIGH_DEMAND_MSG =
+  "AI market brief is experiencing high demand right now. Please try it again later.";
 
 const RISK_META = {
   "very-low": {
@@ -197,21 +199,31 @@ export async function mountAiBrief(eventId, question) {
       clearTimeout(cooldownTimer);
       statusPill.textContent = "Unavailable";
       statusPill.className = "pill ai-brief__pill ai-brief__pill--error";
+      btn.className = "btn btn--outline ai-brief__btn tap-pill";
+      const message = data?.message || HIGH_DEMAND_MSG;
+
       if (currentBrief) {
         renderGenerated(currentBrief);
-        status.textContent = data?.message || "Couldn't refresh. Showing previous brief.";
+        status.textContent = `${message} Showing your previous brief.`;
+        const ts = currentBrief.generatedAt ? new Date(currentBrief.generatedAt).getTime() : NaN;
+        if (Number.isFinite(ts) && COOLDOWN_MS - (Date.now() - ts) > 0) {
+          syncCooldown(currentBrief.generatedAt);
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Try again";
+        }
       } else {
         status.textContent = "";
         const err = el("div", "errbox");
         err.append(
-          el("p", "errbox__title", "Couldn't reach the server"),
-          el("p", "errbox__sub", data?.message || "Your request didn't go through.")
+          el("p", "errbox__title", "High demand right now"),
+          el("p", "errbox__sub", message)
         );
         body.replaceChildren(err);
         triggerEnterFade(body);
+        btn.disabled = false;
+        btn.textContent = "Try again";
       }
-      btn.className = "btn btn--outline ai-brief__btn tap-pill";
-      btn.textContent = "Try again";
     } else {
       currentBrief = data;
       statusPill.textContent = "Generated";
