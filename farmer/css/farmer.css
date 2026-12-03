@@ -549,6 +549,15 @@ html:has(body.landing-page) {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 150ms ease, opacity 120ms ease;
+}
+
+.lp-faq summary:active {
+  color: var(--color-primary);
+  opacity: 0.8;
 }
 
 .lp-faq summary::-webkit-details-marker {
