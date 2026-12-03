@@ -128,7 +128,16 @@
         <div class="qty-row">
           <div class="stepper" role="group" aria-label="Quantity">
             <button id="qty-dec" class="stepper__btn tap-pill" type="button" aria-label="Decrease quantity">−</button>
-            <span id="qty-value" class="stepper__qty" aria-live="polite">1</span>
+            <input
+              id="qty-value"
+              class="stepper__qty stepper__input"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              value="1"
+              aria-label="Quantity"
+            >
             <button id="qty-inc" class="stepper__btn tap-pill" type="button" aria-label="Increase quantity">+</button>
           </div>
           <span id="qty-total" class="qty-total"></span>

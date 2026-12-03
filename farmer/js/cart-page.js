@@ -23,6 +23,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const ORDER_LABEL = { PENDING_DELIVERY: "For delivery", DELIVERED: "Delivered" };
+const MAX_QTY = 1000000;
 
 const state = {
   stock: new Map(),
@@ -141,6 +142,14 @@ function problemOf(line) {
   return "";
 }
 
+function maxQtyForLine(id) {
+  const item = state.stock.get(id);
+  if (item && Number(item.stockQuantity) > 0) {
+    return Math.min(Number(item.stockQuantity), MAX_QTY);
+  }
+  return MAX_QTY;
+}
+
 // 3. RENDER (item names come from the server: textContent only)
 function textEl(tag, className, text) {
   const el = document.createElement(tag);
@@ -159,6 +168,22 @@ function actionBtn(className, action, id, label, text, disabled = false) {
   b.textContent = text;
   b.disabled = disabled;
   return b;
+}
+
+function qtyInputEl(line, maxAllowed, disabled = false) {
+  const input = document.createElement("input");
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.className = "stepper__qty stepper__input";
+  input.min = "1";
+  input.max = String(maxAllowed);
+  input.step = "1";
+  input.value = String(line.quantity);
+  input.dataset.action = "qty-input";
+  input.dataset.id = line.itemId;
+  input.setAttribute("aria-label", `Quantity for ${line.name}`);
+  input.disabled = disabled;
+  return input;
 }
 
 function initialFor(name) {
@@ -195,6 +220,7 @@ function buildLineThumb(line, stockItem) {
 function lineCard(line, index, animate = false) {
   const item = state.stock.get(line.itemId);
   const problem = problemOf(line);
+  const maxAllowed = maxQtyForLine(line.itemId);
   const atMax = item ? line.quantity >= Number(item.stockQuantity) : false;
   const isSelected = Boolean(line.selected) && !problem;
 
@@ -252,7 +278,7 @@ function lineCard(line, index, animate = false) {
   stepper.className = "stepper";
   stepper.append(
     actionBtn("stepper__btn tap-pill", "dec", line.itemId, `Decrease ${line.name}`, "−", Boolean(problem)),
-    textEl("span", "stepper__qty", String(line.quantity)),
+    qtyInputEl(line, maxAllowed, Boolean(problem)),
     actionBtn("stepper__btn tap-pill", "inc", line.itemId, `Increase ${line.name}`, "+", Boolean(problem) || atMax),
   );
 
@@ -286,22 +312,7 @@ function syncSelectAll(lines) {
   }
 }
 
-function render({ animate = false } = {}) {
-  const shouldAnimate = animate || !state.initialPainted;
-  state.initialPainted = true;
-
-  const lines = getCart();
-  const hasLines = lines.length > 0;
-  $("cart-empty").hidden = hasLines;
-  $("cart-footer").hidden = !hasLines;
-  if ($("cart-select-bar")) $("cart-select-bar").hidden = !hasLines;
-  if ($("clear-cart-btn")) $("clear-cart-btn").hidden = !hasLines;
-
-  $("cart-lines").replaceChildren(...lines.map((l, i) => lineCard(l, i, shouldAnimate)));
-  syncSelectAll(lines);
-
-  if (!hasLines) return;
-
+function updateSummary() {
   const selectedLines = getSelectedCart().filter((l) => !problemOf(l));
   const hasProblem = selectedLines.some(problemOf);
   const selectedQty = selectedLines.reduce((sum, l) => sum + l.quantity, 0);
@@ -354,7 +365,59 @@ function render({ animate = false } = {}) {
   checkoutBtn.disabled = hasProblem || selectedLines.length === 0 || insufficient;
 }
 
+function render({ animate = false } = {}) {
+  const shouldAnimate = animate || !state.initialPainted;
+  state.initialPainted = true;
+
+  const lines = getCart();
+  const hasLines = lines.length > 0;
+  $("cart-empty").hidden = hasLines;
+  $("cart-footer").hidden = !hasLines;
+  if ($("cart-select-bar")) $("cart-select-bar").hidden = !hasLines;
+  if ($("clear-cart-btn")) $("clear-cart-btn").hidden = !hasLines;
+
+  $("cart-lines").replaceChildren(...lines.map((l, i) => lineCard(l, i, shouldAnimate)));
+  syncSelectAll(lines);
+
+  if (!hasLines) return;
+  updateSummary();
+}
+
 // 4. BIND
+function onLineInput(e) {
+  const input = e.target.closest('input[data-action="qty-input"]');
+  if (!input) return;
+  const id = input.dataset.id;
+  const line = getCart().find((l) => l.itemId === id);
+  if (!line || problemOf(line)) return;
+
+  const raw = input.value.trim();
+  if (raw === "") return;
+
+  const maxAllowed = maxQtyForLine(id);
+  let parsed = Math.floor(Number(raw));
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    parsed = 1;
+  } else if (parsed > maxAllowed) {
+    parsed = maxAllowed;
+    input.value = String(maxAllowed);
+    setNotice(`Maximum in stock for ${line.name} is ${maxAllowed}.`);
+  } else {
+    setNotice("");
+  }
+
+  setQuantity(id, parsed);
+
+  const card = input.closest(".cart-line");
+  if (card) {
+    const subEl = card.querySelector(".cart-line__sub");
+    if (subEl) subEl.textContent = formatPoints(line.pricePoints * parsed);
+    const incBtn = card.querySelector('button[data-action="inc"]');
+    if (incBtn) incBtn.disabled = parsed >= maxAllowed;
+  }
+  updateSummary();
+}
+
 function onLineClick(e) {
   const cb = e.target.closest('input[type="checkbox"][data-action="toggle-select"]');
   if (cb) {
@@ -362,6 +425,23 @@ function onLineClick(e) {
     const line = getCart().find((l) => l.itemId === id);
     if (!line || problemOf(line)) return render();
     setLineSelected(id, cb.checked);
+    return render();
+  }
+
+  const input = e.target.closest('input[data-action="qty-input"]');
+  if (input && e.type === "change") {
+    const id = input.dataset.id;
+    const line = getCart().find((l) => l.itemId === id);
+    if (!line || problemOf(line)) return render();
+    const maxAllowed = maxQtyForLine(id);
+    const parsed = Math.floor(Number(input.value));
+    const clamped = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), maxAllowed) : 1;
+    if (Number.isFinite(parsed) && parsed > maxAllowed) {
+      setNotice(`Maximum in stock for ${line.name} is ${maxAllowed}.`);
+    } else {
+      setNotice("");
+    }
+    setQuantity(id, clamped);
     return render();
   }
 
@@ -536,6 +616,13 @@ async function copyCode() {
 function bind() {
   $("cart-lines").addEventListener("click", onLineClick);
   $("cart-lines").addEventListener("change", onLineClick);
+  $("cart-lines").addEventListener("input", onLineInput);
+  $("cart-lines").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches('input[data-action="qty-input"]')) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
   $("select-all-cb")?.addEventListener("change", onSelectAllChange);
   $("clear-cart-btn")?.addEventListener("click", onClearAll);
   $("cart-notice")?.addEventListener("click", (e) => {

@@ -404,7 +404,7 @@ function closeProductModal() {
 
 /* ---------- Quantity modal ---------- */
 
-function renderQtyModal() {
+function renderQtyModal({ syncInput = true } = {}) {
   const item = state.items.find((i) => i.id === state.qtyItemId);
   if (!item) return;
 
@@ -415,7 +415,10 @@ function renderQtyModal() {
   els.qtyName.textContent = item.name;
   els.qtyUnit.textContent = `${formatPoints(item.pricePoints)} each`;
 
-  els.qtyValue.textContent = String(state.qty);
+  els.qtyValue.max = String(max);
+  if (syncInput) {
+    els.qtyValue.value = String(state.qty);
+  }
   els.qtyDec.disabled = state.qty <= 1;
   els.qtyInc.disabled = state.qty >= max;
   els.qtyTotal.textContent = formatPoints(item.pricePoints * state.qty);
@@ -424,6 +427,39 @@ function renderQtyModal() {
 
   els.qtyConfirm.textContent = inCart > 0 ? "Update cart" : `Add ${state.qty} to cart`;
   els.qtyRemove.hidden = inCart < 1;
+}
+
+function handleQtyInput() {
+  const item = state.items.find((i) => i.id === state.qtyItemId);
+  if (!item) return;
+  const max = maxQtyFor(item);
+  const raw = els.qtyValue.value.trim();
+
+  if (raw === "") {
+    state.qty = 1;
+    renderQtyModal({ syncInput: false });
+    return;
+  }
+
+  let parsed = Math.floor(Number(raw));
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    parsed = 1;
+  } else if (parsed > max) {
+    parsed = max;
+    els.qtyValue.value = String(max);
+  }
+
+  state.qty = parsed;
+  renderQtyModal({ syncInput: false });
+}
+
+function commitQtyInput() {
+  const item = state.items.find((i) => i.id === state.qtyItemId);
+  if (!item) return;
+  const max = maxQtyFor(item);
+  const parsed = Math.floor(Number(els.qtyValue.value));
+  state.qty = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), max) : 1;
+  renderQtyModal({ syncInput: true });
 }
 
 function openQtyModal(itemId) {
@@ -435,7 +471,7 @@ function openQtyModal(itemId) {
   state.qtyItemId = itemId;
   state.qty = inCart > 0 ? Math.min(inCart, maxQtyFor(item)) : 1;
   closeProductModal();
-  renderQtyModal();
+  renderQtyModal({ syncInput: true });
   showDialog(els.qtyModal);
 }
 
@@ -445,6 +481,7 @@ function closeQtyModal() {
 }
 
 function confirmQty() {
+  commitQtyInput();
   const item = state.items.find((i) => i.id === state.qtyItemId);
   if (!item) return;
   const qty = state.qty;
@@ -604,11 +641,19 @@ function bind() {
 
   // Quantity modal
   els.qtyDec?.addEventListener("click", () => {
-    if (state.qty > 1) { state.qty -= 1; renderQtyModal(); }
+    if (state.qty > 1) { state.qty -= 1; renderQtyModal({ syncInput: true }); }
   });
   els.qtyInc?.addEventListener("click", () => {
     const item = state.items.find((i) => i.id === state.qtyItemId);
-    if (item && state.qty < maxQtyFor(item)) { state.qty += 1; renderQtyModal(); }
+    if (item && state.qty < maxQtyFor(item)) { state.qty += 1; renderQtyModal({ syncInput: true }); }
+  });
+  els.qtyValue?.addEventListener("input", handleQtyInput);
+  els.qtyValue?.addEventListener("blur", commitQtyInput);
+  els.qtyValue?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      confirmQty();
+    }
   });
   els.qtyConfirm?.addEventListener("click", confirmQty);
   els.qtyRemove?.addEventListener("click", removeFromQtyModal);
