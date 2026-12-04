@@ -25,8 +25,6 @@
 
 <br>
 
-**[🌾 Live Site](https://harvest-picks.vercel.app)** &nbsp;·&nbsp; [About](#-about-harvest-picks) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [How It Works](#-how-it-works) &nbsp;·&nbsp; [Account Setup](#-account-setup) &nbsp;·&nbsp; [Team](#the-team)
-
 </div>
 
 <img src="docs/divider.svg" width="100%" alt="">
@@ -34,9 +32,9 @@
 # 🌾 About Harvest Picks
 *Plant a deposit. Grow your points.*
 
-**Harvest Picks** is a mobile-first web platform for **farmers**. Deposit the crops you harvest, earn **AgriPoints (AP)** once a moderator verifies them, then spend those points in a **digital barter shop** for farm supplies and essentials, or stake them on friendly **community prediction events**.
+Harvest Picks is a mobile-centered agricultural platform that allows farmers to exchange harvested crops for AgriPoints, which can be used to acquire essential goods, food products, and farm tools through an online barter shop. It features a digital passbook, AI-powered market briefs, prediction events, and a moderator portal for managing deposits, inventory, and transactions.
 
-Farmers often have no simple way to turn their harvest into usable value, and little access to shared market insight. Harvest Picks puts **crop deposits, a barter marketplace, community forecasting, and an AI market brief** in one clear, phone-friendly place.
+Farmers may face challenges in exchanging crops for essential goods, receiving fair value for their harvests, and tracking transactions. Traditional trading methods may also lack transparency, accessibility, and organized management. These concerns highlight the need for a centralized digital bartering platform.
 
 <table>
 <tr>
@@ -168,7 +166,7 @@ Tap **Create free account** (or the **Create account** tab) and fill in:
 
 Then tap **Create account**. You are **signed in automatically** and taken to your dashboard.
 
-> 💡 If you see *"That username is already taken"*, pick another username and try again.
+💡 If you see *"That username is already taken"*, pick another username and try again.
 
 **3️⃣ Complete your profile (optional)**
 Open **Profile** (the avatar in the top-right) and add an email, phone number, and address. These are all optional.
@@ -233,7 +231,7 @@ Ask your project admin to provision your moderator account.
 
 <img src="docs/divider.svg" width="100%" alt="">
 
-# 🌸 Acknowledgment
+# :fire: Acknowledgment
 
 We thank ourselves for building this incredible masterpiece of a system.
 
@@ -247,7 +245,7 @@ We thank ourselves for building this incredible masterpiece of a system.
 
 <br>
 
-<i>Made with 💚, soil, and a lot of harvests.</i>
+<i>Made with Visual Studio.</i>
 <br><br>
 <b>Deposit it. Earn it. Spend it.</b> 🌾
 
