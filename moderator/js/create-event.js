@@ -7,7 +7,7 @@ import { createEvent } from "../../client-api/prediction.api.js";
 const $ = (id) => document.getElementById(id);
 
 const MIN_OPTIONS = 2;
-const MAX_OPTIONS = 10;
+const MAX_OPTIONS = 15;
 const DECIMAL_4_RE = /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/;
 
 const state = {
