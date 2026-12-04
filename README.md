@@ -1,15 +1,13 @@
 <p align="center">
-  <!-- 📷 IMAGE NEEDED: docs/banner.svg (wide banner, 1200x300). Harvest Picks logo/leaf icon + tagline "Turn your harvest into rewards". Use green #276749 and amber #f4c95d -->
   <img src="docs/banner.svg" alt="Harvest Picks - turn your harvest into rewards" width="100%">
 </p>
 
 <p align="center">
-  <!-- 📷 IMAGE NEEDED: docs/live-demo.svg (button graphic reading "Visit Harvest Picks live") -->
   <a href="https://harvest-picks.vercel.app"><img src="docs/live-demo.svg" width="560" alt="Visit Harvest Picks live at harvest-picks.vercel.app"></a>
 </p>
 
 <p align="center">
-  <i>A project for <b>HCI 3104</b> · Human-Computer Interaction<br>[Your School / University Name]</i>
+  <i>A final project for <b> Web Systems and Technologies </b> <br> </i>
 </p>
 
 <div align="center">
@@ -20,25 +18,21 @@
 ![CSS3](https://img.shields.io/badge/CSS3-1c4a35?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript_(ES_Modules)-f4c95d?style=for-the-badge&logo=javascript&logoColor=black)
 ![Vercel](https://img.shields.io/badge/Vercel-276749?style=for-the-badge&logo=vercel&logoColor=white)
-![OpenRouter](https://img.shields.io/badge/AI_Brief-OpenRouter-1c4a35?style=for-the-badge)
 
 ![Frontend](https://img.shields.io/badge/Frontend-Vercel-c4866d?style=flat-square&logo=vercel&logoColor=white)
-![Backend](https://img.shields.io/badge/Backend-Render-c4866d?style=flat-square&logo=render&logoColor=white)
 ![Course](https://img.shields.io/badge/HCI_3104-Human--Computer_Interaction-f4c95d?style=flat-square)
 ![SDG](https://img.shields.io/badge/SDG_2-Zero_Hunger-f4c95d?style=flat-square)
 
 <br>
 
-**[🌾 Live Site](https://harvest-picks.vercel.app)** &nbsp;·&nbsp; [About](#-about-harvest-picks) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [How It Works](#-how-it-works) &nbsp;·&nbsp; [Screenshots](#-a-peek-at-the-app) &nbsp;·&nbsp; [Account Setup](#-account-setup) &nbsp;·&nbsp; [Team](#the-team)
+**[🌾 Live Site](https://harvest-picks.vercel.app)** &nbsp;·&nbsp; [About](#-about-harvest-picks) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [How It Works](#-how-it-works) &nbsp;·&nbsp; [Account Setup](#-account-setup) &nbsp;·&nbsp; [Team](#the-team)
 
 </div>
 
-<!-- 📷 IMAGE NEEDED: docs/divider.svg (thin green divider line / leaf pattern, used between sections) -->
 <img src="docs/divider.svg" width="100%" alt="">
 
 # 🌾 About Harvest Picks
-
-> *Plant a deposit. Grow your points.*
+*Plant a deposit. Grow your points.*
 
 **Harvest Picks** is a mobile-first web platform for **farmers**. Deposit the crops you harvest, earn **AgriPoints (AP)** once a moderator verifies them, then spend those points in a **digital barter shop** for farm supplies and essentials, or stake them on friendly **community prediction events**.
 
@@ -60,8 +54,8 @@ Farmers often have no simple way to turn their harvest into usable value, and li
 </td>
 <td width="38%" align="center">
 
-<!-- 📷 IMAGE NEEDED: docs/mascot.png (logo, mascot, or hero illustration of a farmer / crop basket, about 230px wide) -->
-<img src="docs/mascot.png" width="230" alt="Harvest Picks illustration">
+
+<img src="docs/mascot.svg" width="230" alt="Harvest Picks illustration">
 
 <sub><i>Turn every kilo into AgriPoints.</i></sub>
 
@@ -69,9 +63,9 @@ Farmers often have no simple way to turn their harvest into usable value, and li
 </tr>
 </table>
 
-> ### 🌱 Try it now
-> Harvest Picks is **live**: **[harvest-picks.vercel.app](https://harvest-picks.vercel.app)**
-> Create a free farmer account, submit your first crop deposit, and explore the barter shop.
+### 🌱 Try it now
+Harvest Picks is **live**: **[harvest-picks.vercel.app](https://harvest-picks.vercel.app)**
+Create a free farmer account, submit your first crop deposit, and explore the barter shop.
 
 ### 🌍 Why it matters
 
@@ -116,105 +110,24 @@ Harvest Picks supports **Sustainable Development Goal 2: Zero Hunger** by improv
 
 # 🔄 How It Works
 
-```mermaid
-flowchart LR
-    A([🧑‍🌾 Farmer]) -->|1. Deposit crop| B[📥 Pending verification]
-    B -->|2. Moderator confirms| C[💰 AgriPoints credited]
-    C --> D[🛒 Barter shop]
-    C --> E[📈 Prediction events]
-    D --> F[🧾 Passbook receipt + delivery token]
-    E --> F
-    B -.->|Moderator rejects with reason| A
-```
+<p align="center">
+  <img src="docs/how-it-works.svg" alt="How Harvest Picks works: Farmer, then Deposit Crops, Barter Shop and Event Market, all under Moderator control" width="100%">
+</p>
 
 | Step | What happens |
 |:---:|---|
-| **1️⃣ Deposit your crops** | Submit corn, rice, vegetables, and more. The crop type and weight are recorded for review. |
-| **2️⃣ Earn AgriPoints** | Once a moderator approves, AP is credited to your passbook with a receipt for every entry. |
-| **3️⃣ Spend or predict** | Redeem AP in the barter shop for farm goods and supplies, or join community prediction events. |
+| **1️⃣ Deposit Crops** | The farmer submits a harvest (for example, 5kg of rice) for review. |
+| **2️⃣ Barter Shop** | Verified AgriPoints are spent on goods such as meat, tomato, and fish. |
+| **3️⃣ Event Market** | The farmer predicts real-world outcomes and multiplies their AgriPoints. |
 
-<img src="docs/divider.svg" width="100%" alt="">
+### 🛡️ Moderator Control
 
-# 📸 A Peek at the App
+Every action passes through the moderator, who keeps the platform fair and running:
 
-<!-- 📷 IMAGES NEEDED (put all in docs/screenshots/). Capture at phone width (about 390px) for farmer pages, desktop width for moderator pages. -->
-
-<p align="center">
-  <!-- 📷 docs/screenshots/landing.jpg : farmer landing page (hero + "How it works") -->
-  <img src="docs/screenshots/landing.jpg" alt="Harvest Picks landing page" width="100%">
-  <br><sub><b>Landing:</b> "Turn your harvest into rewards", with login and sign-up in one place</sub>
-</p>
-
-<p align="center">
-  <!-- 📷 docs/screenshots/dashboard.jpg : farmer dashboard with AP balance -->
-  <img src="docs/screenshots/dashboard.jpg" alt="Farmer dashboard" width="100%">
-  <br><sub><b>Dashboard:</b> your AgriPoints balance and quick links</sub>
-</p>
-
-<details>
-<summary><b>🌽 Deposits & passbook</b></summary>
-<br>
-<table>
-<tr>
-<td align="center" width="50%">
-<!-- 📷 docs/screenshots/deposit.jpg : Deposit crops page showing crop select + estimate -->
-<img src="docs/screenshots/deposit.jpg" alt="Deposit crops" width="250"><br><sub><b>Deposit crops</b><br>crop, weight, and estimated AP</sub></td>
-<td align="center" width="50%">
-<!-- 📷 docs/screenshots/passbook.jpg : Passbook with entries and running balance -->
-<img src="docs/screenshots/passbook.jpg" alt="Passbook" width="250"><br><sub><b>Passbook</b><br>every entry with balance after</sub></td>
-</tr>
-</table>
-</details>
-
-<details>
-<summary><b>🛒 Barter shop, cart & orders</b></summary>
-<br>
-<table>
-<tr>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/shop.jpg -->
-<img src="docs/screenshots/shop.jpg" alt="Barter shop" width="200"><br><sub><b>Shop</b></sub></td>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/cart.jpg -->
-<img src="docs/screenshots/cart.jpg" alt="Cart" width="200"><br><sub><b>Cart</b></sub></td>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/orders.jpg : order with delivery token -->
-<img src="docs/screenshots/orders.jpg" alt="Orders and delivery token" width="200"><br><sub><b>Orders & delivery token</b></sub></td>
-</tr>
-</table>
-</details>
-
-<details>
-<summary><b>📈 Prediction events & 🤖 AI brief</b></summary>
-<br>
-<table>
-<tr>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/events.jpg : Open / Closed / Resolved list -->
-<img src="docs/screenshots/events.jpg" alt="Events list" width="200"><br><sub><b>Events</b></sub></td>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/event-detail.jpg : options + stake + live quote -->
-<img src="docs/screenshots/event-detail.jpg" alt="Event detail with live odds" width="200"><br><sub><b>Stake & live odds</b></sub></td>
-<td align="center" width="33%">
-<!-- 📷 docs/screenshots/ai-brief.jpg : generated brief with risk meter -->
-<img src="docs/screenshots/ai-brief.jpg" alt="AI market brief" width="200"><br><sub><b>AI market brief</b></sub></td>
-</tr>
-</table>
-</details>
-
-<details>
-<summary><b>🛡️ Moderator portal</b></summary>
-<br>
-<p align="center">
-<!-- 📷 docs/screenshots/mod-dashboard.jpg -->
-<img src="docs/screenshots/mod-dashboard.jpg" alt="Moderator dashboard" width="100%"><br><sub><b>Moderator dashboard</b></sub></p>
-<p align="center">
-<!-- 📷 docs/screenshots/mod-deposits.jpg : verification queue -->
-<img src="docs/screenshots/mod-deposits.jpg" alt="Deposit verification queue" width="100%"><br><sub><b>Deposit verification queue</b></sub></p>
-<p align="center">
-<!-- 📷 docs/screenshots/mod-ledger.jpg -->
-<img src="docs/screenshots/mod-ledger.jpg" alt="Transaction ledger" width="100%"><br><sub><b>Transaction ledger</b></sub></p>
-</details>
+- ✅ **Verifies** crop arrival and credits the farmer's balance
+- 🏷️ **Sets** the shop catalog and the conversion exchange rates
+- 🎲 **Creates** events, sets dynamic odds, and settles outcomes
+- 🏦 **Manages** the platform liquidity pool / treasury
 
 <img src="docs/divider.svg" width="100%" alt="">
 
@@ -232,89 +145,6 @@ Harvest Picks is designed around the people using it: farmers checking in quickl
 | 📈 **Events** | Live odds and estimated payout before commitment, with whole-number stake validation |
 | 🤖 **AI Brief** | Clear states (not generated, generating, failed, generated), a double-click guard, and a friendly message under high demand |
 | ♿ **Accessibility** | Labelled form fields, inline field errors, `aria-current` navigation, and text on every status pill |
-
-<img src="docs/divider.svg" width="100%" alt="">
-
-# 🏗️ System Architecture
-
-```mermaid
-flowchart LR
-    U([🧑‍🌾 Farmer / 🛡️ Moderator]) --> F["🌐 HTML + CSS + JS (ES modules)<br/><i>Vercel</i>"]
-    F -- "REST + Bearer JWT" --> B["⚡ Backend API<br/><i>Render</i>"]
-    F -- "POST /api/ai" --> S["λ Vercel serverless function"]
-    S --> O["✨ OpenRouter<br/><i>AI market brief</i>"]
-```
-
-| | Concern | How Harvest Picks handles it |
-|:---:|---|---|
-| 🖥️ | **Client** | Multi-page frontend in plain HTML, CSS, and JavaScript ES modules (no build step) |
-| 🔌 | **Server** | Backend REST API hosted on Render, with every route under `/api` |
-| 🔐 | **Sessions** | Role-based login (`FARMER`, `MODERATOR`) using a JWT sent as `Authorization: Bearer`; a `401` clears the session and returns to login |
-| 🔁 | **Safe retries** | Deposit submits use an `Idempotency-Key`, so a retry never creates a duplicate |
-| 🤖 | **AI** | A Vercel serverless function (`api/ai.js`) proxies to OpenRouter, so no API key ever reaches the browser |
-| ☁️ | **Deployment** | Frontend and serverless function on Vercel, backend on Render |
-
-### 🧰 Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Frontend** | HTML5, CSS3 (design tokens), vanilla JavaScript ES modules |
-| **Design** | Shared token system (`tokens.css`), Inter typeface, SVG icons and illustrations |
-| **API client** | `client-api/` modules with a shared `http.js` and mock server for offline development |
-| **AI** | OpenRouter through a Vercel serverless function |
-| **Hosting** | Vercel (frontend + serverless), Render (backend) |
-
-<details>
-<summary><b>📁 Project structure</b></summary>
-
-```
-harvest-picks-frontend/
-├── index.html              # routes visitors to the right portal
-├── api/ai.js               # Vercel serverless function (AI brief)
-├── farmer/                 # farmer portal
-│   ├── login.html  register.html  dashboard.html
-│   ├── deposit.html  passbook.html
-│   ├── shop.html  cart.html  orders.html
-│   ├── events.html  event-detail.html  predictions.html
-│   ├── profile.html
-│   ├── css/                # page styles
-│   └── js/                 # page scripts
-├── moderator/              # moderator portal
-│   ├── login.html  dashboard.html
-│   ├── deposits.html  deposit-details.html
-│   ├── inventory.html  events.html  event-details.html  create-event.html
-│   ├── ledger.html
-│   ├── css/  js/
-├── client-api/             # API modules (auth, users, products, barter, ledger,
-│   └── mocks/              #   prediction, ai-brief) + offline mocks
-├── shared/
-│   ├── css/                # tokens, base, components, layouts
-│   ├── js/                 # config, http, auth, format, status, UI shells
-│   └── assets/             # favicon + shop category illustrations
-├── design/                 # mobile design file
-└── docs/api-contracts.md   # agreed API contracts
-```
-
-</details>
-
-<details>
-<summary><b>🔌 API overview</b></summary>
-<br>
-
-Every route is prefixed with `/api`. Full contracts are in [`docs/api-contracts.md`](docs/api-contracts.md).
-
-| Area | Endpoints |
-|---|---|
-| **Users** | `POST /users/login` · `GET /users/me` |
-| **Crops** | `GET /products/crops` |
-| **Deposits** | `GET /barter/deposits/estimate` · `POST /barter/deposits` · `GET /barter/deposits/mine` · `GET /barter/deposits/:id` |
-| **Moderation** | `GET /barter/deposits` · `POST /barter/deposits/:id/confirm` · `POST /barter/deposits/:id/reject` |
-| **Passbook** | `GET /ledger/passbook` |
-| **AI Brief** | `POST /api/ai` (Vercel function) |
-
-Errors always look like `{ error: { code, message, details? } }`.
-
-</details>
 
 <img src="docs/divider.svg" width="100%" alt="">
 
@@ -375,52 +205,51 @@ Ask your project admin to provision your moderator account.
 
 <img src="docs/divider.svg" width="100%" alt="">
 
-# ☁️ Deployment
-
-| Part | Host | Notes |
-|---|---|---|
-| **Frontend** | **Vercel** ([harvest-picks.vercel.app](https://harvest-picks.vercel.app)) | Static pages served directly; no build step |
-| **AI function** | **Vercel serverless** (`api/ai.js`) | Needs the `OPENROUTER_API_KEY` environment variable; optional `OPENROUTER_MODEL` and `APP_URL` |
-| **Backend** | **Render** | The frontend points to it through `API_BASE_URL` in `shared/js/config.js` |
-
-<img src="docs/divider.svg" width="100%" alt="">
-
 <a id="the-team"></a>
 # 🧑‍🌾 The Team
 
-<!-- ✏️ FILL IN: replace names, GitHub handles, roles. 📷 Avatars load from GitHub automatically via https://github.com/<handle>.png -->
-
 <table>
 <tr>
-<td align="center" width="25%">
-<a href="https://github.com/YOUR-HANDLE-1"><img src="https://github.com/YOUR-HANDLE-1.png" width="110" alt="Member 1"></a><br>
-<b>Member Name 1</b><br>
-<a href="https://github.com/YOUR-HANDLE-1">@YOUR-HANDLE-1</a><br>
-<sub>🎨 Role</sub>
+<td align="center" width="33%">
+<a href="https://github.com/bercadets"><img src="https://github.com/bercadets.png" width="110" alt="Nicko Bryan J. Davalos"></a><br>
+<b>Nicko Bryan J. Davalos</b><br>
+<a href="https://github.com/bercadets">@bercadets</a><br>
+<sub>⚙️ Lead Developer · Backend Development</sub>
 </td>
-<td align="center" width="25%">
-<a href="https://github.com/YOUR-HANDLE-2"><img src="https://github.com/YOUR-HANDLE-2.png" width="110" alt="Member 2"></a><br>
-<b>Member Name 2</b><br>
-<a href="https://github.com/YOUR-HANDLE-2">@YOUR-HANDLE-2</a><br>
-<sub>⚙️ Role</sub>
+<td align="center" width="33%">
+<a href="https://github.com/dp30-sub"><img src="https://github.com/dp30-sub.png" width="110" alt="Dave Rowan V. Paunil"></a><br>
+<b>Dave Rowan V. Paunil</b><br>
+<a href="https://github.com/dp30-sub">@dp30-sub</a><br>
+<sub>🎨 GUI Developer</sub>
 </td>
-<td align="center" width="25%">
-<a href="https://github.com/YOUR-HANDLE-3"><img src="https://github.com/YOUR-HANDLE-3.png" width="110" alt="Member 3"></a><br>
-<b>Member Name 3</b><br>
-<a href="https://github.com/YOUR-HANDLE-3">@YOUR-HANDLE-3</a><br>
-<sub>⚙️ Role</sub>
-</td>
-<td align="center" width="25%">
-<a href="https://github.com/YOUR-HANDLE-4"><img src="https://github.com/YOUR-HANDLE-4.png" width="110" alt="Member 4"></a><br>
-<b>Member Name 4</b><br>
-<a href="https://github.com/YOUR-HANDLE-4">@YOUR-HANDLE-4</a><br>
-<sub>🧪 Role</sub>
+<td align="center" width="33%">
+<a href="https://github.com/rexanthonyyy"><img src="https://github.com/rexanthonyyy.png" width="110" alt="Rex Anthony C. Castillano"></a><br>
+<b>Rex Anthony C. Castillano</b><br>
+<a href="https://github.com/rexanthonyyy">@rexanthonyyy</a><br>
+<sub>🤖 AI Integration · Logic Tester</sub>
 </td>
 </tr>
 </table>
 
 <img src="docs/divider.svg" width="100%" alt="">
 
+# 🌸 Acknowledgment
+
+Building Harvest Picks was a challenging but rewarding experience, and it wouldn't have grown the way it did without the people who supported us.
+
+We sincerely thank our professor in HCI 3104, **[Professor Name]**, for sharing their knowledge, guiding us through every stage of design and development, and pushing us to build something we're proud of.
+
+We're also grateful to our classmates and friends who tried Harvest Picks and shared their feedback, and to every member of the team for the effort, patience, and teamwork behind this project.
+
+<br>
+
+<div align="center">
+
+<br>
+
+<a href="https://harvest-picks.vercel.app"><img src="docs/live-demo.svg" width="380" alt="Visit Harvest Picks live"></a>
+
+<br>
 
 <i>Made with 💚, soil, and a lot of harvests.</i>
 <br><br>
