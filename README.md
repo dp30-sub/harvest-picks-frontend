@@ -235,11 +235,7 @@ Ask your project admin to provision your moderator account.
 
 # 🌸 Acknowledgment
 
-Building Harvest Picks was a challenging but rewarding experience, and it wouldn't have grown the way it did without the people who supported us.
-
-We sincerely thank our professor in HCI 3104, **[Professor Name]**, for sharing their knowledge, guiding us through every stage of design and development, and pushing us to build something we're proud of.
-
-We're also grateful to our classmates and friends who tried Harvest Picks and shared their feedback, and to every member of the team for the effort, patience, and teamwork behind this project.
+We thank ourselves for building this incredible masterpiece of a system.
 
 <br>
 
