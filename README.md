@@ -72,10 +72,9 @@ Harvest Picks supports **Sustainable Development Goal 2: Zero Hunger** by improv
 ### 🧭 Project objectives
 
 1. **Digital agricultural exchange:** convert verified products into AgriPoints and exchange them for essential goods through a digital barter marketplace.
-2. **Collective intelligence:** let farmers take part in real-world event forecasting, aggregating contributions into community insights.
-3. **Data-driven decision-making:** use participation data, dynamic market indicators, and AI-assisted research.
-4. **Better resource accessibility:** give farmers a single, unified platform.
-5. **Actionable community insights:** keep a historical database of forecasts versus actual outcomes for research, trend analysis, and preparedness.
+2. **Data-driven decision-making:** use participation data, dynamic market indicators, and AI-assisted research.
+3. **Better resource accessibility:** give farmers a single, unified platform for bartering and agricultural shopping.
+
 
 <img src="docs/divider.svg" width="100%" alt="">
 
