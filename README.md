@@ -233,7 +233,7 @@ Ask your project admin to provision your moderator account.
 
 # :fire: Acknowledgment
 
-We thank ourselves for building this incredible masterpiece of a system.
+We thank ourselves for building this incredible masterpiece of a system, and, of course, our course instructor, Ma'am Darlene Opeña.
 
 <br>
 
