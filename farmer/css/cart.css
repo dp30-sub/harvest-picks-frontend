@@ -289,6 +289,7 @@
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-4);
+  overflow: hidden;
   transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
 }
 
@@ -391,13 +392,15 @@
 
 .cart-line__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin-top: var(--space-1);
 }
 
 .cart-line__remove {
+  flex: none;
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius-pill);
   background: var(--color-error-bg);
@@ -407,6 +410,7 @@
   font-weight: var(--weight-label);
   color: var(--color-error);
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
@@ -416,6 +420,32 @@
 
 .cart-line__remove:active {
   transform: scale(0.97);
+}
+
+/* Mobile responsiveness: span controls cleanly across full card width on narrow viewports */
+@media (max-width: 480px) {
+  .cart-line {
+    padding: var(--space-3);
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .cart-line__body {
+    display: contents;
+  }
+
+  .cart-line__top {
+    grid-column: 3;
+    min-width: 0;
+  }
+
+  .cart-line__hint,
+  .cart-line__controls {
+    grid-column: 1 / -1;
+  }
+
+  .cart-line__controls {
+    padding-top: var(--space-1);
+  }
 }
 
 .cart-summary {
@@ -603,7 +633,7 @@
 
 /* Direct numeric quantity input inside .stepper */
 .stepper__input {
-  width: 60px;
+  width: 52px;
   height: 40px;
   padding: 0 var(--space-1);
   border: 0;
